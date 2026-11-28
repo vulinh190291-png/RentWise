@@ -124,27 +124,13 @@ function goResults() {
   router.push('/results')
 }
 
-async function handleLogout() {
-  authStore.logout()
-  ElMessage.success('已退出登录')
-  await router.replace('/login')
-}
+
 </script>
 
 <template>
   <div class="dashboard">
 
-    <header class="header">
-      <div class="brand">
-        <span class="logo">R</span>
-        <span>RentWise</span>
-      </div>
 
-      <router-link to="/explore">城市探索</router-link>
-      <el-button type="danger" plain @click="handleLogout">
-        退出登录
-      </el-button>
-    </header>
 
     <main class="content">
 
@@ -332,34 +318,6 @@ async function handleLogout() {
 .dashboard {
   min-height: 100vh;
   background: #f4f7fb;
-}
-
-.header {
-  height: 68px;
-  padding: 0 6%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: white;
-  border-bottom: 1px solid #e5eaf0;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.logo {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  background: #2563eb;
-  color: white;
-  border-radius: 10px;
 }
 
 .content {

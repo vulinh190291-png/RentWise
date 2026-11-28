@@ -1,12 +1,15 @@
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
-import { useRouter, RouterLink } from 'vue-router'
+import { computed, reactive, ref } from 'vue'
+import {safeReturnTarget} from '../../router/returnTarget'
+import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
 import { register as registerApi } from '../../api/auth'
 
 const router = useRouter()
+const route = useRoute()
+const returnTarget = computed(() => safeReturnTarget(route.query.redirect, router))
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 
@@ -56,7 +59,7 @@ async function handleRegister() {
     })
 
     ElMessage.success('注册成功，请登录！')
-    await router.push('/login')
+    await router.replace({path:'/login',query:{redirect:returnTarget.value}})
   } catch (error) {
     const message = error instanceof Error
         ? error.message
@@ -139,7 +142,7 @@ async function handleRegister() {
 
       <div class="login-link">
         已经有账户？
-        <RouterLink to="/login">返回登录</RouterLink>
+        <RouterLink :to="{path:'/login',query:{redirect:returnTarget}}">返回登录</RouterLink>
       </div>
     </div>
 

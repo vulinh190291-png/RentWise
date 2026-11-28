@@ -1,3 +1,4 @@
+import {safeReturnTarget} from './returnTarget'
 import { createRouter, createWebHistory } from 'vue-router'
 const Training = () => import('../views/training/Training.vue')
 const Login = () => import('../views/auth/Login.vue')
@@ -85,11 +86,11 @@ router.beforeEach((to) => {
     const token = sessionStorage.getItem('rentwise_access_token')
 
     if (to.meta.requiresAuth && !token) {
-        return { name: 'login' }
+        return { name: 'login', query: {redirect: to.fullPath} }
     }
 
     if ((to.name === 'login' || to.name === 'register') && token) {
-        return { name: 'dashboard' }
+        return safeReturnTarget(to.query.redirect, router)
     }
 })
 
