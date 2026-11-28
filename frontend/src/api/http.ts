@@ -38,7 +38,7 @@ http.interceptors.response.use(
 
                 // 页面跳转会重置 Pinia 的内存状态
                 if (window.location.pathname !== '/login') {
-                    window.location.replace('/login')
+                    window.location.replace('/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search + window.location.hash))
                 }
             }
         }

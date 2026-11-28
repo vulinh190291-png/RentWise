@@ -2,32 +2,34 @@
 
 > Version: 0.1
 > Status: Approved（仅产品方向、五区结构与四业务布局；具体实施提案及视觉细节仍为Draft）
-> Implementation: Partial（首轮五区首页已实现，Living/Compare仍为规划预览；待视觉评审）
+> Implementation: Partial（五区首页、Living/Compare真实入口已实现；公共布局见Integration规格，生产验收独立）
 > Project: RentWise v0.4 / Homepage v0.1
-> Baseline: feat/explore-integrated-v0.4 / 9e55cda
+> Baseline: feat/v0.4-microservices / 9fcce40
 > Owner: TBD
-> Updated: 2026-11-22
+> Updated: 2026-11-28
 > Source: 用户本轮已确认方向、当前Vue源码及既有产品/验收资料
 
 ## 唯一现行规格与产品边界
 
 **Editorial Lifestyle × Interactive Exploration：用内容激发兴趣，再引导用户使用工具。** 此文件为后续首页改版唯一现行规格；[UI 0.1原规格](RentWise_UI_0.1_首页与设计系统_Codex开发规格_v0.1.md)仅保留历史实施与设计系统依据，发生首页结构冲突时以本文为准。不改写[Explore原始构想](../product/explore/overview.md)，不新建产品愿景。
 
-采用杂志式内容首页、左右分栏首屏，以Explore、Living、Compare、Learn形成四业务布局。居住探索与租房风险教育是互补场景；不宣称提供房源挂牌、交易或法律意见。Living专题是内容方向，不能把历史Living Picks热点/商品跳转构想当成已开发模块。Compare具体比较对象、输入、算法和数据来源尚未定义，不默认等同房源比较或租金预测。
+采用杂志式内容首页、左右分栏首屏，以Explore、Living、Compare、Learn形成四业务布局。居住探索与租房风险教育是互补场景；不宣称提供房源挂牌、交易或法律意见。Living专题是内容方向，不能把历史Living Picks热点/商品跳转构想当成已开发模块。Compare已实现城市生活图鉴，指标来源、缺失与可比性边界见[Compare规格](compare-v0.1.md)，不提供评分排名或租金预测。
 
 ## 当前真实状态（源码检查，非本轮运行验收）
 
 | 模块 | 已实现/集成状态 | 首页可承诺范围 |
 | --- | --- | --- |
 | 现有落地页 | UI 0.1/0.1.1已实现；Login.vue含真实认证表单、住宅展示、科普内容 | 新五区公共首页已独立实现，旧登录落地页仍保留认证用途 |
-| Explore | 八城目录与详情已实现；地图0.2与三城故事0.3在本地集成分支整合、待评审，未据此宣称远程已发布 | 目录与北京/上海/苏州故事可作为入口；地图按需加载、失败回目录；窄屏版权与生产部署仍待确认 |
-| Living | 规划中；仅有Living Picks构想，无独立页面/路由 | 展示策划中说明，专题正文与素材未批准前不提供阅读假链接 |
+| Explore | 八城目录与详情已实现；地图0.2与三城故事0.3已合入开发基线，生产部署未验收 | 目录与北京/上海/苏州故事可作为入口；地图按需加载、失败回目录；窄屏版权与生产部署仍待确认 |
+| Living | 前端MVP已合入开发基线；/living与专题路由已实现 | 编辑专题与分类目录；不等于Living Picks商品推荐 |
 | Learn | 登录、诊断、画像、训练与阶段测评已实现，有历史验收 | 入口复用/dashboard及其认证守卫；不能将规划情境模拟器列为已实现 |
-| Compare | 规划中；本轮路由未发现Compare，缺功能规格 | 仅“规划中”，不提供可操作比较按钮，不填虚构价格/结果 |
+| Compare | 内容服务与/compare六维前端已合入开发基线 | 生活图鉴，不评分排名；缺失值明确标注，运行依赖内容服务 |
 
 证据：[集成验收](explore-integrated-validation.md)、[UI 0.1验收](ui-0.1-validation.md)、[UI 0.1.1验收](ui-0.1.1-validation.md)、[实际路由](../../frontend/src/router/index.ts)。本地状态不等同GitHub上线状态。
 
-## 五大区域与入口契约
+## 五大区域与入口契约（初始设计记录）
+
+> 2026-11-28 状态校正：下表保留初始设计过程。Living与Compare现已提供真实路由，原“策划中/规划中”及锚点方案已被后续模块实现替代；不再作为实施要求。当前公共导航、页脚与账号入口统一见Integration规格。
 
 以下为已确认结构的实施级草案；示例文案可编辑，不代表正式上线文案已批准。
 
@@ -39,7 +41,7 @@
 | 4 Compare与Learn工具入口 | H2、两个不同用途的工具介绍；内容阅读后自然过渡到行动，Learn为当前可用工具 | Learn“开始风险学习”→/dashboard；Compare只显示“规划中”，没有链接或伪禁用链接。导航Compare可滚动到#tools | 单列、Learn可用行动清楚；不让Compare规划入口与可用功能混淆。未登录由既有守卫去/login；登录成功进/dashboard |
 | 5 Footer | 品牌简介、教育/文化内容边界、真实导航、摄影来源说明 | /explore、/dashboard、/login、/register及本页可用锚点；来源可链接已记录作者作品页 | 自然换行；没有隐私政策/条款页面时不放空链接或虚构法律文档，不填未经核实备案信息 |
 
-顶部四业务导航：Explore→/explore，Living→#living，Compare→#tools，Learn→/dashboard；规划状态必须在落地区域明确。单个H1，分区H2。图片无须强制裁切；竖幅需利用旁注或独立比例，避免固定横幅填充造成大面积空白。
+现行顶部四业务导航：Explore→/explore，Living→/living，Compare→/compare，Learn→/dashboard。公共布局与登录返回契约以[Integration规格](integration-v0.1.md)为准。单个H1，分区H2。图片无须强制裁切；竖幅需利用旁注或独立比例，避免固定横幅填充造成大面积空白。
 
 ## 桌面与手机线框（结构，不是已批准视觉尺寸）
 

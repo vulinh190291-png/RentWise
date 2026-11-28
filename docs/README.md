@@ -4,7 +4,7 @@
 > Implementation: Not applicable
 > Baseline: v0.4 文档治理
 > Owner: TBD
-> Updated: 2026-11-22
+> Updated: 2026-11-28
 > Source: 本地仓库与实际原稿
 
 ## 当前、目标与历史
@@ -15,7 +15,7 @@
 | 当前 | [架构、代码与测试证据](architecture/current/v0.4.md) | Draft / Partial；运行待复验 | v0.4 |
 | 当前 | [v0.4 API](engineering/api-v0.4.md) | Draft / Partial；正常学习闭环与画像状态已验证，其余边界见报告 | v0.4 |
 | 当前 | [运行说明](../README.md) | 既往验收说明，本轮未复验 | v0.4 |
-| 产品 | [Explore 构想](product/explore/overview.md) · [城市来源](product/explore/city-sources.md) | Draft / Partial；目录已实现，地图与故事本地集成待评审，发布边界见集成验收 | Explore 0.1–0.3 |
+| 产品 | [Explore 构想](product/explore/overview.md) · [城市来源](product/explore/city-sources.md) | Draft / Partial；目录、地图与故事已合入开发基线，发布边界见集成验收 | Explore 0.1–0.3 |
 | 产品 | [Living Picks](product/explore/living-picks.md) | Draft / Not started | proposal v0.1 |
 | 历史 | [架构](architecture.md)、[API](api.md) | Archived / Not applicable | v0.3 |
 | 历史 | [MVP](product/mvp.md) | Archived / Not applicable | v0.1 |
@@ -33,7 +33,7 @@
 
 ## Homepage v0.1 现行首页设计
 
-[唯一现行首页规格](design/homepage-v0.1.md) · [轻量决策 ADR-001](design/homepage-adr-001.md)。Editorial Lifestyle × Interactive Exploration；方向与五区结构已确认，[首轮公共首页桌面与手机视觉方向已通过](design/homepage-v0.1-validation.md)，公共导航与真实学习闭环自动化、只读数据库对照已通过；人工点击仍待独立验证。Explore本地集成中、Learn已实现、Living前端MVP已实现、Compare规划中。下方UI 0.1资料保留历史依据，不作为并行的新首页规格。
+[唯一现行首页规格](design/homepage-v0.1.md) · [轻量决策 ADR-001](design/homepage-adr-001.md)。Editorial Lifestyle × Interactive Exploration；方向与五区结构已确认，[首轮公共首页桌面与手机视觉方向已通过](design/homepage-v0.1-validation.md)，公共导航与真实学习闭环自动化、只读数据库对照已通过；人工点击仍待独立验证。Explore集成已合入开发基线、Learn已实现、Living前端MVP已实现、Compare内容服务与前端MVP已实现（本轮运行状态见Integration规格）。下方UI 0.1资料保留历史依据，不作为并行的新首页规格。
 
 ## UI 0.1 历史前端实施
 
@@ -61,7 +61,7 @@
 [Explore 0.2 Draft PR 文案与发布边界](engineering/explore-draft-pr.md)（仅准备，尚未创建 PR）。
 [Explore 0.3 城市故事验收](design/explore-0.3-validation.md)：三城市独立阅读体验，三城授权摄影与文化内容，原比例排版及阅读导航；无地图依赖。
 
-[Explore 地图与城市故事集成验收](design/explore-integrated-validation.md)：独立集成分支，地图与三城阅读链路；窄屏版权问题暂停排查，仍为发布前待确认事项。
+[Explore 地图与城市故事集成验收](design/explore-integrated-validation.md)：已合入开发基线，地图与三城阅读链路；窄屏版权问题暂停排查，仍为发布前待确认事项。
 
 ## Living 居住灵感
 
@@ -70,3 +70,7 @@
 ## Compare 城市生活图鉴
 
 [唯一Compare规格、API与启动验收](design/compare-v0.1.md)：独立内容服务与六维前端已实现；真实服务注册和Gateway8085联调已通过，数值资料与生产验收待补。
+
+## Integration 全站公共体验
+
+[唯一 Integration v0.1 规格与验收](design/integration-v0.1.md)：共享公共布局、导航、移动菜单与安全登录返回；保持学习专注布局。
