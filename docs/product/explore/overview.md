@@ -1,4 +1,6 @@
 > Status: Draft
+
+> 2026-11-29 现行关系：本文为历史Explore提案，保留原稿；总体定位以[Product Vision](../vision.md)、阶段顺序以[Product Roadmap](../roadmap.md)为准。八城目录、真实地图本地接入和三城故事已集成，见[现状证据](../../design/explore-integrated-validation.md)。下文“地图尚未接入”、合体登录首页及P0–P5是当时记录；世界图鉴、扩城与主题图层为候选，不自动批准。
 > Implementation: Partial（Explore 0.1 列表与详情；原稿其余范围仍为规划）
 > Baseline: Explore proposal v0.1
 > Owner: TBD

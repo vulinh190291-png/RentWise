@@ -4,15 +4,29 @@
 > Implementation: Partial
 > Baseline: v0.4 / 52212db；画像状态修复见 fix/profile-not-initialized
 > Owner: TBD
-> Updated: 2026-11-14
-> Source: 当前 Controller、DTO、SecurityConfig 与服务源码；本轮真实调用与测试见画像回归报告
+> Updated: 2026-11-29（入口更新；原学习验收日期保留）
+> Source: 原学习Controller/DTO/SecurityConfig核验与画像历史回归；2026-11-29依据Compare规格补充入口，本轮不调用接口
 
-## 状态与访问入口
+## 全站API入口与职责（2026-11-29）
+
+当前基线459cdd2。产品方向见[愿景](../product/vision.md)，新增能力顺序见[路线](../product/roadmap.md)。本轮未调用接口；以下内容接口已实现及真实本机验证的证据来自[Compare唯一规格](../design/compare-v0.1.md)，请求/响应字段、比较状态与启动方法仍在该处维护，不复制第二份契约。
+
+| 接口范围 | 访问与权限 | 当前说明 |
+| --- | --- | --- |
+| GET /api/content/cities | 公开；Gateway优先转发Content | 八城标识与名称 |
+| GET /api/content/cities/{slug} | 公开；Gateway优先转发Content | 城市六维资料，未知slug404 |
+| GET /api/content/compare?left=...&right=... | 公开；Gateway优先转发Content | COMPARABLE / DIFFERENT_PERIOD / INCOMPARABLE / MISSING；缺参数/同城400，未知城市404 |
+| /api/auth/*及下列学习接口 | 注册/登录公开，其余按Learning的JWT契约 | 详见下文11个业务接口 |
+| /internal/* | 服务间X-Internal-Key，不经公共Gateway路由 | 详见下文3个内部接口 |
+
+全站当前列出17个接口：下文14个学习/内部接口，加3个Content公共查询。公开内容接口不套用下文学习响应包装或JWT规则。尚无完整学习历史/内容检索新接口；Phase 04规划不能作为当前API声明。
+
+## 学习与画像状态及访问入口（原验收范围）
 下列 14 个接口均有当前源码实现。2026-11-14 的专用测试账户已完成下列 11 个业务接口的正常学习闭环与画像未初始化状态验证；不代表所有异常、并发和故障恢复均通过验收。内部接口直接验证范围和证据见[画像回归报告](profile-502-investigation.md)，其余场景仍为 Unverified。目标 v1.0 四服务 API 不在本说明范围内。
 
-业务入口默认 Gateway `http://localhost:8080`，路由 `/api/**` 到 Learning（默认 8082，注册名 training-service）；需实际启用 Nacos 并有健康实例。内部路径不匹配现有 Gateway 路由，按服务地址调用。Swagger `/swagger-ui.html` 和 `/v3/api-docs` 在 Learning 开放，当前 Gateway 未为其配置路由。
+学习业务入口默认 Gateway `http://localhost:8080`，在更高优先级 `/api/content/**` 已分流至Content之后，路由 `/api/**` 到 Learning（默认 8082，注册名 training-service）；需实际启用 Nacos 并有健康实例。内部路径不匹配现有 Gateway 路由，按服务地址调用。Swagger `/swagger-ui.html` 和 `/v3/api-docs` 在 Learning 开放，当前 Gateway 未为其配置路由。
 
-业务请求/响应使用 JSON。除 POST 注册、登录外，`/api/**` 需 `Authorization: Bearer <token>`；用户身份来自 JWT，不由客户端传 userId。内部接口使用 `X-Internal-Key`，不使用普通用户 JWT 作为内部凭证。
+业务请求/响应使用 JSON。在下列Learning业务接口范围内，除 POST 注册、登录外，其余接口需 `Authorization: Bearer <token>`；用户身份来自 JWT，不由客户端传 userId。内部接口使用 `X-Internal-Key`，不使用普通用户 JWT 作为内部凭证。
 
 ## 业务接口（11 个，源码已实现 / 正常闭环已验证）
 成功响应统一为 `ApiResponse<T>`：`{ "success": true, "data": T, "message": "OK" }`。表中类型指 data，未指定请求体的接口无需 JSON 请求体。

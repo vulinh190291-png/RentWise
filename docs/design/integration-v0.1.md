@@ -1,5 +1,7 @@
 # RentWise Integration｜公共布局与个人学习空间（当前 v0.2）
 
+> 2026-11-29 路线关系：本文件继续作为唯一Integration规格，复用现有路径；[愿景](../product/vision.md)明确My RentWise是个人空间，不是第五业务。[Phase 02](../product/roadmap.md)覆盖Integration v0.1–v0.4。本分支459cdd2已包含v0.1/v0.2；v0.3实现与同路径增量文档仅在feat/integration-v0.3 / d874911，本轮未合入。v0.4具体范围待确认，不新增虚构功能。下方历史各轮待办以其日期理解；当前全站视觉、人工/真机验收尚未统一签收。
+
 > Version: 0.2
 > Status: Draft（实现完成，待用户视觉评审）
 > Implementation: Partial（真实认证与学习闭环、定向UI边界已验证；人工视觉、真机及生产验收待完成）

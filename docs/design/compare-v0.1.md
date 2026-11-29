@@ -1,5 +1,7 @@
 # Compare v0.1 · 城市居住生活图鉴
 
+> 2026-11-29 现行摘要：Compare是[愿景](../product/vision.md)定义的决策型业务，不评分排名。真实8084、Gateway8085及Nacos验证已通过，证据在文末“本机服务就绪后补充验收”；前段环境阻塞是已保留的历史记录。本轮不重跑服务。真实统计资料与口径补齐归[Phase 03](../product/roadmap.md)，后端深化归Phase 04；数值图表、人工/真机及生产待办不因此关闭。
+
 > Version: 0.1
 > Status: Draft
 > Implementation: Partial（核心真实链路通过；统计资料与生产验收待补）

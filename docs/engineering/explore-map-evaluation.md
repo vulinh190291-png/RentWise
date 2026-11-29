@@ -1,5 +1,7 @@
 # Explore 0.1 地图技术验证
 
+> 2026-11-29 现行决策摘要：已采用高德JS API 2.0与独立Node本地安全代理，并已集成三城故事；见[集成验收](../design/explore-integrated-validation.md)。窄容器版权问题暂停排查，正式授权与生产代理安全仍待确认。下文候选、未加载SDK等为早期比较记录；路线以[Product Roadmap](../product/roadmap.md)为准，不重新启动选型或版权调试。
+
 > Document version: 0.1
 > Status: Draft
 > Implementation: Partial（资料核验完成，SDK 实机接入未验证）
