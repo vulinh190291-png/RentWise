@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import LearningFrame from '../../components/learning/LearningFrame.vue'
+import {useLearningReceipts} from '../../stores/learningReceipts'
+const receiptStore = useLearningReceipts()
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -128,275 +131,22 @@ function goResults() {
 </script>
 
 <template>
-  <div class="dashboard">
-
-
-
-    <main class="content">
-
-      <section class="welcome">
-        <h1>
-          欢迎回来，{{ authStore.user?.username || '学习者' }}
-        </h1>
-        <p>通过真实租赁场景训练，提高风险识别能力。</p>
-      </section>
-
-      <!-- 学习诊断入口 -->
-      <el-card shadow="never" class="section-card">
-        <h2>学习诊断</h2>
-        <p>通过10道租赁条款识别题，了解自己的知识掌握情况。</p>
-
-        <div class="actions">
-          <el-button type="primary" @click="goDiagnosis">
-            开始学习诊断
-          </el-button>
-
-          <el-button @click="goResults">
-            查看完整学习画像
-          </el-button>
-        </div>
-      </el-card>
-
-      <!-- 加载中 -->
-      <el-card v-if="dataLoading" shadow="never" class="section-card">
-        <el-skeleton :rows="4" animated />
-      </el-card>
-
-      <!-- 未获得学习画像 -->
-      <el-card
-          v-else-if="!profile"
-          shadow="never"
-          class="section-card"
-      >
-        <el-empty :description="profileNotInitialized ? '尚无学习画像' : '学习画像加载失败'">
-          <p v-if="profileError" class="hint">
-            {{ profileError }}
-          </p>
-
-          <el-button v-if="profileNotInitialized" type="primary" @click="goDiagnosis">
-            前往学习诊断
-          </el-button>
-
-          <el-button @click="loadLearningData">
-            重新加载
-          </el-button>
-        </el-empty>
-      </el-card>
-
-      <!-- 已有学习画像 -->
-      <template v-else>
-
-        <section class="stats-grid">
-          <el-card shadow="never">
-            <el-statistic
-                title="平均掌握度"
-                :value="averageMastery"
-                suffix="%"
-            />
-          </el-card>
-
-          <el-card shadow="never">
-            <el-statistic
-                title="已分析知识主题"
-                :value="profile.topics.length"
-                suffix="个"
-            />
-          </el-card>
-        </section>
-
-        <el-card shadow="never" class="section-card">
-          <template #header>
-            <h2>知识主题掌握度</h2>
-          </template>
-
-          <div
-              v-for="item in profile.topics"
-              :key="item.topic"
-              class="topic-item"
-          >
-            <div class="topic-heading">
-              <span>
-                {{ item.topicName || topicNames[item.topic] }}
-              </span>
-              <strong>{{ item.masteryScore }}%</strong>
-            </div>
-
-            <el-progress
-                :percentage="item.masteryScore"
-                :stroke-width="10"
-                :show-text="false"
-            />
-          </div>
-
-          <p class="hint">
-            掌握度由后端根据学习记录计算，不等于单次正确率。
-          </p>
-
-          <el-button @click="goResults">
-            查看详细分析
-          </el-button>
-        </el-card>
-
-        <el-card shadow="never" class="section-card">
-          <template #header>
-            <h2>下一步学习建议</h2>
-          </template>
-
-          <template v-if="recommendation">
-            <div class="recommendation-tags">
-              <el-tag type="primary">
-                {{ topicNames[recommendation.topic] }}
-              </el-tag>
-
-              <el-tag type="warning">
-                {{ difficultyNames[recommendation.difficulty] }}难度
-              </el-tag>
-            </div>
-
-            <p>
-              {{ recommendation.reason }}
-            </p>
-          </template>
-
-          <template v-else>
-            <p v-if="weakestTopic">
-              当前最低掌握度主题：
-              <strong>{{ weakestTopic.topicName }}</strong>
-              （{{ weakestTopic.masteryScore }}%）
-            </p>
-
-            <p class="hint">
-              {{ recommendationError || '暂无训练推荐' }}
-            </p>
-          </template>
-
-          <el-button type="primary" @click="goResults">
-            查看推荐训练详情
-          </el-button>
-        </el-card>
-      </template>
-
-      <!-- 其他功能 -->
-      <section class="modules">
-        <h2>其他训练模块</h2>
-
-        <el-row :gutter="16">
-          <el-col :xs="24" :sm="12">
-            <el-card shadow="hover">
-              <h3>自适应训练</h3>
-              <p>围绕薄弱主题进行针对性练习。</p>
-              <el-button
-                  type="primary"
-                  @click="router.push('/training')"
-              >
-                开始自适应训练
-              </el-button>
-            </el-card>
-          </el-col>
-
-          <el-col :xs="24" :sm="12">
-            <el-card shadow="hover">
-              <h3>阶段测评</h3>
-              <p>通过五个知识主题的测试，检验阶段学习成果。</p>
-
-              <el-button
-                  type="primary"
-                  @click="router.push('/assessment')"
-              >
-                开始阶段测评
-              </el-button>
-            </el-card>
-          </el-col>
-        </el-row>
-      </section>
-
-    </main>
-  </div>
+<LearningFrame :focus="false">
+<main class="my-space">
+ <section class="space-heading"><div><p class="learning-kicker">YOUR PERSONAL SPACE</p><h1>My RentWise</h1><p>欢迎回来，{{authStore.user?.username || '学习者'}}。按自己的节奏，把问题看得更清楚。</p></div><span class="space-note">了解自己，<br>再迈出下一步。</span></section>
+ <div class="bento-grid">
+  <section class="bento stage"><p class="learning-kicker">01 / LEARNING STAGE</p><h2>{{dataLoading ? '正在读取学习状态' : profileNotInitialized ? '从一次诊断开始。' : profile?.topics.length ? '画像已建立，继续练习。' : '等待有效的学习画像。'}}</h2><p>初始诊断 → 能力画像 → 针对训练 → 阶段测评</p><p class="hint">从初始诊断开始，按需进行训练与阶段测评。</p><div class="actions"><el-button type="primary" @click="goDiagnosis">开始学习诊断</el-button><el-button @click="goResults">查看完整学习画像</el-button></div></section>
+  <section class="bento overview"><p class="learning-kicker">02 / AT A GLANCE</p><template v-if="profile?.topics.length && !dataLoading"><strong class="big-number">{{averageMastery}}<small>%</small></strong><p>当前主题平均掌握度 · 已返回 {{profile.topics.length}} 个主题</p><p class="hint">来自当前画像，不是本次答题正确率。</p></template><p v-else>{{dataLoading ? '读取中…' : '暂无可展示的能力数值'}}</p></section>
+  <section class="bento profile-panel" :aria-busy="dataLoading || loading"><p class="learning-kicker">03 / YOUR PROFILE</p><h2>知识主题掌握度</h2><el-skeleton v-if="dataLoading || loading" :rows="5" animated/>
+   <template v-else-if="profile?.topics.length"><div v-for="item in profile.topics" :key="item.topic" class="topic-row"><div class="topic-header"><span>{{item.topicName || topicNames[item.topic]}}</span><strong>{{item.masteryScore}}%</strong></div><el-progress :percentage="item.masteryScore" :show-text="false" :stroke-width="8"/></div><p class="hint">掌握度由后端根据学习记录计算，不等于单次正确率。</p></template>
+   <div v-else role="status"><h3>{{profileNotInitialized ? '尚无学习画像' : profile ? '暂无主题数据' : '学习画像加载失败'}}</h3><p>{{profileError || '当前响应没有可展示的知识主题，请稍后重新读取。'}}</p><el-button v-if="profileNotInitialized" type="primary" @click="goDiagnosis">前往学习诊断</el-button><el-button @click="loadLearningData" :loading="dataLoading">重新加载</el-button></div>
+  </section>
+  <section class="bento next-task"><p class="learning-kicker">04 / NEXT STEP</p><h2>下一步学习建议</h2><el-skeleton v-if="dataLoading" :rows="3" animated/><template v-else-if="recommendation"><p class="task-topic">{{topicNames[recommendation.topic]}}</p><p>{{difficultyNames[recommendation.difficulty]}}难度 · {{recommendation.reason}}</p><el-button type="primary" @click="router.push('/training')">开始自适应训练</el-button></template><template v-else><p v-if="weakestTopic">当前薄弱主题：{{weakestTopic.topicName}}</p><p>{{profileNotInitialized ? '先完成初始诊断，再获取针对性推荐。' : recommendationError || '暂无训练推荐'}}</p><el-button @click="goResults">查看推荐训练详情</el-button></template><div class="assessment-entry"><h3>阶段测评</h3><p>回顾五个知识主题，看看哪些问题还值得再练习。</p><el-button @click="router.push('/assessment')">开始阶段测评</el-button></div></section>
+  <section class="bento receipt-panel"><p class="learning-kicker">05 / THIS VISIT</p><h2>本次访问已确认的提交</h2><p class="hint">仅展示本次访问最近20次已确认的提交；刷新或退出后清空，不是完整学习历史。</p><ul v-if="receiptStore.receipts.length" class="receipt-list"><li v-for="receipt in receiptStore.receipts" :key="receipt.kind+receipt.id"><strong>{{receipt.kind}} · {{receipt.count}} 题</strong><span>{{receipt.detail}}</span><small>{{receipt.kind==='训练' ? '答题' : '会话'}}编号 {{receipt.id}}</small></li></ul><p v-else class="receipt-empty">本次访问暂无已确认的提交。既有学习情况请查看服务端能力画像。</p></section>
+ </div>
+</main>
+</LearningFrame>
 </template>
-
 <style scoped>
-.dashboard {
-  min-height: 100vh;
-  background: #f4f7fb;
-}
-
-.content {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 40px 24px;
-}
-
-.welcome {
-  margin-bottom: 28px;
-}
-
-.welcome h1 {
-  color: #1e293b;
-}
-
-.welcome p,
-.section-card p,
-.modules p,
-.hint {
-  color: #64748b;
-  line-height: 1.8;
-}
-
-.section-card {
-  margin-bottom: 20px;
-  border-radius: 12px;
-}
-
-.section-card h2 {
-  margin: 0 0 14px;
-  color: #1e293b;
-}
-
-.actions,
-.recommendation-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.topic-item {
-  margin-bottom: 22px;
-}
-
-.topic-heading {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  color: #334155;
-}
-
-.hint {
-  font-size: 13px;
-}
-
-.modules {
-  margin-top: 32px;
-}
-
-.modules h2 {
-  margin-bottom: 18px;
-}
-
-@media (max-width: 600px) {
-  .content {
-    padding: 24px 16px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-}
+.my-space{width:min(var(--rw-container),calc(100% - 80px));margin:auto;padding:56px 0 72px}.space-heading{display:flex;justify-content:space-between;align-items:end;gap:32px;margin-bottom:40px}.space-heading h1{font-size:clamp(38px,4.5vw,64px);font-weight:500;letter-spacing:-.05em;margin:16px 0}.space-heading p{max-width:580px}.space-note{color:var(--rw-muted);line-height:1.9;font-size:14px;padding-bottom:8px}.bento-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}.bento{min-width:0;border:1px solid var(--rw-line);border-radius:24px;background:var(--rw-surface);padding:32px;animation:learning-arrive var(--rw-slow) both}.bento:nth-child(2){animation-delay:40ms}.bento:nth-child(3){animation-delay:80ms}.bento:nth-child(4){animation-delay:120ms}.bento:nth-child(5){animation-delay:160ms}.stage{grid-column:span 8;background:var(--learn-sage-light)}.overview{grid-column:span 4}.profile-panel{grid-column:span 7}.next-task{grid-column:span 5}.receipt-panel{grid-column:1/-1}.bento h2{font-size:26px;font-weight:500;line-height:1.5;margin:14px 0 20px}.big-number{font-size:72px;font-weight:450;letter-spacing:-.06em}.big-number small{font-size:22px;margin-left:6px}.task-topic{font-size:24px}.assessment-entry{border-top:1px solid var(--rw-line);margin-top:32px;padding-top:20px}.receipt-list{list-style:none;margin:24px 0 0;padding:0}.receipt-list li{display:grid;grid-template-columns:140px 1fr auto;gap:20px;padding:20px 0;border-top:1px solid var(--rw-line);line-height:1.8}.receipt-list small{color:var(--rw-muted)}.receipt-empty{padding:20px 0;border-top:1px solid var(--rw-line)}@media(max-width:767px){.my-space{width:calc(100% - 40px);padding:32px 0 40px}.space-heading{display:block}.space-note{display:none}.bento-grid{display:block}.bento{padding:24px;margin-bottom:16px}.big-number{font-size:56px}.receipt-list li{display:flex;flex-direction:column;gap:6px}}
 </style>

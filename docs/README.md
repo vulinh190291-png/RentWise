@@ -73,4 +73,4 @@
 
 ## Integration 全站公共体验
 
-[唯一 Integration v0.1 规格与验收](design/integration-v0.1.md)：共享公共布局、导航、移动菜单与安全登录返回；保持学习专注布局。
+[唯一 Integration 规格与验收（当前v0.2）](design/integration-v0.1.md)：共享公共布局、导航与安全登录返回；v0.2加入My RentWise、登录摄影分屏与学习专注体验，真实闭环和夹具测试分开记录。

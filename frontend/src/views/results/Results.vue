@@ -1,5 +1,6 @@
 
 <script setup lang="ts">
+import LearningFrame from '../../components/learning/LearningFrame.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -118,6 +119,7 @@ onMounted(loadResults)
 </script>
 
 <template>
+<LearningFrame label="能力画像">
 <div class="results-page">
 <main class="results-content">
 
@@ -128,9 +130,7 @@ onMounted(loadResults)
 <p>了解当前知识掌握情况，找到下一步学习方向。</p>
 </div>
 
-<el-button @click="router.push('/dashboard')">
-    返回 Dashboard
-</el-button>
+
 </header>
 
 <!-- 加载状态 -->
@@ -159,6 +159,7 @@ show-icon
     </div>
     </el-card>
 
+    <el-card v-else-if="profile && !profile.topics.length" shadow="never"><h2>暂无主题数据</h2><p>暂时没有可展示的知识主题，请重新加载或返回个人空间。</p><el-button @click="loadResults">重新加载</el-button></el-card>
     <template v-else-if="profile">
 
 <!-- 总览 -->
@@ -307,7 +308,7 @@ type="warning"
     </el-button>
 
     <el-button type="primary" @click="router.push('/dashboard')">
-    返回学习中心
+    返回个人空间
     </el-button>
     </div>
 
@@ -315,119 +316,5 @@ type="warning"
 
     </main>
     </div>
-    </template>
-
-    <style scoped>
-.results-page {
-    min-height: 100vh;
-    background: #f4f7fb;
-}
-
-.results-content {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 40px 24px 64px;
-}
-
-.page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 20px;
-    margin-bottom: 28px;
-}
-
-.page-header h1 {
-    margin: 14px 0 8px;
-    color: #1e293b;
-    font-size: 30px;
-}
-
-.page-header p,
-.tip,
-.reason {
-    color: #64748b;
-    line-height: 1.8;
-}
-
-.summary-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-    margin-bottom: 20px;
-}
-
-.section-card {
-    margin-bottom: 20px;
-    border-radius: 12px;
-}
-
-.section-card h2 {
-    margin: 0;
-    font-size: 19px;
-    color: #1e293b;
-}
-
-.section-card h3 {
-    color: #334155;
-}
-
-.topic-row {
-    margin-bottom: 26px;
-}
-
-.topic-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-}
-
-.topic-header strong {
-    color: #334155;
-}
-
-.tip {
-    font-size: 13px;
-    margin-top: 16px;
-}
-
-.recommendation-tags {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.training-preview,
-.learning-card {
-    padding: 20px;
-    background: #f8fafc;
-    border: 1px solid #e5eaf0;
-    border-radius: 10px;
-    margin-top: 20px;
-    line-height: 1.8;
-    white-space: pre-wrap;
-}
-
-.actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 24px;
-    flex-wrap: wrap;
-}
-
-@media (max-width: 600px) {
-.results-content {
-        padding: 24px 16px;
-    }
-
-.page-header {
-        flex-direction: column;
-    }
-
-.summary-grid {
-        grid-template-columns: 1fr;
-    }
-}
-</style>
+    </LearningFrame>
+</template>

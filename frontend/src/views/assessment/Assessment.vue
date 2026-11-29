@@ -1,5 +1,10 @@
 
 <script setup lang="ts">
+import {useLearningReceipts} from '../../stores/learningReceipts'
+import {useAuthStore} from '../../stores/auth'
+const receiptStore = useLearningReceipts()
+const receiptOwner = useAuthStore().token
+import LearningFrame from '../../components/learning/LearningFrame.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -167,6 +172,7 @@ async function handleFinish() {
         request,
     )
 
+    receiptStore.record(receiptOwner, {kind:'测评',id:completion.value.sessionId,count:cases.value.length,detail:'服务端已确认完成测评'})
     pageState.value = 'completed'
     ElMessage.success('阶段测评完成，学习画像已更新')
   } catch (error) {
@@ -179,14 +185,9 @@ async function handleFinish() {
 </script>
 
 <template>
+<LearningFrame label="阶段测评">
   <div class="assessment-page">
-    <header class="topbar">
-      <strong class="brand">RentWise</strong>
 
-      <el-button @click="router.push('/dashboard')">
-        返回学习中心
-      </el-button>
-    </header>
 
     <main class="content">
       <div class="page-heading">
@@ -274,7 +275,7 @@ async function handleFinish() {
 
           <h2>租赁合同条款</h2>
 
-          <div class="clause-box">
+          <div class="clause-box question-enter" :key="currentCase.caseId">
             {{ currentCase.clauseText }}
           </div>
 
@@ -282,9 +283,10 @@ async function handleFinish() {
             {{ currentCase.question }}
           </h3>
 
-          <div class="answer-options">
+          <div class="answer-options" role="group" aria-label="选择条款判断">
             <el-button
                 :type="currentAnswer === true ? 'primary' : 'default'"
+                :aria-pressed="currentAnswer === true"
                 :disabled="submitting"
                 @click="chooseAnswer(true)"
             >
@@ -293,6 +295,7 @@ async function handleFinish() {
 
             <el-button
                 :type="currentAnswer === false ? 'primary' : 'default'"
+                :aria-pressed="currentAnswer === false"
                 :disabled="submitting"
                 @click="chooseAnswer(false)"
             >
@@ -411,141 +414,5 @@ async function handleFinish() {
       </el-card>
     </main>
   </div>
+</LearningFrame>
 </template>
-
-<style scoped>
-.assessment-page {
-  min-height: 100vh;
-  background: #f4f7fb;
-}
-
-.topbar {
-  height: 68px;
-  padding: 0 6%;
-  background: white;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid #e5eaf0;
-}
-
-.brand {
-  font-size: 22px;
-  color: #2563eb;
-}
-
-.content {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 40px 24px 64px;
-}
-
-.page-heading {
-  margin-bottom: 28px;
-}
-
-.page-heading h1 {
-  margin: 14px 0;
-  color: #1e293b;
-}
-
-.page-heading p,
-.panel p,
-.note {
-  color: #64748b;
-  line-height: 1.8;
-}
-
-.panel {
-  border-radius: 12px;
-}
-
-.panel h2,
-.panel h3 {
-  color: #334155;
-}
-
-.progress-heading,
-.mastery-label {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.progress-heading {
-  color: #64748b;
-}
-
-.topic {
-  display: flex;
-  gap: 10px;
-  margin: 26px 0;
-}
-
-.clause-box {
-  background: #f8fafc;
-  border-left: 4px solid #2563eb;
-  border-radius: 8px;
-  padding: 24px;
-  line-height: 1.9;
-  white-space: pre-wrap;
-}
-
-.question {
-  margin: 28px 0 20px;
-  line-height: 1.7;
-}
-
-.answer-options {
-  display: grid;
-  gap: 14px;
-}
-
-.answer-options .el-button {
-  width: 100%;
-  min-height: 54px;
-  margin-left: 0;
-  white-space: normal;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 28px;
-}
-
-.message {
-  margin-top: 20px;
-}
-
-.summary {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
-  margin: 16px 0 32px;
-  padding: 24px;
-  background: #f8fafc;
-  border-radius: 12px;
-}
-
-.mastery-row {
-  margin-bottom: 20px;
-}
-
-.note {
-  margin-top: 24px;
-  font-size: 13px;
-}
-
-@media (max-width: 600px) {
-  .content {
-    padding: 24px 16px;
-  }
-
-  .summary {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

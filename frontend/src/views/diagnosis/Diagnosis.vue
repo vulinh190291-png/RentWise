@@ -1,5 +1,10 @@
 
 <script setup lang="ts">
+import {useLearningReceipts} from '../../stores/learningReceipts'
+import {useAuthStore} from '../../stores/auth'
+const receiptStore = useLearningReceipts()
+const receiptOwner = useAuthStore().token
+import LearningFrame from '../../components/learning/LearningFrame.vue'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -191,6 +196,7 @@ async function handleFinish() {
   try {
     completion.value = await finishDiagnosis(sessionId.value)
 
+    receiptStore.record(receiptOwner, {kind:'诊断',id:completion.value.sessionId,count:cases.value.length,detail:'服务端已确认完成诊断'})
     pageState.value = 'completed'
 
     ElMessage.success('诊断完成，学习画像已生成')
@@ -202,25 +208,17 @@ async function handleFinish() {
   }
 }
 
-// 返回 Dashboard
+// 返回个人空间
 function goDashboard() {
   router.push('/dashboard')
 }
 </script>
 
 <template>
+<LearningFrame label="初始诊断">
   <div class="diagnosis-page">
 
-    <header class="page-header">
-      <div class="brand">
-        <span class="logo">R</span>
-        <span>RentWise</span>
-      </div>
 
-      <el-button plain @click="goDashboard">
-        返回 Dashboard
-      </el-button>
-    </header>
 
     <main class="content">
 
@@ -328,7 +326,7 @@ function goDashboard() {
               :show-text="false"
           />
 
-          <div v-if="currentCase" class="question-content">
+          <div v-if="currentCase" :key="currentCase.caseId" class="question-content question-enter">
 
             <div class="question-tags">
               <el-tag type="info">
@@ -360,13 +358,14 @@ function goDashboard() {
 
             <h3>{{ currentCase.question }}</h3>
 
-            <div class="answer-options">
+            <div class="answer-options" role="group" aria-label="选择条款判断">
 
               <el-button
                   class="answer-option"
                   :type="selectedClarify === true ? 'primary' : 'default'"
+                :aria-pressed="selectedClarify === true"
                   :plain="selectedClarify !== true"
-                  :disabled="!!answerResult"
+                  :disabled="submitting || !!answerResult"
                   @click="selectedClarify = true"
               >
                 需要进一步澄清
@@ -375,8 +374,9 @@ function goDashboard() {
               <el-button
                   class="answer-option"
                   :type="selectedClarify === false ? 'primary' : 'default'"
+                :aria-pressed="selectedClarify === false"
                   :plain="selectedClarify !== false"
-                  :disabled="!!answerResult"
+                  :disabled="submitting || !!answerResult"
                   @click="selectedClarify = false"
               >
                 不需要进一步澄清
@@ -385,7 +385,7 @@ function goDashboard() {
             </div>
 
             <!-- 后端答题反馈 -->
-            <el-alert
+            <Transition name="learning-feedback"><el-alert
                 v-if="answerResult"
                 :title="
                 answerResult.correct
@@ -396,7 +396,7 @@ function goDashboard() {
                 :closable="false"
                 show-icon
                 class="answer-feedback"
-            />
+            /></Transition>
 
             <el-alert
                 v-if="errorMessage"
@@ -477,7 +477,7 @@ function goDashboard() {
             </el-button>
 
             <el-button @click="goDashboard">
-              返回 Dashboard
+              返回个人空间
             </el-button>
 
           </template>
@@ -496,258 +496,5 @@ function goDashboard() {
 
     </main>
   </div>
+</LearningFrame>
 </template>
-
-<style scoped>
-.diagnosis-page {
-  min-height: 100vh;
-  background: #f4f7fb;
-}
-
-.page-header {
-  height: 68px;
-  padding: 0 6%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: white;
-  border-bottom: 1px solid #e5eaf0;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 20px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.logo {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  background: #2563eb;
-  color: white;
-  border-radius: 10px;
-}
-
-.content {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 48px 24px;
-}
-
-.page-title {
-  margin-bottom: 28px;
-}
-
-.page-title h1,
-.question-header h1 {
-  font-size: 30px;
-  color: #1e293b;
-  margin: 16px 0 10px;
-}
-
-.page-title p {
-  color: #64748b;
-  line-height: 1.8;
-}
-
-.intro-card,
-.question-card {
-  border-radius: 12px;
-}
-
-.intro-card {
-  padding: 20px;
-}
-
-.intro-card h2 {
-  color: #1e293b;
-  margin-bottom: 24px;
-}
-
-.topic-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.topic-item {
-  padding: 18px;
-  background: #f8fafc;
-  border: 1px solid #e8edf4;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.topic-item span {
-  color: #2563eb;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.topic-item strong {
-  color: #334155;
-}
-
-.diagnosis-info {
-  display: flex;
-  justify-content: space-around;
-  margin: 28px 0;
-  text-align: center;
-}
-
-.diagnosis-info div {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.diagnosis-info strong {
-  color: #2563eb;
-  font-size: 24px;
-}
-
-.diagnosis-info span {
-  color: #64748b;
-  font-size: 13px;
-}
-
-.intro-card > .el-button {
-  width: 100%;
-}
-
-.question-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.question-header h1 {
-  font-size: 25px;
-}
-
-.question-count {
-  color: #2563eb;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.question-card {
-  padding: 24px;
-}
-
-.progress-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  color: #64748b;
-}
-
-.progress-header strong {
-  color: #2563eb;
-}
-
-.question-content {
-  margin-top: 32px;
-}
-
-.question-tags {
-  display: flex;
-  gap: 10px;
-}
-
-.question-number {
-  margin-top: 32px;
-  color: #94a3b8;
-  font-size: 12px;
-  letter-spacing: 2px;
-  font-weight: 700;
-}
-
-.question-content h2 {
-  margin: 12px 0 20px;
-  color: #1e293b;
-}
-
-.clause-box {
-  padding: 24px;
-  background: #f8fafc;
-  border-left: 4px solid #3985e8;
-  border-radius: 6px;
-  color: #334155;
-  line-height: 2;
-  font-size: 16px;
-  white-space: pre-wrap;
-}
-
-.question-content h3 {
-  margin: 28px 0 20px;
-  color: #1e293b;
-  line-height: 1.7;
-}
-
-.answer-options {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.answer-option {
-  width: 100%;
-  height: 52px;
-  justify-content: flex-start;
-  margin-left: 0 !important;
-}
-
-.answer-feedback {
-  margin-top: 24px;
-}
-
-.action-area {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 28px;
-}
-
-.completion-info {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-@media (max-width: 600px) {
-  .content {
-    padding: 28px 16px;
-  }
-
-  .topic-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .question-header {
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .question-header h1 {
-    font-size: 22px;
-  }
-
-  .question-card {
-    padding: 16px;
-  }
-
-  .diagnosis-info strong {
-    font-size: 19px;
-  }
-}
-</style>

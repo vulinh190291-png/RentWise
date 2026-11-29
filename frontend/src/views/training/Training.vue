@@ -1,5 +1,10 @@
 
 <script setup lang="ts">
+import {useLearningReceipts} from '../../stores/learningReceipts'
+import {useAuthStore} from '../../stores/auth'
+const receiptStore = useLearningReceipts()
+const receiptOwner = useAuthStore().token
+import LearningFrame from '../../components/learning/LearningFrame.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -178,6 +183,7 @@ async function handleSubmit() {
     )
 
     result.value = response
+    receiptStore.record(receiptOwner, {kind:'训练',id:response.answer.answerId,count:1,detail:response.syncStatus === 'SYNCED' ? '答案已保存，画像已同步' : '答案已保存，画像待同步'})
     completedCount.value++
     submissionUncertain.value = false
 
@@ -236,18 +242,10 @@ onMounted(loadTraining)
 </script>
 
 <template>
+<LearningFrame label="自适应训练">
   <div class="training-page">
 
-    <header class="header">
-      <div class="brand">
-        <span class="logo">R</span>
-        <span>RentWise</span>
-      </div>
 
-      <el-button @click="router.push('/dashboard')">
-        返回 Dashboard
-      </el-button>
-    </header>
 
     <main class="content">
       <div class="page-heading">
@@ -307,7 +305,7 @@ onMounted(loadTraining)
           </el-button>
         </div>
 
-        <el-card shadow="never" class="training-card">
+        <el-card shadow="never" class="training-card question-enter" :key="currentCase.caseId">
 
           <div class="tags">
             <el-tag type="primary">
@@ -344,10 +342,11 @@ onMounted(loadTraining)
             {{ currentCase.question }}
           </h3>
 
-          <div class="answer-options">
+          <div class="answer-options" role="group" aria-label="选择条款判断">
             <el-button
                 class="answer-option"
                 :type="selectedClarify === true ? 'primary' : 'default'"
+                :aria-pressed="selectedClarify === true"
                 :disabled="submitting || !!result || submissionUncertain"
                 @click="selectedClarify = true"
             >
@@ -357,6 +356,7 @@ onMounted(loadTraining)
             <el-button
                 class="answer-option"
                 :type="selectedClarify === false ? 'primary' : 'default'"
+                :aria-pressed="selectedClarify === false"
                 :disabled="submitting || !!result || submissionUncertain"
                 @click="selectedClarify = false"
             >
@@ -367,7 +367,7 @@ onMounted(loadTraining)
           <!-- 答题后显示反馈 -->
 
           <!-- 答题后显示反馈 -->
-          <div v-if="result" class="feedback-area">
+          <div v-if="result" class="feedback-area question-enter" role="status">
 
             <el-alert
                 :title="result.answer.correct ? '回答正确' : '回答不正确'"
@@ -468,163 +468,5 @@ onMounted(loadTraining)
 
     </main>
   </div>
+</LearningFrame>
 </template>
-
-<style scoped>
-.training-page {
-  min-height: 100vh;
-  background: #f4f7fb;
-}
-
-.header {
-  height: 68px;
-  padding: 0 6%;
-  background: white;
-  border-bottom: 1px solid #e5eaf0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.logo {
-  width: 36px;
-  height: 36px;
-  background: #2563eb;
-  color: white;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-}
-
-.content {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 40px 24px 64px;
-}
-
-.page-heading {
-  margin-bottom: 26px;
-}
-
-.page-heading h1 {
-  color: #1e293b;
-}
-
-.page-heading p,
-.reason,
-.training-summary,
-.next-tip {
-  color: #64748b;
-  line-height: 1.8;
-}
-
-.training-summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.training-card {
-  border-radius: 12px;
-}
-
-.tags {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.reason {
-  margin-top: 18px;
-}
-
-.clause-box,
-.learning-card,
-.follow-up {
-  background: #f8fafc;
-  border-radius: 10px;
-  padding: 20px;
-  line-height: 1.9;
-  white-space: pre-wrap;
-}
-
-.clause-box {
-  border-left: 4px solid #2563eb;
-}
-
-.learning-card,
-.follow-up {
-  margin-top: 20px;
-  border: 1px solid #e5eaf0;
-}
-
-.question {
-  margin: 28px 0 20px;
-  color: #334155;
-  line-height: 1.7;
-}
-
-.answer-options {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.answer-option {
-  width: 100%;
-  min-height: 52px;
-  margin-left: 0 !important;
-  justify-content: flex-start;
-  white-space: normal;
-}
-
-.feedback-area {
-  margin-top: 28px;
-}
-
-.feedback-area h3 {
-  margin-top: 24px;
-  color: #334155;
-}
-
-.explanation {
-  line-height: 1.9;
-  white-space: pre-wrap;
-}
-
-.next-tip {
-  margin-top: 18px;
-}
-
-.error-alert {
-  margin-top: 20px;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 28px;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 600px) {
-  .content {
-    padding: 24px 16px;
-  }
-
-  .training-summary {
-    align-items: flex-start;
-    gap: 10px;
-  }
-}
-</style>
