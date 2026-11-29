@@ -1,3 +1,4 @@
+import {readingScroll,rememberReadingScroll} from './readingScroll'
 import {safeReturnTarget} from './returnTarget'
 import { createRouter, createWebHistory } from 'vue-router'
 const Training = () => import('../views/training/Training.vue')
@@ -10,6 +11,7 @@ const Assessment = () => import('../views/assessment/Assessment.vue')
 
 const router = createRouter({
     history: createWebHistory(),
+    scrollBehavior:readingScroll,
     routes: [
         {path:'/compare',name:'compare',component:()=>import('../views/compare/Compare.vue')},
         {path:'/living',name:'living',component:()=>import('../views/living/Living.vue')},
@@ -81,6 +83,8 @@ const router = createRouter({
         },
     ],
 })
+
+rememberReadingScroll(router)
 
 router.beforeEach((to) => {
     const token = sessionStorage.getItem('rentwise_access_token')

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import RelatedReading from '../../components/content/RelatedReading.vue'
+import {livingForCity,compareLocation} from '../../data/crossBusiness'
+import {cityParam} from '../../router/cityParams'
+const route=useRoute(),router=useRouter()
+const cityNotice=ref('')
 import { loadCities, type ExploreCity } from '../../data/explore'
 import { exploreNavigation } from '../../data/exploreNavigation'
 import { useCitySelection } from '../../data/useCitySelection'
@@ -30,18 +35,32 @@ async function load() {
     query.value = exploreNavigation.query
     if (exploreNavigation.city) selectCity(exploreNavigation.city)
     showMap.value = exploreNavigation.map
+    await applyCityParam()
   }
   catch { if (!active.signal.aborted) failed.value = true }
   finally { window.clearTimeout(timeout); if (!active.signal.aborted) loading.value = false }
 }
+async function applyCityParam() {
+ if(!cities.value.length)return
+ const id=cityParam(route.query.city,cities.value.map(city=>city.id))
+ cityNotice.value=route.query.city!==undefined&&!id?'城市参数无效，请从现有目录选择。':''
+ if(id){
+  selectCity(id)
+  await nextTick()
+  if(route.query.city===id)detailOpen.value=true
+ }
+}
+watch(()=>route.query.city,applyCityParam)
+function rememberCity(id:string){void router.replace({path:'/explore',query:{city:id}})}
 async function select(city: ExploreCity, event: MouseEvent) {
   opener = event.currentTarget as HTMLButtonElement
-  selectCity(city.id); detailOpen.value = true
+  selectCity(city.id); detailOpen.value = true; rememberCity(city.id)
   await nextTick(); title.value?.focus()
 }
 async function selectFromMap(id: string) {
   opener = document.querySelector<HTMLButtonElement>(`.amap-city-button[data-city-id="${id}"]`) ?? undefined
   if (!selectCity(id)) return
+  rememberCity(id)
   await nextTick()
   detailOpen.value = true
   await nextTick(); title.value?.focus()
@@ -71,6 +90,7 @@ onBeforeUnmount(() => {
    <div class="section-heading"><div><p class="rw-kicker">01 / CITY NOTEBOOK</p><h2>城市不同，日常各有答案。</h2></div><button ref="mapButton" class="text-button" :aria-expanded="mapNotice" aria-controls="map-notice" @click="mapNotice=!mapNotice">地图接入说明</button></div>
    <section v-if="mapNotice" id="map-notice" class="notice"><h3>地图按需连接</h3><p>点击打开交互地图后连接高德服务。连接失败时仍可使用城市目录；地图版权与审图信息保留在画布内。</p><button class="rw-button" @click="closeMap">返回城市浏览</button></section>
    <button v-if="!showMap && cities.length" class="rw-button" @click="showMap=true">打开交互地图</button>
+   <p v-if="cityNotice" role="status">{{cityNotice}}</p>
    <div class="workspace" :class="{ 'detail-open': detailOpen, 'map-open': showMap }" :aria-busy="loading">
    <CityMap v-if="showMap && cities.length" :cities="cities" :selected-id="selectedId" @select="selectFromMap" @fallback="showMap=false" />
     <section class="city-browser" aria-label="城市浏览">
@@ -86,10 +106,12 @@ onBeforeUnmount(() => {
      <button class="text-button back" @click="back">返回城市列表</button>
      <div class="detail-heading"><p class="rw-kicker">{{ selected.pinyin }} / 居住文化样本</p><h2 id="city-title" ref="title" tabindex="-1">{{ selected.name }}</h2><p>{{ selected.tag }}</p></div>
      <RouterLink v-if="['beijing','shanghai','suzhou'].includes(selected.id)" :to="`/explore/stories/${selected.id}`" class="text-button">阅读 {{selected.name}} 的住宅故事 ↗</RouterLink>
+     <RouterLink :to="compareLocation(selected.id)" class="text-button">将 {{selected.name}} 放入城市比较 ↗</RouterLink>
      <div class="facts"><section><h3>地理与气候</h3><p>{{ selected.geography }}</p><p>{{ selected.climate }}</p><small>定性背景，不是实时天气或具体房屋环境评估。</small></section><section><h3>居住文化</h3><p>{{ selected.culture }}</p></section></div>
      <section class="housing"><p class="rw-kicker">空间样本 / HISTORICAL CONTEXT</p><h3>{{ selected.housingTitle }}</h3><p>{{ selected.housing }}</p></section>
      <section class="risk"><h3>把观察，带进租住选择。</h3><p>{{ selected.risk }}</p><small>RentWise 编辑提出的核对问题，非当地风险统计或法律意见。</small><RouterLink to="/dashboard">开始风险学习 <span aria-hidden="true">↗</span></RouterLink></section>
      <details class="sources"><summary>资料来源与范围 · 核验 {{ selected.updatedAt }}</summary><p>内容为来源事实的简短整理。历史案例不代表全市当代住宅；未提供城市分级、房价、租金或出租房源。</p><ul><li v-for="source in selected.sources" :key="source.url"><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}（新窗口）</a><small>核验：{{ source.checkedAt }}</small></li></ul></details>
+     <RelatedReading :key="selected.id" :items="livingForCity(selected.id)" title="从城市空间，读到日常生活。"/>
     </article>
    </div>
   </main>

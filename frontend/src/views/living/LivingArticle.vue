@@ -2,6 +2,8 @@
 import {computed,ref,watch,nextTick} from 'vue'
 import {RouterLink,useRoute} from 'vue-router'
 import {livingArticles,livingPhoto} from '../../data/living'
+import RelatedReading from '../../components/content/RelatedReading.vue'
+import {citiesForLiving,learningForLiving} from '../../data/crossBusiness'
 import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
 import './living.css'
 const route=useRoute()
@@ -52,6 +54,7 @@ watch(()=>route.params.slug,async()=>{await nextTick();title.value?.focus()})
 <p>摄影作者、作品与许可随图展示；未改变图片原有许可。</p>
 </section>
 </div>
+<RelatedReading :key="article.slug" :items="[...citiesForLiving(article.slug),...learningForLiving(article.slug)]" title="沿着这个问题，继续阅读。"/>
 <footer>
 <RouterLink to="/living">浏览全部专题</RouterLink>
 <RouterLink v-for="other in livingArticles.filter(a=>a.slug!==article?.slug)" :key="other.slug" :to="'/living/'+other.slug">{{other.title}} →</RouterLink>
