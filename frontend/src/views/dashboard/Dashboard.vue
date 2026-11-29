@@ -1,4 +1,12 @@
 <script setup lang="ts">
+import RelatedReading from '../../components/content/RelatedReading.vue'
+import {housingStories} from '../../data/housingShowcase'
+const explorePhoto = housingStories.find(item=>item.id==='courtyard')!
+const continueLinks = [
+ {key:'explore',label:'EXPLORE / 城市文化',title:'从一座城，读懂一种生活',reason:'八城档案与三城住宅故事，继续观察空间里的日常。',to:'/explore'},
+ {key:'living',label:'LIVING / 居住灵感',title:'把生活的细节，留给自己',reason:'从空间、生活方式和已有物件开始阅读。',to:'/living'},
+ {key:'compare',label:'COMPARE / 生活图鉴',title:'把两座城，放在一起看',reason:'并列阅读有来源的资料；缺失值不会变成评分。',to:'/compare'},
+]
 import LearningFrame from '../../components/learning/LearningFrame.vue'
 import {useLearningReceipts} from '../../stores/learningReceipts'
 const receiptStore = useLearningReceipts()
@@ -144,6 +152,7 @@ function goResults() {
   <section class="bento next-task"><p class="learning-kicker">04 / NEXT STEP</p><h2>下一步学习建议</h2><el-skeleton v-if="dataLoading" :rows="3" animated/><template v-else-if="recommendation"><p class="task-topic">{{topicNames[recommendation.topic]}}</p><p>{{difficultyNames[recommendation.difficulty]}}难度 · {{recommendation.reason}}</p><el-button type="primary" @click="router.push('/training')">开始自适应训练</el-button></template><template v-else><p v-if="weakestTopic">当前薄弱主题：{{weakestTopic.topicName}}</p><p>{{profileNotInitialized ? '先完成初始诊断，再获取针对性推荐。' : recommendationError || '暂无训练推荐'}}</p><el-button @click="goResults">查看推荐训练详情</el-button></template><div class="assessment-entry"><h3>阶段测评</h3><p>回顾五个知识主题，看看哪些问题还值得再练习。</p><el-button @click="router.push('/assessment')">开始阶段测评</el-button></div></section>
   <section class="bento receipt-panel"><p class="learning-kicker">05 / THIS VISIT</p><h2>本次访问已确认的提交</h2><p class="hint">仅展示本次访问最近20次已确认的提交；刷新或退出后清空，不是完整学习历史。</p><ul v-if="receiptStore.receipts.length" class="receipt-list"><li v-for="receipt in receiptStore.receipts" :key="receipt.kind+receipt.id"><strong>{{receipt.kind}} · {{receipt.count}} 题</strong><span>{{receipt.detail}}</span><small>{{receipt.kind==='训练' ? '答题' : '会话'}}编号 {{receipt.id}}</small></li></ul><p v-else class="receipt-empty">本次访问暂无已确认的提交。既有学习情况请查看服务端能力画像。</p></section>
  </div>
+<RelatedReading :items="continueLinks" :photo="explorePhoto" title="继续探索，看看生活的另一面。"/>
 </main>
 </LearningFrame>
 </template>

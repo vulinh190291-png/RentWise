@@ -1,13 +1,57 @@
-# RentWise Integration｜公共布局与个人学习空间（当前 v0.2）
+# RentWise Integration｜公共布局与个人学习空间（当前 v0.3）
 
-> Version: 0.2
+> Version: 0.3
 > Status: Draft（实现完成，待用户视觉评审）
-> Implementation: Partial（真实认证与学习闭环、定向UI边界已验证；人工视觉、真机及生产验收待完成）
-> Baseline: feat/v0.4-microservices / 9ba5345（含Integration v0.1 / 1507813）
-> Branch: feat/integration-v0.2
+> Implementation: Partial（v0.3跨业务路径、真实内容只读请求与夹具边界已验证；人工视觉、真机及生产验收待完成）
+> Baseline: feat/v0.4-microservices / 459cdd2（含Integration v0.2 / 0afcdcc）
+> Branch: feat/integration-v0.3
 > Owner: TBD
 > Updated: 2026-11-29
 > Source: 2026-11-28全站只读审计、用户确认的实施范围、当前Vue源码及本文件记录的测试
+
+## v0.3 跨业务联动（现行增量）
+
+本文件继续作为唯一Integration规格，沿用文件路径以保持历史链接。v0.2学习闭环及v0.1公共布局记录保留在后文。本轮不改学习规则、认证机制、后端、数据库、地图SDK或代理，不新增依赖。
+
+### 路径与内容依据
+
+- Explore城市档案和已有三城故事可进入`/compare?left=<slug>`。Compare根据实际内容服务城市清单选择不同的第二城市；明确提供两城档案与已有故事的返回入口。其余五城不产生不存在的故事链接。
+- `/explore?city=<slug>`基于实际八城目录校验并选中城市，手机直接展开对应详情。目录选择同步slug；搜索匹配仍然有效时保留搜索词，跨城返回需要时才清空筛选。修复了搜索watch与路由初始化竞争导致手机版详情被关闭的问题。
+- 参数验证集中在[cityParams](../../frontend/src/router/cityParams.ts)：重复参数数组、未知slug、相同左右城市不进入后端比较请求，提示并恢复有效组合。空清单、少于两城、重复城市标识及服务异常不伪造比较结果。Compare请求可取消，12秒超时提示；原缺失/不可比指标状态保留。
+- Learn入口统一到现有`/dashboard`，未登录经现有安全返回机制进入Login，成功后到My RentWise；不承诺自动进入某道题或按城市生成课程。
+
+关联由[显式编辑清单](../../frontend/src/data/crossBusiness.ts)维护，不是推荐算法，不新增外部事实：
+
+| 起点 | 延伸阅读 | 依据与边界 |
+| --- | --- | --- |
+| 北京院落故事 | Living「把片刻户外，放进一天里」 | 庭院的室内外关系与专题的户外观察/使用边界；不把历史住宅等同当前房源 |
+| 上海里弄故事 | Living「给日常，留一条从容的动线」 | 住宅空间组织与日常动线观察；不是户型或生活方式的普遍判断 |
+| 苏州宅园故事 | Living「把片刻户外，放进一天里」 | 户外空间阅读；明确历史园林不等同普通住宅 |
+| 上述Living专题 | 反向链接对应城市故事 | 同一编辑清单双向生成，避免两侧失配 |
+| 动线专题/户外专题 | Learn | 既有“租住改动先与房东确认”及“共享空间维护责任”内容支持 |
+| 居住好物专题 | 无城市或Learn关联 | 现有物件观察内容不足以支持关联，不展示空模块或编造推荐 |
+| Compare住房/成本维度及阅读结束 | Learn | 引导核对维修、使用、费用与违约责任，城市资料不替代合同核对 |
+
+来源仍为[城市故事](../../frontend/src/data/cityStories.ts)及[Living内容](../../frontend/src/data/living.ts)中已有来源与编辑说明；没有移动或复制正文。
+
+### 组件与体验
+
+[RelatedReading](../../frontend/src/components/content/RelatedReading.vue)使用编辑式文本列表；My RentWise的「继续探索」采用摄影与三业务入口的非对称组合。城市详情侧栏、故事文末、Compare维度与结束区域保持各自构图，不变成重复商品卡片。摄影复用现有Erwan Hesry院落素材，署名和Unsplash许可随图显示。
+
+共用EditorialPhoto提供轻微透明度悬停，保留比例及署名。延伸阅读滚动渐显、Compare内容切换使用已有时间变量；无IntersectionObserver时正文可见，键盘焦点进入即显示，reduced-motion关闭位移/过渡；卸载清理观察器。
+
+[readingScroll](../../frontend/src/router/readingScroll.ts)仅用于公共内容及Dashboard，保持最多40个地址的内存滚动位置；浏览器后退/前进优先使用savedPosition，显式返回已读地址复用本次位置。等待异步布局高度最多4秒，用户滚轮、触摸或键盘输入立即取消延迟恢复；不接管诊断、训练、测评及结果页滚动。不保存账号或阅读数据至磁盘。
+
+### v0.3 定向验收（2026-11-29）
+
+- [跨业务夹具脚本](../../frontend/tests/cross-business.mjs)：34项通过。覆盖八城初始化、非法/重复/同城参数、档案及故事双向比较入口、Explore/Living双向阅读、无关联隐藏、过滤后跨城返回、1440/1024/390/320px、缺数据与失败重试、空城市列表、登录返回、继续探索三入口、reduced-motion、普通与异步Compare浏览器返回位置。
+- [真实只读脚本](../../frontend/tests/cross-business-real.mjs)：11项通过，8次内容HTTP请求全部200。实际Explore→Compare→城市档案、两档公开页面截图及Compare→Learn认证跳转通过；无pageerror。不创建账号、不写答题或数据库记录。
+- 认证成功与My RentWise截图使用明确HTTP夹具；不把它们计作本轮真实登录或学习闭环复验。真实学习闭环证据仍见下方v0.2记录。
+- TypeScript与生产构建通过；既有主包约941kB警告保留。仅定向测试，未重复无关地图、学习闭环或后端全量回归。
+- 截图归档：外层`04_版本交付/Integration-v0.3/2026-11-29/`，`real-compare/story/living/city-1440/390.png`为真实内容服务与静态内容截图；`dashboard-related-fixture-1440/390.png`为账号夹具截图。均为本机Edge模拟视口，非物理真机。
+- 运行方式：复用已有`PLAYWRIGHT_MODULE`，设置`UI_BASE_URL`及`UI_SCREENSHOT_DIR`，分别运行两个脚本。真实脚本需要内容服务/Gateway；不读取或保存密钥。
+
+待用户视觉评审、真机和生产环境验收。极慢内容超过4秒时滚动恢复以当时可用高度为限。城市资料缺失、历史记录接口缺失、高德版权及生产授权边界保持原有说明；本轮不扩充城市或未经核实的关联。
 
 ## v0.2 个人空间与学习融合（现行增量）
 
