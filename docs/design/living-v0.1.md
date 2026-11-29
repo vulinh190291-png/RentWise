@@ -1,5 +1,7 @@
 # Living v0.1 唯一实施规格与验收
 
+> 2026-11-29 现行状态：Living是[愿景](../product/vision.md)定义的独立兴趣型业务，当前MVP范围不变；专题扩充进入[Phase 03](../product/roadmap.md)，CMS与Living Picks不自动获批。下文验收里的“Compare仍只使用介绍锚点”为2026-11-24记录，当前Compare已有真实入口；公共布局与账号行为见[Integration](integration-v0.1.md)。人工内容/真机评审仍需独立确认。
+
 > Version: 0.1
 > Status: Draft（待用户视觉与内容评审）
 > Implementation: Partial（前端MVP；验收见下）

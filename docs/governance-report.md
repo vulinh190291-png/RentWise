@@ -92,3 +92,74 @@
 - 未运行 Maven/npm 或 HTTP 联调；外部 URL 未联网验证，不以文档检查替代运行验收。
 
 最终验证：93 个本地 Markdown 链接/图片引用存在且大小写匹配；未发现需要单独核验的本地锚点引用。git diff --check 通过（仅涵盖跟踪差异），8 个未跟踪文件另行完成上述静态检查。本轮前后 SHA-256 对比仅上述五份必要修正文档发生变化；业务代码、配置及其他未提交文档保持原样。
+
+
+## 2026-11-29 产品规划治理
+
+> Version: 1.0（本轮记录）
+> Status: Draft（执行记录；产品方向批准状态见愿景与路线）
+> Implementation: Not applicable（仅文档治理）
+> Project: RentWise v0.4
+> Baseline: docs/product-governance / 459cdd2
+> Owner: 项目负责人（维护人待指定）
+> Updated: 2026-11-29
+> Source: 用户已确认的愿景和五阶段路线、上一轮只读审计、当前Git状态与定向配置核对
+
+### 基线与边界
+
+开工已在docs/product-governance，工作区干净，无需新建或切换分支。基线459cdd2包含Integration v0.1/v0.2；feat/integration-v0.3指向d874911，未合入本分支。本轮不重复全站审计、不合并业务分支、不刷新远程、不启动应用或运行全量测试；只校正必要文档。未读取真实密钥、修改业务代码、配置、数据库或外层交付资料。
+
+### 文档变更清单
+
+| 文件 | 处理 |
+| --- | --- |
+| [vision.md](product/vision.md) | 新建唯一愿景：目标人群、四业务并列、独立居住世界观、六原则、个人空间和非交易边界 |
+| [roadmap.md](product/roadmap.md) | 新建唯一五阶段路线：前端优先、状态/依赖/退出条件、规格入口和候选事项 |
+| [根README](../README.md)、[AGENTS](../AGENTS.md)、[导航](README.md)、[CHANGELOG](../CHANGELOG.md) | 同步定位、文档优先级、当前结构、阶段记录与维护规则 |
+| [当前架构](architecture/current/v0.4.md) | 增加四模块/三库、Content路由、静态内容及地图代理边界；完整保留11月13日原始核验文本 |
+| [API入口](engineering/api-v0.4.md) | 增加3个Content公共查询索引，明确与14个学习/内部接口的权限及包装边界；契约细节仍引用Compare唯一规格 |
+| [Explore原稿](product/explore/overview.md)、[Living Picks原稿](product/explore/living-picks.md) | 仅增加现行关系提示，保留历史原文及未批准构想 |
+| [Homepage规格](design/homepage-v0.1.md)、[ADR](design/homepage-adr-001.md) | 同步愿景权威关系、当前Login状态和历史未决项的时间边界 |
+| [Living](design/living-v0.1.md)、[Compare](design/compare-v0.1.md)、[Integration](design/integration-v0.1.md) | 增加现行摘要、阶段归属和分支区别，不改功能契约或历史验收结果 |
+| [地图评估](engineering/explore-map-evaluation.md)、[旧PR文案](engineering/explore-draft-pr.md) | 更新当前决策入口，旧PR草稿标Archived，保留版权与生产待办 |
+| [外部资料清单](external-imports.md) | 明确历史查找日期和新愿景/路线不是找回的原稿，不编造缺失材料 |
+| 本报告 | 追加本轮操作、验证与剩余事项，历史记录不覆盖 |
+
+### 剩余事项
+
+- 用户已确认五阶段方向，Integration v0.4的具体范围、阶段负责人/日期和Phase 01正式签收仍待确认；本轮未代为批准。
+- 当前前端优先；Phase 03内容/指标清单、Phase 04学习历史/检索/Redis等技术细节、Phase 05部署交付方案需在对应阶段明确。
+- Integration v0.3未来安全集成时，需同时保留本轮治理提示与其新增规格/验收章节，不能整份覆盖同名Integration文档。
+- 保留窄容器地图版权、生产授权/代理审查、主包体积警告、真实统计缺失、完整学习历史及404共用状态等边界；不借文档更新宣布问题已解决。
+- 独立UI/UX和v1.0目标原稿未重新查找，不制造替代原稿；本轮无公网发布、业务测试或生产验收结论。
+
+
+### 本轮静态验收
+
+- 覆盖19份新增/修改Markdown（含2份未跟踪的新总纲）；本地链接/图片路径283处、文内锚点2处检查通过，包含Windows路径大小写核对。14处外部链接保留原来源，本轮未联网验证。
+- 两份总纲的Version、Status、Implementation、Project、Baseline、Owner、Updated、Source完整；五阶段顺序与前端优先一致。实现/规划/验收及v0.3独立分支状态已人工复核。
+- Explore与Living Picks原稿剔除新增提示后与HEAD全文一致；11月13日架构原记录完整保留。未发现新增冲突标记、未闭合围栏或编码替换字符。
+- 新增文本的私钥/JWT/常见凭据赋值模式检查无匹配；未加载实际环境密钥，不将此检查宣称为生产安全审计。
+- git diff --check通过；变更仅Markdown，未修改业务源码、配置、数据库、依赖或测试。没有运行应用、TypeScript、构建或业务回归。
+- 仅创建本地文档提交，不推送、创建PR或合并。提交SHA以Git日志及本轮交付回复为准，避免在提交正文中自引用尚未生成的SHA。
+
+
+## 2026-11-29 Integration v0.3合并补充
+
+> Version: 1.0（合并记录）
+> Status: Draft（实施与发布验收状态未扩大）
+> Implementation: Not applicable（文档冲突处理）
+> Project: RentWise v0.4 / Integration v0.3
+> Baseline: 治理6072e72 + 开发基线65fe3d2（PR #19，含d874911）
+> Updated: 2026-11-29
+> Source: 当前MERGE_HEAD、Git父提交关系及双方文档
+
+用户已发起合并，本轮仅完成该合并。65fe3d2是PR #19合并提交，父提交包含d874911；此前“v0.3未合入”是上一节治理时点记录，现已被本节更新，不改写当时验收证据。
+
+- docs/README.md：保留治理愿景/路线入口及报告链接，采用v0.3当前实现摘要。
+- docs/design/integration-v0.1.md：保留治理提示并更新合并状态，版本为0.3；v0.3及v0.2/v0.1全部实施和验收正文保留，原Baseline/Branch用于追溯实施来源。
+- 同步README、Roadmap、当前架构、CHANGELOG和本报告，共7份文档。Phase 02仍优先，v0.4范围、人工/真机/生产验收和原有风险未关闭。
+- 不使用ours/theirs整体覆盖；不修改任何业务代码。合并携带的13份前端源码/测试文件来自65fe3d2，保留其内容，不作为本轮新开发或新测试结果。
+- 仅检查冲突标记、文档链接、状态、历史正文保留及Git差异；不重复规划审计，不运行应用或业务测试，不推送。
+
+静态验收：7份处理文档的167处本地链接/路径、1处锚点通过（含大小写）；无冲突标记、未解决索引条目或Git空白错误。Integration从v0.3正文起与65fe3d2全文一致，旧治理记录和Product Vision保留；业务文件在工作区/暂存区均与合入目标一致。现行摘要不再声明v0.3未集成，历史记录仍保留原时点。合并SHA见Git日志，不将上述检查解释为业务回归。

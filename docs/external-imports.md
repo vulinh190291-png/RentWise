@@ -1,5 +1,7 @@
 # 外部资料待导入清单
 
+> 2026-11-29 维护说明：以下是2026-11-13授权范围内的查找记录，本轮未重新搜索外部文件。新[愿景](product/vision.md)与[路线](product/roadmap.md)来自用户本轮授权，不是找回的v1.0原稿；现有Homepage/Integration设计系统也不冒充缺失UI/UX原稿。原稿是否补齐及课程资料用途仍待确认，不阻止按现行规格完成前端阶段。
+
 > Status: Draft
 > Implementation: Not applicable
 > Baseline: v0.4 / 25e67be3b43dc2dae35af57bd0da94acd86ecec9

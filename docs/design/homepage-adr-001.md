@@ -1,5 +1,7 @@
 # ADR-001｜首页由内容引导工具使用
 
+> 2026-11-29 关联决策：本轮已确认[Product Vision](../product/vision.md)为唯一总体定位、[Product Roadmap](../product/roadmap.md)为唯一阶段路线；替代当时“不新建产品愿景”的任务范围限制，不改变本ADR的四业务与五区决策。Living/Compare及公共首页路由已实施，账号与样式当前依据见[Integration](integration-v0.1.md)。下列未决项和“本轮只写文档”是2026-11-22历史记录，不表示当前仍未开发。
+
 > Version: 0.1
 > Status: Approved（仅下列已确认决策）
 > Implementation: Partial（首轮公共首页实现，规划功能不含在内）

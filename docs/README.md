@@ -4,50 +4,60 @@
 > Implementation: Not applicable
 > Baseline: v0.4 文档治理
 > Owner: TBD
-> Updated: 2026-11-28
+> Updated: 2026-11-29
 > Source: 本地仓库与实际原稿
 
+## 唯一产品依据与当前优先级
+
+[Product Vision｜唯一产品愿景](product/vision.md) · [Product Roadmap｜唯一总体路线](product/roadmap.md)。四核心业务为Explore、Living、Compare、Learn，My RentWise为个人空间；面向年轻人及有迁居需求的人群，帮助建立独立的居住世界观。
+
+当前优先Phase 02前端产品完善，随后依次推进内容与真实数据、Java深化、Linux/Docker生产交付；不因路线列出Redis或后端能力而提前启动。Integration v0.1–v0.3已集成；v0.3实现d874911经PR #19合入开发基线65fe3d2，本次与文档治理6072e72合并；v0.4范围待确认。每阶段依赖、退出条件及候选事项只在路线维护。
+
+权威分工：愿景管定位，路线管阶段，模块规格管契约，架构/API管当前事实，验收报告管特定基线证据，ADR管历史决策。历史提案不覆盖现行要求；代码存在、通过测试、人工签收、已合并和生产发布分别标注。
+
 ## 当前、目标与历史
-先读[项目入口](../README.md)，再读当前架构。新文档统一填写 Status、Implementation、Baseline、Owner、Updated、Source。Status 使用 Draft / Approved / Implemented / Archived；Implementation 使用 Not started / Partial / Verified / Not applicable。未知事实标 Unverified；Approved 不等于已开发。
+先读[项目入口](../README.md)、愿景与路线，再读当前架构和相关模块规格。新文档统一填写 Status、Implementation、Baseline、Owner、Updated、Source。Status 使用 Draft / Approved / Implemented / Archived；Implementation 使用 Not started / Partial / Verified / Not applicable。未知事实标 Unverified；Approved 不等于已开发。
 
 | 分类 | 入口 | Status / Implementation | Baseline |
 | --- | --- | --- | --- |
-| 当前 | [架构、代码与测试证据](architecture/current/v0.4.md) | Draft / Partial；运行待复验 | v0.4 |
-| 当前 | [v0.4 API](engineering/api-v0.4.md) | Draft / Partial；正常学习闭环与画像状态已验证，其余边界见报告 | v0.4 |
+| 产品总纲 | [愿景](product/vision.md) | Approved / Not applicable；定位与原则已确认 | 1.0 |
+| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；Phase 02优先，具体未决项见正文 | 1.0 |
+| 当前 | [架构、代码与测试证据](architecture/current/v0.4.md) | Draft / Partial；四模块三库，历史运行证据与生产边界分开 | v0.4 |
+| 当前 | [v0.4 API总入口](engineering/api-v0.4.md) | 学习14接口+Content公开3接口；历史验证范围见各模块报告 | v0.4 |
 | 当前 | [运行说明](../README.md) | 既往验收说明，本轮未复验 | v0.4 |
-| 产品 | [Explore 构想](product/explore/overview.md) · [城市来源](product/explore/city-sources.md) | Draft / Partial；目录、地图与故事已合入开发基线，发布边界见集成验收 | Explore 0.1–0.3 |
-| 产品 | [Living Picks](product/explore/living-picks.md) | Draft / Not started | proposal v0.1 |
+| 历史提案/内容来源 | [Explore 构想](product/explore/overview.md) · [城市来源](product/explore/city-sources.md) | 原稿保留；现行目录、地图与故事见集成验收 | Explore 0.1–0.3 |
+| 历史候选 | [Living Picks](product/explore/living-picks.md) | Draft / Not started | proposal v0.1 |
 | 历史 | [架构](architecture.md)、[API](api.md) | Archived / Not applicable | v0.3 |
 | 历史 | [MVP](product/mvp.md) | Archived / Not applicable | v0.1 |
 | 历史 | [设计](versions/v0.1/design.md)、[实现](versions/v0.1/implementation.md) | 历史索引分类 / Not applicable | v0.1 |
 | 历史 | [认证设计](versions/v0.2/auth-security-design.md)、[认证实现](versions/v0.2/auth-security-implementation.md) | 历史索引分类 / Not applicable | v0.2 |
-| 治理 | [迁移与验收报告](governance-report.md) | Draft / Not applicable | 2026-11-13 |
+| 治理 | [迁移与验收报告](governance-report.md) | Draft / Not applicable；历史记录及本轮规划治理 | 2026-11-13 / 2026-11-29 |
 
 治理首轮文档 Owner 为 TBD、Updated 为 2026-11-13；后续更新以各文档元数据为准，历史原始版本保持不变。
 
 ## 待导入与规划
 - v1.0 目标架构、服务清单、API/DB 及分阶段验收原稿未找到，不制造假正文。
 - 独立 UI/UX 规范未找到；Explore 内含 Apple-inspired 方向，但不替代完整规范。`docs/design/uiux-guidelines.md` 待原稿提供后导入。
-- F07 情境模拟、F08 决策复盘、F09 学习路径是规划，不是已实现声明。
-- 课程 Word、交付 ZIP 和外部图片保留原位，见报告；不创建空目录或占位 PRD。
+- F07情境模拟、F08决策复盘、F09学习路径为历史规划候选；与世界图鉴、Living Picks等统一进入路线候选清单，不自动批准实施。
+- 课程Word、交付ZIP和外部图片的保留/查找记录以治理报告所记日期为准，本轮未重新盘点外层目录；不创建空目录或占位 PRD。
 
 ## Homepage v0.1 现行首页设计
 
-[唯一现行首页规格](design/homepage-v0.1.md) · [轻量决策 ADR-001](design/homepage-adr-001.md)。Editorial Lifestyle × Interactive Exploration；方向与五区结构已确认，[首轮公共首页桌面与手机视觉方向已通过](design/homepage-v0.1-validation.md)，公共导航与真实学习闭环自动化、只读数据库对照已通过；人工点击仍待独立验证。Explore集成已合入开发基线、Learn已实现、Living前端MVP已实现、Compare内容服务与前端MVP已实现（本轮运行状态见Integration规格）。下方UI 0.1资料保留历史依据，不作为并行的新首页规格。
+[唯一现行首页规格](design/homepage-v0.1.md) · [轻量决策 ADR-001](design/homepage-adr-001.md)。Editorial Lifestyle × Interactive Exploration；方向与五区结构已确认，[首轮公共首页桌面与手机视觉方向已通过](design/homepage-v0.1-validation.md)，公共导航与真实学习闭环自动化、只读数据库对照已通过；人工点击仍待独立验证。Explore集成已合入开发基线、Learn已实现、Living前端MVP已实现、Compare内容服务与前端MVP已实现（历史运行证据见各模块与Integration规格，本次仅文档检查）。下方UI 0.1资料保留历史依据，不作为并行的新首页规格。
 
 ## UI 0.1 历史前端实施
 
 [批准的首轮规格](design/RentWise_UI_0.1_首页与设计系统_Codex开发规格_v0.1.md) · [实施与验收](design/ui-0.1-validation.md) · [素材来源](design/assets-attribution.md)。首页与设计系统、真实认证链路及诊断初始化已验收；UI 0.1.1 已导入核验来源的摄影，完整 UI/UX v1.0 原稿仍缺失。画像状态修复与学习闭环补充验收由独立 Fix PR 交付。
 
-[UI 0.1.1 视觉精修验收](design/ui-0.1.1-validation.md)：桌面首屏、响应式与授权摄影；待用户视觉评审。
+[UI 0.1.1 视觉精修验收](design/ui-0.1.1-validation.md)：桌面首屏、响应式与授权摄影；该阶段报告保留当时评审状态，当前首页与登录分别以Homepage和Integration规格为准。
 
-## Explore 0.1 中国城市居住探索
+## Explore 当前实现与历史阶段
 
 [Explore 0.2 地图接入与验收](design/explore-0.2-validation.md)：真实高德 SDK 本地接入；0.2.1 同排布局、原生标签避让与静态坐标核验，320/390px 原生版权显示仍阻塞完整验收，详见最终检查；公网部署仍未验收。
 
 [高德本地代理启动与接入](engineering/amap-local-proxy.md)：仅本机开发；真实 SDK 联调结果以 Explore 0.2 验收追加记录为准。
 
-[实施与验收](design/explore-0.1-validation.md) · [地图技术验证](engineering/explore-map-evaluation.md) · [实施计划与取舍](engineering/explore-0.1-plan.md) · [内容来源](product/explore/city-sources.md)。本轮交付公开城市列表和详情，采用地图授权/接入条件未就绪时的降级方案；世界地图、Living Picks 与房源搜索未实现。
+[实施与验收](design/explore-0.1-validation.md) · [地图技术验证](engineering/explore-map-evaluation.md) · [实施计划与取舍](engineering/explore-0.1-plan.md) · [内容来源](product/explore/city-sources.md)。这是0.1历史交付：当时先做公开列表与详情；随后已接入地图并集成故事。世界地图仍为候选，Living Picks未实施，房源搜索不属于现行范围。
 
 ## 历史图表与参考
 [故事地图](assets/user-story-map.png) · [流程原型](assets/wireframe-flow.png) · [主界面原型](assets/wireframe-main.png)。仅供追溯，不作为新 UI 基准；来源与授权待核对。
@@ -58,7 +68,7 @@
 
 [新用户画像502调查与真实学习闭环](engineering/profile-502-investigation.md) · [只读数据库核对SQL](engineering/profile-readonly-check.sql)。独立修复分支已通过 48 项后端测试、8 项浏览器契约检查及重启后的真实业务闭环；Workbench 对照计数与验证边界见报告。
 
-[Explore 0.2 Draft PR 文案与发布边界](engineering/explore-draft-pr.md)（仅准备，尚未创建 PR）。
+[旧Explore 0.2 Draft PR文案](engineering/explore-draft-pr.md)（Archived，仅供追溯；不作为当前PR操作指令）。
 [Explore 0.3 城市故事验收](design/explore-0.3-validation.md)：三城市独立阅读体验，三城授权摄影与文化内容，原比例排版及阅读导航；无地图依赖。
 
 [Explore 地图与城市故事集成验收](design/explore-integrated-validation.md)：已合入开发基线，地图与三城阅读链路；窄屏版权问题暂停排查，仍为发布前待确认事项。
@@ -74,3 +84,5 @@
 ## Integration 全站公共体验
 
 [唯一 Integration 规格与验收（当前v0.3）](design/integration-v0.1.md)：共享公共布局、导航与安全登录返回；v0.3加入城市比较参数、编辑式延伸阅读、继续探索与返回位置恢复；真实只读检查、认证夹具与既往学习闭环分开记录。
+
+本轮治理范围与静态验收见[治理报告最新记录](governance-report.md#2026-11-29-产品规划治理)。不以本轮文档提交代替产品、真机或生产验收。

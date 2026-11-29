@@ -1,7 +1,9 @@
 # Explore 0.2 Draft PR 准备
 
+> 2026-11-29 历史归档：本文是旧地图分支PR准备材料，正文和发布风险原样保留，不作为当前推送/创建PR指令。地图已通过后续Explore集成进入开发基线；当前状态见[集成报告](../design/explore-integrated-validation.md)，阶段顺序见[路线](../product/roadmap.md)。
+
 > Version: 1.0
-> Status: Draft
+> Status: Archived（旧PR准备文案）
 > Implementation: Partial（功能已实现，版权与生产条件待确认）
 > Project: v0.4 / Explore 0.2.1
 > Updated: 2026-11-16

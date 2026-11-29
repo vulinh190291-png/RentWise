@@ -1,4 +1,6 @@
 > Status: Draft
+
+> 2026-11-29 定位说明：本文件保留为历史Draft构想，不是当前Living实施规格。[Living](../../design/living-v0.1.md)是与Explore并列的核心业务；本文“Explore子栏目”和热点/商品外链路线不构成现行指令。依据[愿景](../vision.md)与[路线](../roadmap.md)，这些构想仅为待单独确认的候选，尚未实施。
 > Implementation: Not started
 > Baseline: Living Picks proposal v0.1
 > Owner: TBD
