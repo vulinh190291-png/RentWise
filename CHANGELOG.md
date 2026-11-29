@@ -1,3 +1,9 @@
+## 文档治理与Integration v0.3合并 · 2026-11-29
+
+- 将origin/feat/v0.4-microservices的65fe3d2（PR #19，含d874911）合入docs/product-governance，保留6072e72治理成果及双方历史。
+- 逐段解决导航与Integration规格冲突，完整保留v0.3实现/验收正文及唯一愿景、路线入口；同步README、Roadmap和架构中的当前集成状态。
+- 下方治理记录的“独立分支”是6072e72编制时事实。当前Phase 02仍进行中、v0.4范围待定；本次仅文档静态检查，没有重新执行既有业务测试。
+
 ## 产品规划治理 · 2026-11-29（仅文档）
 
 - 建立唯一Product Vision和五阶段Product Roadmap；四业务并列，My RentWise为个人空间，当前Phase 02前端优先。
