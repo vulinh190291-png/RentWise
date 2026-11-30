@@ -7,7 +7,7 @@ import com.rentwise.profile.dto.UserProfileResponse;
 import com.rentwise.training.domain.RiskTopic;
 import com.rentwise.training.service.TrainingSnapshotService;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,15 +27,11 @@ public class RemoteProfileFacade implements ProfileFacade {
 
     public RemoteProfileFacade(
             TrainingSnapshotService snapshotService,
-            @Value("${rentwise.profile.base-url}") String baseUrl,
-            @Value("${rentwise.internal-key}") String internalKey
+            @Qualifier("profileRestClient") RestClient profileClient
     ) {
         this.snapshotService = snapshotService;
 
-        this.profileClient = RestClient.builder()
-                .baseUrl(baseUrl)
-                .defaultHeader("X-Internal-Key", internalKey)
-                .build();
+        this.profileClient = profileClient;
     }
 
     @Override
@@ -122,6 +118,13 @@ public class RemoteProfileFacade implements ProfileFacade {
     private DomainException remoteError(
             RestClientException ex
     ) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.net.SocketTimeoutException
+                    || cause instanceof java.net.http.HttpTimeoutException) {
+                return new DomainException(HttpStatus.GATEWAY_TIMEOUT,
+                        "Profile Service request timed out");
+            }
+        }
         return new DomainException(
                 HttpStatus.BAD_GATEWAY,
                 "Profile Service request failed: "
