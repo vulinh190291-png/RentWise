@@ -3,13 +3,13 @@
 # RentWise
 
 > 居住探索、生活灵感、城市比较与租房学习｜当前工程基线 v0.4
-> 文档更新：2026-11-29；源码基线：65fe3d2（含Integration v0.3）；实现与运行验收分别记录。
+> 文档更新：2026-11-30；源码基线：65fe3d2（含Integration v0.3）；实现与运行验收分别记录。
 
 ## 1. 项目简介
 
 RentWise 面向年轻人及有迁居需求的人群，帮助用户建立独立的居住世界观。Explore认识不同地区的居住世界，Living发现自己喜欢的居住生活，Compare理解不同城市的现实差异，Learn掌握实际租房所需的知识。四业务并列；My RentWise为个人空间，不是第五个核心业务。
 
-坚持内容驱动、真实可信和独立判断，不以房源或电商交易为核心。唯一定位见[Product Vision](docs/product/vision.md)。当前优先完成[Phase 02前端产品完善](docs/product/roadmap.md)，不提前切换后端深化。Integration v0.1–v0.3已集成，v0.3经PR #19进入65fe3d2，本次与文档治理成果合并；v0.4具体范围待确认。
+坚持内容驱动、真实可信和独立判断，不以房源或电商交易为核心。唯一定位见[Product Vision](docs/product/vision.md)。当前优先完成[Phase 02前端产品完善](docs/product/roadmap.md)，不提前切换后端深化。Integration v0.1–v0.3已集成，v0.3经PR #19进入65fe3d2，本次与文档治理成果合并；v0.4-A视觉与动效精修已授权并在独立分支本地实施，见[Integration规格](docs/design/integration-v0.1.md)；其余v0.4范围待确认。
 
 Learn形成 **注册/登录 → 十题初始诊断 → 五类能力画像 → 薄弱项训练推荐 → 答题反馈与阶段测评** 的学习闭环。
 

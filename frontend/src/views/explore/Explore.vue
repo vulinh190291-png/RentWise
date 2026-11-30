@@ -136,6 +136,14 @@ a { color:inherit; text-underline-offset:5px; }.skip { position:absolute; top:-1
 .map-open .facts { grid-template-columns:1fr; gap:16px; }
 @media(max-width:1100px) { .intro { gap:24px; }.city-browser { padding:20px; }.city-detail { padding:24px; }.facts { gap:18px; }.section-heading h2 { font-size:20px; } }
 @media(max-width:767px) {nav { gap:16px; font-size:12px; }.intro { display:block; padding:24px 0; }.intro h1 { font-size:28px; }.intro h1 span { display:block; }.intro figure { height:150px; margin-top:20px; }.desktop-break { display:none; }.section-heading { align-items:flex-start; flex-direction:column; gap:4px; padding-top:0; }.workspace { display:block; border-radius:16px; }.city-detail { display:none; padding:20px; }.detail-open .city-browser { display:none; }.detail-open .city-detail { display:block; }.facts { grid-template-columns:1fr; gap:20px; }.detail-heading h2 { font-size:40px; }.risk { padding:20px; }.city-choice { padding:18px 10px; } }
+
+.intro h1{text-wrap:balance}.intro figcaption{font-size:13px;line-height:1.8}
+.intro figcaption a{display:inline-flex;align-items:center;min-height:32px}
+.count,.city-choice small,.city-detail small{font-size:12px}
+.city-detail p{line-height:1.95}.city-detail .sources a{display:inline-block;padding-block:5px}
+.city-choice{transition:background-color var(--rw-fast),color var(--rw-fast)}
+@media(max-width:767px){.intro figure{height:180px}.intro figcaption a{min-height:44px}.city-detail .sources a{min-height:44px}}
+
 </style>
 
 <style scoped>

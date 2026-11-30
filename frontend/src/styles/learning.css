@@ -12,3 +12,14 @@
 .learning-feedback-enter-active{transition:opacity var(--rw-fast),transform var(--rw-fast)}
 .learning-feedback-enter-from{opacity:0;transform:translateY(6px)}
 @media(prefers-reduced-motion:reduce){.learning-feedback-enter-active{transition:none}}
+
+/* Focused learning: typography and response feedback, no changes to answer rules. */
+.learning-experience .clause-box{max-width:100%;line-height:1.95}
+.learning-experience .question-content h2{max-width:28em;text-wrap:balance}
+.learning-experience .answer-options .el-button{border-color:var(--rw-line);transition:background-color var(--rw-fast),border-color var(--rw-fast),box-shadow var(--rw-fast)}
+.learning-experience .answer-options [aria-pressed=true]{border-color:var(--learn-sage)}
+.learning-experience .progress-header,.learning-experience .progress-heading,.learning-experience .mastery-label{font-variant-numeric:tabular-nums}
+.learning-experience .explanation{max-width:var(--rw-reading)}
+@media(hover:hover){.learning-experience .answer-options .el-button:not(.is-disabled):hover{border-color:var(--learn-sage);background:var(--learn-sage-light)}}
+@media(max-width:767px){.learning-experience .clause-box{padding:20px 18px}.learning-experience .question-content{margin-top:24px}}
+@media(prefers-reduced-motion:reduce){.learning-experience .answer-options .el-button{transition:none}}

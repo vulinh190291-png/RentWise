@@ -13,4 +13,9 @@ watch(()=>props.src,()=>failed.value=false)
 }
 @media(hover:hover){figure:hover img{opacity:.94}}
 @media(prefers-reduced-motion:reduce){img{transition:none}}
+
+figcaption{padding-top:14px;column-gap:24px;row-gap:4px;color:var(--rw-muted)}
+figcaption>span:first-child{max-width:48em}figcaption a{text-decoration-color:var(--rw-line);transition:text-decoration-color var(--rw-fast)}
+figcaption a:hover,figcaption a:focus-visible{text-decoration-color:currentColor}
+
 </style>

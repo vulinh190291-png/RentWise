@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {vReveal} from '../../directives/reveal'
 import {computed,ref,watch,nextTick} from 'vue'
 import {RouterLink,useRoute} from 'vue-router'
 import {livingArticles,livingPhoto} from '../../data/living'
@@ -32,7 +33,7 @@ watch(()=>route.params.slug,async()=>{await nextTick();title.value?.focus()})
 <small>尚无经授权的对应摄影，此处为文字占位。</small>
 </div>
 <div class="living-reading">
-<section v-for="section in article.sections" :key="section.title">
+<section v-reveal v-for="section in article.sections" :key="section.title">
 <h2>{{section.title}}</h2>
 <p>{{section.text}}</p>
 </section>
