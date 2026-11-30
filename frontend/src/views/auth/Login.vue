@@ -1,5 +1,12 @@
 
 <script setup lang="ts">
+import {ElButton,ElForm,ElFormItem,ElInput} from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/form-item/style/css'
+import 'element-plus/es/components/input/style/css'
+import 'element-plus/es/components/message/style/css'
+
 import { computed, ref } from 'vue'
 import {safeReturnTarget} from '../../router/returnTarget'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
@@ -82,4 +89,11 @@ async function handleLogin() {
 </template>
 <style scoped>
 .login-split{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(40px,7vw,112px);padding-block:56px 72px;align-items:center}.login-editorial h1{font-size:clamp(32px,3.5vw,50px);line-height:1.35;font-weight:500;letter-spacing:-.04em;margin:20px 0 32px}.login-side{padding:36px;max-width:480px;width:100%;background:var(--rw-surface);border:1px solid var(--rw-line);border-radius:24px}.login-side h2{font-size:34px;font-weight:500;margin:16px 0}.login-note{color:var(--rw-muted);font-size:14px;line-height:1.9;margin:20px 0 28px}.login-button{width:100%;justify-content:space-between}.login-error{color:#9b3333;font-size:14px;line-height:1.8}.register-link{font-size:14px;line-height:1.9;margin:24px 0 0}.register-link a{display:inline-flex;min-height:44px;align-items:center}@media(max-width:767px){.login-split{display:flex;flex-direction:column-reverse;gap:40px;padding-block:28px 40px}.login-side{padding:24px}.login-editorial{width:100%}.login-editorial h1{font-size:30px}}
+
+.login-split{padding-block:40px 56px}.login-editorial h1{margin:16px 0 24px;text-wrap:balance}
+.login-side{box-shadow:var(--rw-shadow)}.login-side h2{letter-spacing:-.03em}
+.login-editorial .login-note{max-width:34em;margin:16px 0 0}
+@media(min-width:768px){.login-editorial :deep(img),.login-editorial :deep(.fallback){max-height:340px;object-fit:contain;object-position:left center}}
+@media(max-width:767px){.login-split{padding-block:28px 40px}.login-editorial h1{line-height:1.5}.login-side{box-shadow:none}}
+
 </style>

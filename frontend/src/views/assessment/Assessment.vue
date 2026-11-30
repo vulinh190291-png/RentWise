@@ -1,5 +1,16 @@
 
 <script setup lang="ts">
+import {ElAlert,ElButton,ElCard,ElDivider,ElProgress,ElResult,ElStatistic,ElTag} from 'element-plus'
+import 'element-plus/es/components/alert/style/css'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/card/style/css'
+import 'element-plus/es/components/divider/style/css'
+import 'element-plus/es/components/progress/style/css'
+import 'element-plus/es/components/result/style/css'
+import 'element-plus/es/components/statistic/style/css'
+import 'element-plus/es/components/tag/style/css'
+import 'element-plus/es/components/message/style/css'
+
 import {useLearningReceipts} from '../../stores/learningReceipts'
 import {useAuthStore} from '../../stores/auth'
 const receiptStore = useLearningReceipts()

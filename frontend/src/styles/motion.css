@@ -1,0 +1,14 @@
+/* Small, one-shot editorial cues. No scroll interception or continuous animation. */
+[data-reveal] {
+ transition:opacity var(--rw-reveal) var(--rw-ease),transform var(--rw-reveal) var(--rw-ease);
+ transition-delay:var(--reveal-delay,0ms);
+}
+[data-reveal="pending"] {opacity:0;transform:translateY(12px)}
+[data-reveal="visible"] {opacity:1;transform:none}
+[data-reveal]:focus-within {opacity:1;transform:none;transition:none}
+.rw-content-enter-active {transition:opacity var(--rw-slow),transform var(--rw-slow) var(--rw-ease)}
+.rw-content-enter-from {opacity:0;transform:translateY(6px)}
+@media(prefers-reduced-motion:reduce) {
+ [data-reveal],.rw-content-enter-active {opacity:1;transform:none;transition:none}
+}
+@media print {[data-reveal] {opacity:1;transform:none;transition:none}}

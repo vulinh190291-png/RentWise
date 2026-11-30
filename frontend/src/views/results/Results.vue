@@ -1,5 +1,14 @@
 
 <script setup lang="ts">
+import {ElAlert,ElButton,ElCard,ElProgress,ElSkeleton,ElStatistic,ElTag} from 'element-plus'
+import 'element-plus/es/components/alert/style/css'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/card/style/css'
+import 'element-plus/es/components/progress/style/css'
+import 'element-plus/es/components/skeleton/style/css'
+import 'element-plus/es/components/statistic/style/css'
+import 'element-plus/es/components/tag/style/css'
+
 import LearningFrame from '../../components/learning/LearningFrame.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'

@@ -53,7 +53,7 @@ try {
  await page.evaluate(()=>sessionStorage.clear());await page.setViewportSize({width:1440,height:900});await page.goto(base+'/')
  assert.ok(!requests.some(u=>u.includes('webapi.amap.com')))
  for(const width of [1440,390]) {
-  await page.setViewportSize({width,height:900});await page.goto(base+'/');for(const img of await page.locator('img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode())};await page.evaluate(()=>scrollTo(0,0))
+  await page.setViewportSize({width,height:900});await page.goto(base+'/');for(const img of await page.locator('img').all()){await img.scrollIntoViewIfNeeded();await img.waitFor({state:'visible'});await img.evaluate(e=>e.decode())};await page.evaluate(()=>scrollTo(0,0))
   if(out){await mkdir(out,{recursive:true});await page.screenshot({path:`${out}/integration-home-${width}.png`,fullPage:true});if(width===390){await page.getByRole('button',{name:'菜单',exact:true}).click();await page.screenshot({path:`${out}/integration-menu-390.png`})}}
  }
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.site-button').first().evaluate(e=>getComputedStyle(e).transitionDuration),'1e-05s');checks++

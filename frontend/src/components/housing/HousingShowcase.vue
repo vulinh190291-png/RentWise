@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import {ElDialog} from 'element-plus'
+import 'element-plus/es/components/dialog/style/css'
+
 import { computed, nextTick, ref } from 'vue'
 import { housingStories } from '../../data/housingShowcase'
 const index = ref(0)

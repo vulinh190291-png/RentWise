@@ -1,4 +1,5 @@
 @import './tokens.css';
+@import './motion.css';
 html { font-family:var(--rw-font); color:var(--rw-ink); background:var(--rw-bg); color-scheme:light; }
 body { margin:0; }
 *, *::before, *::after { box-sizing:border-box; }
@@ -17,3 +18,7 @@ button,a,input { -webkit-tap-highlight-color:transparent; }
 .rw-button:hover { background:#eeede8; }
 @media(max-width:767px) { .rw-container { width:calc(100% - 32px); } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+
+/* Mobile forms remain readable without changing validation or authentication. */
+.rw-auth{--el-color-danger:#9b3333;--el-text-color-placeholder:#74746e}
+@media(max-width:767px){.rw-auth .el-input__inner{font-size:16px}}
