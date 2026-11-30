@@ -1,5 +1,12 @@
 
 <script setup lang="ts">
+import {ElButton,ElForm,ElFormItem,ElInput} from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/form-item/style/css'
+import 'element-plus/es/components/input/style/css'
+import 'element-plus/es/components/message/style/css'
+
 import { computed, ref } from 'vue'
 import {safeReturnTarget} from '../../router/returnTarget'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
@@ -86,7 +93,7 @@ async function handleLogin() {
 .login-split{padding-block:40px 56px}.login-editorial h1{margin:16px 0 24px;text-wrap:balance}
 .login-side{box-shadow:var(--rw-shadow)}.login-side h2{letter-spacing:-.03em}
 .login-editorial .login-note{max-width:34em;margin:16px 0 0}
-@media(min-width:768px){.login-editorial :deep(img){max-height:340px;object-fit:contain;object-position:left center}}
+@media(min-width:768px){.login-editorial :deep(img),.login-editorial :deep(.fallback){max-height:340px;object-fit:contain;object-position:left center}}
 @media(max-width:767px){.login-split{padding-block:28px 40px}.login-editorial h1{line-height:1.5}.login-side{box-shadow:none}}
 
 </style>

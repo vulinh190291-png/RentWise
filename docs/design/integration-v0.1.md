@@ -1,13 +1,87 @@
-# RentWise Integration｜公共体验与视觉完善（当前 v0.4-B）
+# RentWise Integration｜公共体验与视觉完善（当前 v0.4-C）
 
-> Version: 0.4-B
+> Version: 0.4-C
 > Status: Draft（本轮实施范围已获用户授权，视觉结果待评审）
-> Implementation: Partial（v0.4-A/B已实现并完成定向浏览器/构建检查；用户视觉、真机及生产验收待完成）
+> Implementation: Partial（v0.4-A/B/C已实现并完成定向浏览器/构建检查；用户视觉、真机及生产验收待完成）
 > Project: RentWise v0.4 / Phase 02
-> Baseline: feat/integration-v0.4 / fb68bb6（本轮起点，完整保留v0.4-A）
+> Baseline: feat/integration-v0.4 / 01ac580（C实施起点，完整保留A/B）
 > Owner: 项目负责人
 > Updated: 2026-11-30
 > Source: 用户本轮范围、既有业务设计规格、当前Vue/CSS与实际浏览器前后对照
+
+## v0.4-C 组件治理与性能（2026-11-30）
+
+> Status: Draft（用户已授权）
+> Implementation: Partial（本地实现及定向验收完成；生产/真机未验证）
+> Baseline: feat/integration-v0.4 / 01ac580（保留A/B成果）
+
+### 实施计划与范围判断
+
+- [x] 记录生产构建文件尺寸与gzip；同版本Edge、冷上下文、固定40ms延迟/200000B/s下载/4倍CPU降速，首页1440/390及Login390各3次测量FCP/LCP/CLS和加载JS/CSS。指标属于本机模拟条件，不是线上Core Web Vitals或真机结论。
+- [x] `main.ts`取消全量Element Plus注册，七个认证/学习页面仅增加其现有组件及对应CSS显式导入。路由已懒加载，不再拆更多空壳；不加插件或提高告警阈值。API、认证及学习函数不改。
+- [x] 三处来源列表提取到`components/content/SourceList.vue`，保留有序/无序、无URL原创署名、日期及新窗口信息；文章骨架/状态仍由各模块负责，RelatedReading和EditorialPhoto已共享，不再重复包装。
+- [x] `data/explore.ts`只缓存当前SPA会话内已验证成功的静态目录，取消和失败不缓存，不缓存动态Compare/画像；验证返回文章后不重复请求。摄影保留原文件和尺寸；实测原生lazy仍提前请求屏外2.56MB北京图，因此对非优先摄影增加视口连接门槛，修正失败占位尺寸，复核不同容器比例。
+- [x] 定向调查旧超时：独立记录点击前/导航时/返回后位置和提示条悬停计时；不延长原7秒超时。未复现的历史问题继续登记，不改认证消息行为或滚动恢复规则。
+- [x] 验证受影响来源/图片/缓存、所有按需组件的使用页、A/B定向回归、观察器释放、TypeScript和构建；保留测量及历史正文后本地提交。
+
+技术依据：[Element Plus官方快速开始](https://element-plus.org/en-US/guide/quickstart.html)及本地2.14.7的ESM导出/组件style/css.mjs。手动引入现有样式，未安装自动导入插件。
+
+### v0.4-C 实际治理与优化
+
+1. **入口依赖**：入口取消Element Plus全量插件/整套CSS。Login、Register、Dashboard、Diagnosis、Training、Assessment、Results显式声明使用到的组件/样式；七页原script业务正文与template逐字检查无改变。保留的旧HousingShowcase补上自己的ElDialog依赖，避免失去全局注册后成为不可复用组件，但不重新接入当前首页。没有新增依赖、调整chunk阈值或人为把同一大包切成若干无意义文件；现有路由/地图懒加载不改。
+2. **有限抽取**：[SourceList](../../frontend/src/components/content/SourceList.vue)复用Explore档案、城市故事与Living文章的来源链接/纯文本署名/核验日期。保留有序与无序列表、原字号和新窗口信息。文章阅读布局的文化注释、编辑建议及业务状态含义不同，保留各自结构；RelatedReading/EditorialPhoto已共享，不再增加泛化包装器。
+3. **摄影**：[EditorialPhoto](../../frontend/src/components/home/EditorialPhoto.vue)的非priority照片进入视口时才设置src，保留原生lazy及宽高、版式比例；Hero等priority照片仍立即加载。无IntersectionObserver时仍可加载，显示后和卸载时断开观察器。未压缩、裁剪、改许可或增加图片文件。正常与失败占位的6组高度差小于0.001px（此前为固定220px，最长一组由675px坍缩到220px）。代价：快速滚入未看过的原图时仍需等待下载，原图尺寸待后续响应式资源方案处理。
+4. **静态请求**：[loadCities](../../frontend/src/data/explore.ts)只缓存本次SPA会话的已校验成功静态目录，返回独立深拷贝；失败/无效格式/取消不写缓存，缓存命中也尊重取消。八城档案→故事→后退由两次静态请求变为一次。全页刷新重新读取，不缓存画像、身份、动态比较或任何用户数据。
+5. **B边界补齐**：最终回归复现手机菜单按钮在桌面断点前已被浏览器隐藏并失焦，补上对称的focusout记录；原B处理只覆盖桌面链接变手机。无认证或路由规则变更。
+
+### 可重复的构建与加载测量
+
+基线01ac580与本轮最终生产构建，既有依赖锁不变。复现脚本：[integration-performance.mjs](../../frontend/tests/integration-performance.mjs)。先`npm --prefix frontend run build`，设置既有PLAYWRIGHT_MODULE与持久UI_SCREENSHOT_DIR，再`node frontend/tests/integration-performance.mjs`。脚本启动仅监听127.0.0.1的临时gzip静态服务，退出关闭；不转发后端。PERF_ASSERT=1检查首页初始JS预算350000B（不是修改Vite警告阈值）。
+
+Windows / Edge 158.0.4370.45；每场景3个独立冷上下文；禁用缓存，40ms模拟网络延迟、200000B/s下载、100000B/s上传、4倍CPU降速；900px高。以下FCP/LCP取中位数，JS/CSS为浏览器实际加载解压后字节。网络idle后600ms采集，不滚动；不是线上P75、真机或完整Core Web Vitals认证。时间受本机负载影响，字节数是主要可重复证据。
+
+| 指标 | 优化前 | 最终优化后 |
+| --- | ---: | ---: |
+| 最大JS分块 | 941123 B | 64750 B |
+| 所有构建JS总量 | 1190764 B | 412974 B |
+| 首页初始JS（1440/390） | 1103406 B | 200031 B（减少81.9%） |
+| 首页初始JS gzip正文 | 362331 B | 79450 B |
+| 首页初始CSS（1440/390） | 373061 B | 13057 B（减少96.5%） |
+| 桌面首页未滚动图片正文 | 3907671 B | 419362 B |
+| 390px首页未滚动图片正文 | 3303705 B | 419362 B |
+| 1440首页 FCP / LCP | 3060 / 10612 ms | 1264 / 3040 ms |
+| 390首页 FCP / LCP | 3040 / 8192 ms | 1252 / 3020 ms |
+| 390 Login初始JS / CSS | 1092821 / 377569 B | 299594 / 67431 B |
+| 390 Login FCP / LCP | 2960 / 4000 ms | 1376 / 2384 ms |
+| 三场景CLS | 均0 | 均0 |
+
+生产构建不再报>500kB分块警告。剩余首页基础成本包含Vue/Router/Pinia与现有认证store引入的HTTP依赖；不为进一步减包修改认证。LCP仍约3秒，不能因此宣称达到线上优秀阈值。
+
+### 两次间歇性超时的真实结论
+
+- **提示条：本轮完整原路径复现并定位。** 等待7秒仍显示时，指针为(195,24)，`.el-message`匹配`:hover=true`；移开到(0,899)后在原等待期限内正常消失。已安装Element Plus的message组件将mouseenter绑定clearTimer、mouseleave绑定startTimer，与[专项脚本](../../frontend/tests/integration-timeouts.mjs)“悬停3300ms仍显示、移开关闭”结果一致。回归脚本在等待消失前移开指针；不改产品消息、认证行为或原7秒上限。
+- **Compare返回位置：保留未完全查明状态。** 本轮完整旧脚本曾再次失败，但失败时没有实际点击坐标证据；随后的全路径记录为点击前3908、离开时3908、返回3908。独立普通/减少运动各3次均为3920精确恢复。未证实页面恢复逻辑缺陷，也不将后续通过当作历史根因已修复。
+- 回归将位置采样落在真实click导航事件上（自动化点击前可能先滚动），保留原60px容差/7000ms上限；失败输出点击前/离开时/返回后三个值。这个改进用于准确验证与继续定位，不足以宣称已查明所有历史偶发情况。`readingScroll.ts`与认证机制未修改。
+- 按需摄影使img在进入视口后才有src，截图脚本在原超时内等待可见图片后decode；不是放宽业务断言。组件测试初版`**/api/**`误拦截Vite的`/src/api/`模块导致空页，已改成pathname以`/api/`开头；该失败不是产品接口异常。
+
+### v0.4-C 验收与留存
+
+| 验证 | 本轮结果与边界 |
+| --- | --- |
+| TypeScript / 生产构建 | 通过；主入口约58.06kB、最大分块64.75kB，无原体积警告 |
+| 静态内容单测 | 网络失败重试、8城、成功缓存/深拷贝、取消、无效格式不缓存均通过 |
+| 来源/图片组件 | 三处来源的链接/纯文本/日期、6组照片失败高度、屏外不请求/滚入加载、SPA返回不重复请求、离开旧页观察器清理通过 |
+| 学习与画像 | learning-experience 11项、profile-state 8项通过；HTTP夹具，覆盖按需组件所在页面，不是新真实学习闭环 |
+| 公共布局/移动 | integration 53项、integration-mobile 30项通过；四宽度、站内/非法认证返回、焦点、筛选及状态；夹具 |
+| 跨业务/旧超时 | cross-business 34项通过；专项前后普通/减少运动各3次滚动与提示悬停验证通过；未修改恢复业务代码 |
+| 视觉/动效 | integration-polish 51项通过（pages-final/evidence.json）；HTTP夹具、九种页面四宽度、18张截图，不是人工或真机验收 |
+| 代码复核 | 两轮只读检查；修正来源日期字号回退至12px，无其他待修复意见；所有el-*现有模板均有本地组件与CSS导入 |
+
+提交前检查：29个文件，仅前端源码/测试及5份必要文档；131个本地文件链接有效，Git diff --check、冲突/密钥模式扫描通过。A/B历史正文逐字保留，依赖锁、认证store/API、路由恢复、地图、后端及配置没有差异。
+
+外层留存：`04_版本交付/Integration-v0.4-C/2026-11-30/`。`before/`与`after-final/`的build.json为分块文件名、原始/gzip尺寸；performance.json含全部9次原始测量、资源清单与环境。`after/`为仅导入优化的中间测量，最终比较使用after-final。`pages-final/`为完成正常滚动加载后的全页截图；性能截图只拍首屏。`validation/`含组件、移动与超时原始结果，`timeout-findings.txt`保留完整路径诊断结论；`review.html`汇总最终证据。所有测试只用夹具或公开静态资料，无密钥/真库写入。
+
+未完成：滚动历史偶发失败的确定根因、真实设备/软键盘/读屏/生产部署验证、线上缓存压缩策略与更小的摄影衍生资源；高德窄屏版权及生产授权边界不变。所有优化仍在本地集成分支，A/B成果未宣称已合入开发基线。Phase 02未整体签收。
 
 ## v0.4-B 移动端与交互优化（2026-11-30）
 

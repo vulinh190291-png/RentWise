@@ -9,7 +9,7 @@
 
 - 先读根 README.md、docs/README.md，再读对应模块资料。产品定位只以 docs/product/vision.md 为准，总体阶段/优先级只以 docs/product/roadmap.md 为准，不创建并行愿景或路线。
 - Explore、Living、Compare、Learn是并列核心业务；My RentWise是个人空间。Living不等于历史Living Picks，不以房源或电商交易为核心。
-- 当前优先Phase 02前端完善（Integration v0.1–v0.4及全站验收）；v0.4-A视觉动效与v0.4-B移动交互优化已授权，执行与验收见唯一Integration规格；其余v0.4范围待确认，不提前切换Phase 04后端深化。后续Redis等规划不等于当前实施授权。
+- 当前优先Phase 02前端完善（Integration v0.1–v0.4及全站验收）；v0.4-A视觉动效、B移动交互及C组件治理/性能优化已授权，执行与验收见唯一Integration规格；其余v0.4范围待确认，不提前切换Phase 04后端深化。后续Redis等规划不等于当前实施授权。
 - Status 与 Implementation 分开：Draft 不是开发验收要求；Implemented 需代码和验证证据及提交基线，不确定项标 Unverified。
 - 当前 Maven 模块 learning-service，注册名 training-service，不得擅自改名。实际架构见 docs/architecture/current/v0.4.md。
 - Explore 不是房源搜索/交易；Living Picks 不做购物车、支付、订单；不得应用已否定的绿色插画首页方案。

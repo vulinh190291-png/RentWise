@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SourceList from '../../components/content/SourceList.vue'
 import {vReveal} from '../../directives/reveal'
 import {computed,ref,watch,nextTick} from 'vue'
 import {RouterLink,useRoute} from 'vue-router'
@@ -46,12 +47,7 @@ watch(()=>route.params.slug,async()=>{await nextTick();title.value?.focus()})
 <section>
 <h2>署名、来源与阅读边界</h2>
 <p>本文由 {{article.author}} 撰写，为原创编辑建议，不是专业检测、效果保证或商品测评。</p>
-<ul>
-<li v-for="source in article.sources" :key="source.title">
-<a v-if="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">{{source.title}}</a>
-<span v-else>{{source.title}}</span>
-</li>
-</ul>
+<SourceList :sources="article.sources"/>
 <p>摄影作者、作品与许可随图展示；未改变图片原有许可。</p>
 </section>
 </div>

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {ElButton,ElProgress,ElSkeleton} from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/progress/style/css'
+import 'element-plus/es/components/skeleton/style/css'
+import 'element-plus/es/components/message/style/css'
+
 import {vReveal} from '../../directives/reveal'
 import RelatedReading from '../../components/content/RelatedReading.vue'
 import {housingStories} from '../../data/housingShowcase'

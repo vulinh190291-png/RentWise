@@ -11,17 +11,19 @@ const loginLink = computed(() => ({path: '/login', query: {redirect: returnTarge
 async function close(restore = false) { open.value = false; if (restore) { await nextTick(); toggle.value?.focus() } }
 watch(() => route.fullPath, () => close())
 function focusOut(event: FocusEvent) {
-  // Chromium can blur a display:none desktop link before the media change callback.
+  // Chromium can blur a hidden desktop link or menu toggle before the media callback.
   if (!wasMobile && viewport?.matches && event.relatedTarget === null && panel.value?.contains(event.target as Node)) focusHiddenByResize = true
+  if (wasMobile && !viewport?.matches && event.relatedTarget === null && event.target === toggle.value) toggleHiddenByResize = true
   if (open.value && !panel.value?.contains(event.relatedTarget as Node) && event.relatedTarget !== toggle.value) void close()
 }
 let viewport: MediaQueryList | undefined
-let wasMobile = false, focusHiddenByResize = false
+let wasMobile = false, focusHiddenByResize = false, toggleHiddenByResize = false
 async function viewportChanged() {
   const active = document.activeElement
-  const wasToggle = active === toggle.value
+  const wasToggle = active === toggle.value || toggleHiddenByResize
   const wasPanel = (!!active && !!panel.value?.contains(active)) || focusHiddenByResize
   focusHiddenByResize = false
+  toggleHiddenByResize = false
   wasMobile = !!viewport?.matches
   await close()
   await nextTick()

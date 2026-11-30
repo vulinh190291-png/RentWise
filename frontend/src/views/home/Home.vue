@@ -27,7 +27,7 @@ const apartment=computed(()=>housingStories.find(s=>s.id==='apartment')!)
 @media(max-width:767px){.shell{width:calc(100% - 40px)}.hero{display:flex;flex-direction:column;align-items:stretch;padding:36px 0 40px;gap:28px}.hero h1{font-size:42px;margin:22px 0}.intro{font-size:14px}.actions{gap:20px;margin:24px 0}.hero-foot{margin:24px 0 0}.chapter{padding:40px 0}.section-top{display:block}.city-editorial{display:block}.city:nth-child(n){padding:0 0 24px}.city-copy{padding:18px 0}.living{display:flex;flex-direction:column-reverse;gap:24px}.living h2{font-size:32px}.tools{display:block;margin-top:16px}.tools article,.tools article+article{padding:24px 0;border-left:0}.tools article+article{border-top:1px solid var(--rw-line)}.eyebrow{font-size:9px}.primary{padding:14px 20px}.hero-photo{width:100%}}
 /* Keep the three mobile previews compact without cropping licensed architecture photography. */
 @media(max-width:767px){
- .city :deep(figure img){aspect-ratio:4 / 3;object-fit:contain}
+ .city :deep(figure img),.city :deep(figure .fallback){aspect-ratio:4 / 3;object-fit:contain}
 }
 
 /* Editorial hierarchy: keep the asymmetric photography and original image ratios. */
