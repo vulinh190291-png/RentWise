@@ -3,13 +3,13 @@
 # RentWise
 
 > 居住探索、生活灵感、城市比较与租房学习｜当前工程基线 v0.4
-> 文档更新：2026-11-30；源码基线：65fe3d2（含Integration v0.3）；实现与运行验收分别记录。
+> 文档更新：2026-11-30；源码基线：b1fc3dd（含Integration v0.4-A/B/C）；实现与运行验收分别记录。
 
 ## 1. 项目简介
 
 RentWise 面向年轻人及有迁居需求的人群，帮助用户建立独立的居住世界观。Explore认识不同地区的居住世界，Living发现自己喜欢的居住生活，Compare理解不同城市的现实差异，Learn掌握实际租房所需的知识。四业务并列；My RentWise为个人空间，不是第五个核心业务。
 
-坚持内容驱动、真实可信和独立判断，不以房源或电商交易为核心。唯一定位见[Product Vision](docs/product/vision.md)。当前优先完成[Phase 02前端产品完善](docs/product/roadmap.md)，不提前切换后端深化。Integration v0.1–v0.3已集成，v0.3经PR #19进入65fe3d2，本次与文档治理成果合并；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已在feat/integration-v0.4本地实施并完成定向验证，见[Integration规格](docs/design/integration-v0.1.md)；其余v0.4范围待确认。
+坚持内容驱动、真实可信和独立判断，不以房源或电商交易为核心。唯一定位见[Product Vision](docs/product/vision.md)。2026-11-30已确认[后端优先、前端冻结扩展](docs/product/roadmap.md)，[Backend 01本地阶段验收已完成](docs/engineering/backend-01-service-discovery.md)，保留真实慢响应、生产环境及后续一致性专项待办；前端人工/真机验收仍待完成。Integration v0.1–v0.3已集成，v0.3经PR #19进入65fe3d2，本次与文档治理成果合并；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已随PR #21合入b1fc3dd并保留定向验证，见[Integration规格](docs/design/integration-v0.1.md)；其余v0.4范围待确认。
 
 Learn形成 **注册/登录 → 十题初始诊断 → 五类能力画像 → 薄弱项训练推荐 → 答题反馈与阶段测评** 的学习闭环。
 
@@ -40,11 +40,11 @@ Vue 3 前端（默认5173）
        ├─ /api/content/**（优先）→ content-service（8084）→ rentwise_content_v04
        └─ /api/** → training-service（learning-service模块，8082）
                       ├─ rentwise_training_v04
-                      └─ HTTP固定URL → Profile（127.0.0.1:8083）→ rentwise_profile_v04
+                      └─ RestClient fixed/discovery+LoadBalancer → Profile（127.0.0.1:8083）→ rentwise_profile_v04
 Nacos：默认127.0.0.1:8848
 ```
 
-当前父工程有四个Maven模块、三个v0.4业务库；不等于历史User/Training/Profile/Plan四个领域已分别部署。Gateway到Learning/Content使用服务发现；Learning到Profile默认仍由PROFILE_SERVICE_URL指定固定URL，Profile配置未显式声明Nacos注册。旧单体库rentwise仅作历史背景。
+当前父工程有四个Maven模块、三个v0.4业务库；不等于历史User/Training/Profile/Plan四个领域已分别部署。Gateway到Learning/Content使用服务发现；Learning到Profile默认仍由PROFILE_SERVICE_URL指定固定URL，四模块统一Discovery配置且默认关闭；设置PROFILE_CLIENT_MODE=discovery后按profile-service服务名调用，步骤见Backend 01规格。旧单体库rentwise仅作历史背景。
 
 Explore/Living正文仍为前端静态内容；Content服务当前服务Compare，不宣称已统一迁移内容。高德Node代理与Java服务隔离，仅供本机开发；版权、正式授权和生产安全审查仍待完成。完整事实及来源见[当前架构](docs/architecture/current/v0.4.md)。默认配置不代表当前进程已运行。
 

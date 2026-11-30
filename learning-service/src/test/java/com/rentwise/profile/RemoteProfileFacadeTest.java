@@ -16,7 +16,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -45,8 +44,7 @@ class RemoteProfileFacadeTest {
         var builder = RestClient.builder().baseUrl("http://profile.test");
         server = MockRestServiceServer.bindTo(builder).build();
         snapshots = mock(TrainingSnapshotService.class);
-        facade = new RemoteProfileFacade(snapshots, "http://profile.test", "test-only-key");
-        ReflectionTestUtils.setField(facade, "profileClient", builder.build());
+        facade = new RemoteProfileFacade(snapshots, builder.build());
         mvc = MockMvcBuilders.standaloneSetup(new ProfileController(facade))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
@@ -140,6 +138,16 @@ class RemoteProfileFacadeTest {
                 .andExpect(jsonPath("$.data").isEmpty())
                 .andExpect(jsonPath("$.message").value("Profile not initialized for user 42"));
         verifyNoInteractions(snapshots);
+    }
+
+    @Test
+    void readTimeoutHasGatewayTimeoutContract() throws Exception {
+        server.expect(requestTo("http://profile.test/internal/profiles/42"))
+                .andRespond(request -> { throw new java.net.SocketTimeoutException("test timeout"); });
+        mvc.perform(get("/api/profile/me"))
+                .andExpect(status().isGatewayTimeout())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.data").isEmpty());
     }
 
     @Test
