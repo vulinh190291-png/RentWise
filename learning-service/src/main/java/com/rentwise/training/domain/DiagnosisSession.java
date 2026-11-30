@@ -17,6 +17,8 @@ public class DiagnosisSession {
     @Column(nullable = false)
     private Instant startedAt;
     private Instant finishedAt;
+    @Column(name = "finish_fingerprint", length = 64)
+    private String finishFingerprint;
 
     protected DiagnosisSession() {}
 
@@ -38,4 +40,6 @@ public class DiagnosisSession {
     public Long getUserId() { return userId; }
     public SessionType getSessionType() { return sessionType; }
     public SessionStatus getStatus() { return status; }
+    public String getFinishFingerprint() { return finishFingerprint; }
+    public void setFinishFingerprint(String fingerprint) { this.finishFingerprint = fingerprint; }
 }
