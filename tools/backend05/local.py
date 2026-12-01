@@ -37,7 +37,9 @@ def agent_args(source, work, role, instance):
         f"agent.service_name={role}\nagent.instance_name={instance}\n"
         "collector.backend_service=127.0.0.1:11800\nplugin.mount=plugins\n"
         "agent.log_limit_per_span=0\nprofile.active=false\nplugin.http.include_http_headers=\n"
-        "collector.grpc_channel_check_interval=2\ncollector.heartbeat_period=5\ncollector.properties_report_period_factor=1\n"
+        "collector.grpc_channel_check_interval=2\ncollector.heartbeat_period=5\n"
+        # Agent 9.6 sends either properties or keepAlive on each tick. Both are needed for OAP metadata.
+        "collector.properties_report_period_factor=10\n"
         "plugin.tomcat.collect_http_params=false\nplugin.httpclient.collect_http_params=false\n"
         "correlation.auto_tag_keys=\nplugin.jdbc.trace_sql_parameters=false\n", encoding="ascii")
     for pattern in PLUGINS[role]:

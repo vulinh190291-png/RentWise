@@ -110,17 +110,23 @@ def minute_window(start):
 def wait_for_agents(instance, start):
     deadline = time.monotonic() + 90
     pending = {G, L, P, C}
+    observed = dict.fromkeys(sorted(pending), "service not seen")
     while time.monotonic() < deadline:
+        window = minute_window(start)
         for service in query("{listServices(layer:\"GENERAL\"){id name}}")["listServices"]:
             if service["name"] in pending:
                 rows = query("query($d:Duration!,$s:ID!){listInstances(duration:$d,serviceId:$s){name}}",
-                             d=minute_window(start), s=service["id"])["listInstances"]
-                if any(row["name"] == instance for row in rows):
+                             d=window, s=service["id"])["listInstances"]
+                matched = sum(row["name"] == instance for row in rows)
+                observed[service["name"]] = f"{matched}/{len(rows)} instances match"
+                if matched:
                     pending.remove(service["name"])
         if not pending:
+            print(f"OAP GENERAL registration: {observed}", flush=True)
             return
         time.sleep(2)
-    raise RuntimeError(f"No fresh agent registration for {sorted(pending)}; business probes have not started")
+    raise RuntimeError(f"No fresh agent registration for {sorted(pending)}; business probes have not started. "
+                       f"OAP GENERAL observations: {observed}, last UTC window: {window}")
 
 
 def verify(instance, private, report):
