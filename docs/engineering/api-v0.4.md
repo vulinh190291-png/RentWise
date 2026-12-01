@@ -1,12 +1,12 @@
 # 当前 v0.4 API 说明
 
-> Version: 0.4.4（Backend 02契约补充）
+> Version: 0.4.5（Backend 02验收与下游失败边界）
 > Status: Draft
 > Implementation: Partial
-> Baseline: feat/backend-02-business-consistency / 3a7551b；原学习验收基线52212db保留于历史报告
+> Baseline: feat/backend-02-business-consistency / 2689a4a；原学习验收基线52212db保留于历史报告
 > Owner: TBD
-> Updated: 2026-11-30（Backend 02；原学习验收日期保留）
-> Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现/数据库定向验证；本轮未做真实HTTP联调
+> Updated: 2026-12-01（Backend 02本地阶段收尾；原验收日期保留）
+> Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；本轮收尾不重跑联调
 
 ## Backend 01通信边界（2026-11-30）
 
@@ -57,11 +57,11 @@ RegisterRequest 的 username 非空且长度 3–32，password 非空且长度 8
 ```json
 {"caseId":5,"selectedClarify":true,"requestId":"d8bfe87e-56d0-4c9e-9423-60a8147fd361"}
 ```
-TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程正常返回；捕获画像相关 502/504 DomainException 时返回 `PENDING`，updatedMastery 和 nextTraining 为 null，答案与反馈仍返回。不能把 HTTP 成功等同于画像同步完成。请求去重实现见 TrainingAnswerPersistenceService；重试效果、并发与故障恢复待运行验证。
+TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程正常返回；捕获画像相关 502/504 DomainException 时返回 `PENDING`，updatedMastery 和 nextTraining 为 null，答案与反馈仍返回。不能把 HTTP 成功等同于画像同步完成。请求去重实现见 TrainingAnswerPersistenceService；requestId同载荷重放/异载荷409已在Backend 02单实例真实HTTP验证，完整跨服务故障恢复仍待后续专项。
 
 ### Backend 02完成与重放契约
 
-本分支保持路由、请求字段和成功响应结构。并发/迁移证据及未验证范围见[唯一Backend 02规格](backend-02-business-consistency.md)，不是已部署声明。
+本分支保持路由、请求字段和成功响应结构。本机迁移、单/双实例并发及本地持久化验收已完成，证据和未验证范围见[唯一Backend 02规格](backend-02-business-consistency.md)，不代表生产发布。双实例同载荷测评首次完成曾返回200/502（Profile InternalServerError），但只保存一份答案/指纹/Outbox；下游500根因及跨服务恢复移交Backend 03，不能承诺所有幂等请求都返回200。
 
 - 诊断答案在同会话同case上唯一，重复仍409；完成后新增答案仍400。诊断finish无请求体，重复完成不再写事实或重复Outbox。
 - 测评finish要求五个不同case、五主题各一；同session规范化后的相同答案（列表顺序不影响）可重放，改变case或selectedClarify返回409。非法数量/重复case/主题不全400；他人会话404。状态、答案、完成指纹及Outbox同事务，失败回滚。

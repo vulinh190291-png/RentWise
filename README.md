@@ -3,13 +3,13 @@
 # RentWise
 
 > 居住探索、生活灵感、城市比较与租房学习｜当前工程基线 v0.4
-> 文档更新：2026-11-30；源码基线：b1fc3dd（含Integration v0.4-A/B/C）；实现与运行验收分别记录。
+> 文档更新：2026-12-01；源码基线：b1fc3dd（含Integration v0.4-A/B/C）；实现与运行验收分别记录。
 
 ## 1. 项目简介
 
 RentWise 面向年轻人及有迁居需求的人群，帮助用户建立独立的居住世界观。Explore认识不同地区的居住世界，Living发现自己喜欢的居住生活，Compare理解不同城市的现实差异，Learn掌握实际租房所需的知识。四业务并列；My RentWise为个人空间，不是第五个核心业务。
 
-坚持内容驱动、真实可信和独立判断，不以房源或电商交易为核心。唯一定位见[Product Vision](docs/product/vision.md)。2026-11-30已确认[后端优先、前端冻结扩展](docs/product/roadmap.md)，[Backend 01本地阶段验收已完成](docs/engineering/backend-01-service-discovery.md)，保留真实慢响应、生产环境待办；当前实施[Backend 02业务正确性与并发控制](docs/engineering/backend-02-business-consistency.md)，现有库迁移及真实服务补验待人工维护窗口。前端人工/真机验收仍待完成。Integration v0.1–v0.3已集成，v0.3经PR #19进入65fe3d2，本次与文档治理成果合并；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已随PR #21合入b1fc3dd并保留定向验证，见[Integration规格](docs/design/integration-v0.1.md)；其余v0.4范围待确认。
+坚持内容驱动、真实可信和独立判断，不以房源或电商交易为核心。唯一定位见[Product Vision](docs/product/vision.md)。2026-11-30已确认[后端优先、前端冻结扩展](docs/product/roadmap.md)，[Backend 01本地阶段验收已完成](docs/engineering/backend-01-service-discovery.md)，保留真实慢响应、生产环境待办；[Backend 02本地持久化与并发正确性验收已完成](docs/engineering/backend-02-business-consistency.md)，本机V002迁移及单/双实例证据已保留；一次Profile同步502、未确认根因及跨服务恢复移交Backend 03待办，不代表全链路通过或授权开工。前端人工/真机验收仍待完成。Integration v0.1–v0.3已集成，v0.3经PR #19进入65fe3d2，本次与文档治理成果合并；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已随PR #21合入b1fc3dd并保留定向验证，见[Integration规格](docs/design/integration-v0.1.md)；其余v0.4范围待确认。
 
 Learn形成 **注册/登录 → 十题初始诊断 → 五类能力画像 → 薄弱项训练推荐 → 答题反馈与阶段测评** 的学习闭环。
 
@@ -93,7 +93,7 @@ RentWise/
   - `rentwise_content_v04`（使用Compare时，按[独立内容库说明](docs/design/compare-v0.1.md)初始化）
 - 在各服务的 **独立终端** 中配置所需环境变量。**不要把真实密码或密钥写入 README、Git 历史或截图。**
 
-> 学习/画像库注意：Backend 02起Learning默认 `ddl-auto=validate`，Profile仍为 `update`，SQL初始化均为 `never`。已有学习库须先按[Backend 02迁移说明](docs/engineering/backend-02-business-consistency.md#数据库迁移与最少人工补验)预检并在人工维护窗口执行V002，再启动新Learning；不得以Hibernate update代替唯一约束和历史修订号迁移。本轮未迁移现有库。空库需先准备既有基线表结构，V002不是完整建库脚本。
+> 学习/画像库注意：Backend 02起Learning默认 `ddl-auto=validate`，Profile仍为 `update`，SQL初始化均为 `never`。已有学习库须先按[Backend 02迁移说明](docs/engineering/backend-02-business-consistency.md#数据库迁移与最少人工补验)预检并在人工维护窗口执行V002，再启动新Learning；不得以Hibernate update代替唯一约束和历史修订号迁移。本机rentwise_training_v04已完成V002，证据见规格；其他环境仍需单独维护窗口与验收。空库需先准备既有基线表结构，V002不是完整建库脚本。
 
 ### 6.2 启动 Profile Service
 
