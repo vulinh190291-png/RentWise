@@ -27,3 +27,17 @@ spring:
 
 server:
   port: 8080
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+
+rentwise:
+  cors:
+    origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  directory-cache-seconds: ${CITY_DIRECTORY_CACHE_SECONDS:0}
+  config:
+    enabled: ${NACOS_CONFIG_ENABLED:false}
+    group: ${NACOS_CONFIG_GROUP:${NACOS_GROUP:DEFAULT_GROUP}}
+    username: ${NACOS_CONFIG_USERNAME:}
+    password: ${NACOS_CONFIG_PASSWORD:}

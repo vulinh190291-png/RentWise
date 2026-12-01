@@ -1,20 +1,24 @@
 # 当前 v0.4 API 说明
 
-> Version: 0.4.6（Backend 03提交后恢复状态）
+> Version: 0.4.7（Backend 04 Gateway 访问契约）
 > Status: Draft
 > Implementation: Partial
-> Baseline: feat/backend-03-failure-recovery，继承8c47f67；原学习验收基线52212db保留于历史报告
+> Baseline: feat/backend-04-security-config，继承 b3b4de9；原学习验收基线52212db保留于历史报告
 > Owner: TBD
-> Updated: 2026-12-01（Backend 03本地实现；原验收日期保留）
-> Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；Backend 03源码、隔离MySQL及HTTP/MockMvc夹具，未重跑新版完整服务联调
+> Updated: 2026-12-01（Backend 04 实现；历史验收日期保留）
+> Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；Backend 03 本地验收规格、Backend 04 Gateway 代码及定向测试
 
-## Backend 03恢复契约（当前分支）
+## Backend 04 公共入口
+
+Gateway 公开 POST 注册、登录及下表三个 GET 内容查询。其余业务 API 先验 JWT，Learning 再验签并检查业务归属。入口拒绝缺失或无效令牌时返回 401 和 Bearer challenge，内部路径对外返回 404。CORS 预检由 Gateway 单独处理；公开城市目录可返回私有缓存时长。配置、范围和运行证据见 [Backend 04 规格](backend-04-security-config.md)。
+
+## Backend 03恢复契约
 
 详见[唯一规格](backend-03-failure-recovery.md)。路径/请求/认证/重放规则不变；成功诊断和测评新增syncStatus=SYNCED，ProfileView/UserProfileResponse新增snapshotVersion。全部Profile升级后才能启动新Learning；远程GET必须返回正版本，POST确认版本不得低于发送版本，否则502，不伪造成功。
 
 诊断/测评本地完成事务之后，Profile失败仍502/504、推荐等派生状态异常503，返回success=false，data为 `{factsCommitted:true,syncStatus:"PENDING",recoveryAction:"REPLAY_SAME_REQUEST_OR_RECOVER_OUTBOX"}`，message明确答案已保存及同请求重试。提交前400/404/409仍data=null；不把全部502改成成功。训练保持200+SYNCED/PENDING，未恢复字段为null。
 
-Worker只有画像及推荐计划均恢复才DONE；FAILED保留并需受控重入队，合法完成重放仍可恢复。旧/同版本快照不覆写并返回当前画像200。API兼容不等于前端新增了同步状态UI，当前仍走错误提示，人工体验待验。现有库V003/新版完整服务联调未执行。
+Worker只有画像及推荐计划均恢复才DONE；FAILED保留并需受控重入队，合法完成重放仍可恢复。旧/同版本快照不覆写并返回当前画像200。API兼容不等于前端新增了同步状态UI，当前仍走错误提示，人工体验待验。本机 V003 与新版服务验收已记录于 Backend 03 规格。
 
 ## Backend 01通信边界（2026-11-30历史；恢复扩展见上节）
 
