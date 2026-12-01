@@ -9,7 +9,7 @@
 
 RentWise 面向年轻人及有迁居需求的人群，帮助用户建立独立的居住世界观。Explore认识不同地区的居住世界，Living发现自己喜欢的居住生活，Compare理解不同城市的现实差异，Learn掌握实际租房所需的知识。四业务并列；My RentWise为个人空间，不是第五个核心业务。
 
-坚持内容驱动、真实可信和独立判断，不以房源或电商交易为核心。唯一定位见[Product Vision](docs/product/vision.md)。2026-11-30已确认[后端优先、前端冻结扩展](docs/product/roadmap.md)，[Backend 01本地阶段验收已完成](docs/engineering/backend-01-service-discovery.md)，保留真实慢响应、生产环境待办；[Backend 02本地持久化与并发正确性验收已完成](docs/engineering/backend-02-business-consistency.md)，本机V002迁移及单/双实例证据已保留；Backend 02已随PR #23进入8c47f67；[Backend 03](docs/engineering/backend-03-failure-recovery.md)已获授权并完成本地实现与隔离验证，历史502精确归因、现有库V003和新版真实服务联调待完成，不代表全链路通过。前端人工/真机验收仍待完成。Integration v0.1–v0.3已集成，v0.3经PR #19进入65fe3d2，本次与文档治理成果合并；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已随PR #21合入b1fc3dd并保留定向验证，见[Integration规格](docs/design/integration-v0.1.md)；其余v0.4范围待确认。
+坚持内容驱动、真实可信和独立判断，不以房源或电商交易为核心。唯一定位见[Product Vision](docs/product/vision.md)。2026-11-30已确认[后端优先、前端冻结扩展](docs/product/roadmap.md)，[Backend 01本地阶段验收已完成](docs/engineering/backend-01-service-discovery.md)，保留真实慢响应、生产环境待办；[Backend 02本地持久化与并发正确性验收已完成](docs/engineering/backend-02-business-consistency.md)，本机V002迁移及单/双实例证据已保留；Backend 02已随PR #23进入8c47f67；[Backend 03](docs/engineering/backend-03-failure-recovery.md)已随 PR #24 合入，本机 V003 与本地阶段验收已完成，历史 502 精确归因移交 Backend Final。前端人工/真机验收仍待完成。Integration v0.1–v0.3已集成，v0.3经PR #19进入65fe3d2，本次与文档治理成果合并；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已随PR #21合入b1fc3dd并保留定向验证，见[Integration规格](docs/design/integration-v0.1.md)；其余v0.4范围待确认。
 
 Learn形成 **注册/登录 → 十题初始诊断 → 五类能力画像 → 薄弱项训练推荐 → 答题反馈与阶段测评** 的学习闭环。
 
@@ -83,7 +83,7 @@ RentWise/
 
 ## 6. 本地运行
 
-> 本分支Backend 03要求先审查[V003维护窗口](docs/engineering/backend-03-failure-recovery.md#v003迁移预检备份与恢复)，再升级全部Profile、启动新Learning。现有业务库仅已迁移V002，不能直接运行新版Learning；不要混跑旧Worker。Profile新增snapshotVersion确认字段，缺失或落后确认会被新Learning拒绝。V003没有在本轮自动执行。
+> 本分支Backend 03要求先审查[V003维护窗口](docs/engineering/backend-03-failure-recovery.md#v003迁移预检备份与恢复)，再升级全部Profile、启动新Learning。本机验收库已迁移 V003，其他环境仍需独立核验；不要混跑旧Worker。Profile新增snapshotVersion确认字段，缺失或落后确认会被新Learning拒绝。V003没有在本轮自动执行。
 
 ### 6.1 准备条件
 
@@ -138,7 +138,7 @@ $env:NACOS_ENABLED = "true"
 mvn -pl gateway-service spring-boot:run
 ```
 
-默认 Gateway 地址为 `http://localhost:8080`。现有路由将 `/api/**` 转发至 `lb://training-service`，因此请确认 Nacos 中存在健康的 `training-service` 实例。
+默认 Gateway 地址为 `http://localhost:8080`。启动终端须继承与 Learning 相同的 `JWT_SECRET`。内容查询路由到 `content-service`，其余业务 API 路由到 `training-service`。Gateway 默认读取本地配置；允许跨域来源、Nacos Config 开关及刷新步骤见 [Backend 04 规格](docs/engineering/backend-04-security-config.md)。
 
 ### 6.5 启动前端
 
