@@ -1,11 +1,12 @@
 # 当前 v0.4 API 说明
 
+> Version: 0.4.5（Backend 02验收与下游失败边界）
 > Status: Draft
 > Implementation: Partial
-> Baseline: v0.4 / 52212db；画像状态修复见 fix/profile-not-initialized
+> Baseline: feat/backend-02-business-consistency / 2689a4a；原学习验收基线52212db保留于历史报告
 > Owner: TBD
-> Updated: 2026-11-29（入口更新；原学习验收日期保留）
-> Source: 原学习Controller/DTO/SecurityConfig核验与画像历史回归；2026-11-29依据Compare规格补充入口，本轮不调用接口
+> Updated: 2026-12-01（Backend 02本地阶段收尾；原验收日期保留）
+> Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；本轮收尾不重跑联调
 
 ## Backend 01通信边界（2026-11-30）
 
@@ -13,7 +14,7 @@ API路径、DTO、JWT和X-Internal-Key不变。Learning→Profile支持fixed/dis
 
 ## 全站API入口与职责（2026-11-29）
 
-当前基线459cdd2。产品方向见[愿景](../product/vision.md)，新增能力顺序见[路线](../product/roadmap.md)。本轮未调用接口；以下内容接口已实现及真实本机验证的证据来自[Compare唯一规格](../design/compare-v0.1.md)，请求/响应字段、比较状态与启动方法仍在该处维护，不复制第二份契约。
+该全站入口首次整理基线459cdd2（历史）。产品方向见[愿景](../product/vision.md)，新增能力顺序见[路线](../product/roadmap.md)。本轮未调用接口；以下内容接口已实现及真实本机验证的证据来自[Compare唯一规格](../design/compare-v0.1.md)，请求/响应字段、比较状态与启动方法仍在该处维护，不复制第二份契约。
 
 | 接口范围 | 访问与权限 | 当前说明 |
 | --- | --- | --- |
@@ -56,7 +57,17 @@ RegisterRequest 的 username 非空且长度 3–32，password 非空且长度 8
 ```json
 {"caseId":5,"selectedClarify":true,"requestId":"d8bfe87e-56d0-4c9e-9423-60a8147fd361"}
 ```
-TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程正常返回；捕获画像相关 502/504 DomainException 时返回 `PENDING`，updatedMastery 和 nextTraining 为 null，答案与反馈仍返回。不能把 HTTP 成功等同于画像同步完成。请求去重实现见 TrainingAnswerPersistenceService；重试效果、并发与故障恢复待运行验证。
+TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程正常返回；捕获画像相关 502/504 DomainException 时返回 `PENDING`，updatedMastery 和 nextTraining 为 null，答案与反馈仍返回。不能把 HTTP 成功等同于画像同步完成。请求去重实现见 TrainingAnswerPersistenceService；requestId同载荷重放/异载荷409已在Backend 02单实例真实HTTP验证，完整跨服务故障恢复仍待后续专项。
+
+### Backend 02完成与重放契约
+
+本分支保持路由、请求字段和成功响应结构。本机迁移、单/双实例并发及本地持久化验收已完成，证据和未验证范围见[唯一Backend 02规格](backend-02-business-consistency.md)，不代表生产发布。双实例同载荷测评首次完成曾返回200/502（Profile InternalServerError），但只保存一份答案/指纹/Outbox；下游500根因及跨服务恢复移交Backend 03，不能承诺所有幂等请求都返回200。
+
+- 诊断答案在同会话同case上唯一，重复仍409；完成后新增答案仍400。诊断finish无请求体，重复完成不再写事实或重复Outbox。
+- 测评finish要求五个不同case、五主题各一；同session规范化后的相同答案（列表顺序不影响）可重放，改变case或selectedClarify返回409。非法数量/重复case/主题不全400；他人会话404。状态、答案、完成指纹及Outbox同事务，失败回滚。
+- 迁移前已完成测评没有可信原始选择/指纹，重放明确409 `Historical assessment payload cannot be verified`；不按当前题库反推历史输入，不影响已有画像读取。迁移前部分答题且原始选择未知的测评也不能伪造重放证明。
+- 完成重放返回现有结构下的当前画像/推荐，不冻结历史HTTP响应；远程画像同步/计划生成仍发生在本地提交之后，Backend 01的502/504边界保留。下游失败可以重试相同完成请求，不再追加本地事实。完整跨服务故障恢复仍属后续专项。
+- TRAINING原requestId与异载荷冲突机制不变；训练答案也推进事实修订号，回滚与幂等重放不推进。
 
 ## 内部接口（3 个，源码已实现 / 部分运行验证）
 内部成功响应直接返回对象，**不包装 ApiResponse**。缺失或错误的 X-Internal-Key 在 Controller 抛出 401；内部错误体不可假定为业务统一包装。
@@ -67,7 +78,7 @@ TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程�
 | Profile POST `/internal/profiles/{userId}/sync` | ProfileSnapshot | ProfileView |
 | Profile GET `/internal/profiles/{userId}` | 无 | ProfileView |
 
-ProfileSnapshot = `{snapshotVersion: long, topics: TopicFacts[], recentUserAnswers: AnswerFact[]}`；TopicFacts = `{topic: String, answers: AnswerFact[]}`；AnswerFact = `{topic: String, difficulty: String, correct: boolean}`。ProfileView = `{userId: Long, topics: TopicView[]}`；TopicView 字段为 topic、topicName、masteryScore、level、consecutiveWrong、lastDifficulty（类型见源码）。Learning snapshot 对 userId ≤ 0 返回 400，无答题事实可能为 409。
+ProfileSnapshot = `{snapshotVersion: long, topics: TopicFacts[], recentUserAnswers: AnswerFact[]}`；TopicFacts = `{topic: String, answers: AnswerFact[]}`；AnswerFact = `{topic: String, difficulty: String, correct: boolean}`。ProfileView = `{userId: Long, topics: TopicView[]}`；TopicView 字段为 topic、topicName、masteryScore、level、consecutiveWrong、lastDifficulty（类型见源码）。Learning snapshot 对 userId ≤ 0 返回 400，无答题事实/修订号可能为 409。Backend 02的snapshotVersion为用户级已提交事实修订号，在与事实相同的独立REPEATABLE_READ快照读取；不再是answer ID。既有Profile字段名last_answer_id保留，但语义为最后接受的快照版本。升级前须完成V002维护窗口迁移，不允许旧新Learning写者混跑。
 
 ## 错误与验证边界
 Learning 的 GlobalExceptionHandler 将 DTO 校验失败映射到 400，将 DomainException 映射到其 status，响应为 `{success:false,data:null,message:...}`。SecurityConfig 配置认证/授权处理器；未认证和权限不足分别由其处理，不能推断所有框架异常、Gateway 错误和内部错误都有相同结构。

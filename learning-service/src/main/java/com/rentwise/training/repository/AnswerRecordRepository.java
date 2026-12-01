@@ -10,4 +10,5 @@ public interface AnswerRecordRepository extends JpaRepository<AnswerRecord, Long
     List<AnswerRecord> findByUserIdOrderByAnsweredAtDescIdDesc(Long userId, Pageable pageable);
     long countBySessionId(Long sessionId);
     boolean existsBySessionIdAndCaseId(Long sessionId, Long caseId);
+    List<AnswerRecord> findBySessionId(Long sessionId);
 }

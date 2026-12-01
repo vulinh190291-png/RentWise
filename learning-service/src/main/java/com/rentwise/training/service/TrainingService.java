@@ -18,13 +18,16 @@ public class TrainingService implements TrainingFacade {
     private final DiagnosisSessionRepository sessionRepository;
     private final AnswerRecordRepository answerRepository;
     private final LearningCardRepository learningCardRepository;
+    private final LearningFactRevisionService factRevisions;
 
     public TrainingService(TrainingCaseRepository caseRepository, DiagnosisSessionRepository sessionRepository,
-                           AnswerRecordRepository answerRepository, LearningCardRepository learningCardRepository) {
+                           AnswerRecordRepository answerRepository, LearningCardRepository learningCardRepository,
+                           LearningFactRevisionService factRevisions) {
         this.caseRepository = caseRepository;
         this.sessionRepository = sessionRepository;
         this.answerRepository = answerRepository;
         this.learningCardRepository = learningCardRepository;
+        this.factRevisions = factRevisions;
     }
 
     @Override
@@ -115,6 +118,12 @@ public class TrainingService implements TrainingFacade {
 
     @Override
     public AnswerResult recordAnswer(Long userId, Long sessionId, Long caseId, boolean selectedClarify, AnswerSource source) {
+        if (sessionId != null) {
+            if (source == AnswerSource.DIAGNOSIS) return submitDiagnosisAnswer(userId, sessionId, caseId, selectedClarify);
+            if (source == AnswerSource.ASSESSMENT) return submitAssessmentAnswer(userId, sessionId, caseId, selectedClarify);
+            throw new DomainException(HttpStatus.BAD_REQUEST, "Training answer cannot have a session");
+        }
+        if (source != AnswerSource.TRAINING) throw new DomainException(HttpStatus.BAD_REQUEST, "Session is required");
         TrainingCase trainingCase = findCase(caseId);
         if (sessionId != null && answerRepository.existsBySessionIdAndCaseId(sessionId, caseId)) {
             throw new DomainException(HttpStatus.CONFLICT, "Case already answered in this session");
@@ -154,6 +163,10 @@ public class TrainingService implements TrainingFacade {
             if (answers != RiskTopic.values().length) {
                 throw new DomainException(HttpStatus.BAD_REQUEST, "Assessment requires exactly 5 answered cases before finish");
             }
+            if (answerRepository.findBySessionId(sessionId).stream().map(AnswerRecord::getTopic).distinct().count()
+                    != RiskTopic.values().length) {
+                throw new DomainException(HttpStatus.BAD_REQUEST, "Assessment requires one case per topic");
+            }
             session.finish();
             sessionRepository.save(session);
         }
@@ -169,7 +182,7 @@ public class TrainingService implements TrainingFacade {
     }
 
     private DiagnosisSession findOwnedSession(Long userId, Long sessionId, String notFoundMessage) {
-        return sessionRepository.findByIdAndUserId(sessionId, userId)
+        return sessionRepository.lockOwned(sessionId, userId)
                 .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, notFoundMessage));
     }
 
@@ -182,8 +195,11 @@ public class TrainingService implements TrainingFacade {
     private AnswerResult saveAnswer(Long userId, Long sessionId, TrainingCase trainingCase,
                                     boolean selectedClarify, AnswerSource source) {
         boolean correct = selectedClarify == trainingCase.isShouldClarify();
-        AnswerRecord saved = answerRepository.save(new AnswerRecord(userId, sessionId, trainingCase.getId(),
-                trainingCase.getTopic(), trainingCase.getDifficulty(), correct, source));
+        AnswerRecord record = new AnswerRecord(userId, sessionId, trainingCase.getId(),
+                trainingCase.getTopic(), trainingCase.getDifficulty(), correct, source);
+        record.recordSelection(selectedClarify);
+        AnswerRecord saved = answerRepository.saveAndFlush(record);
+        factRevisions.advance(userId);
         return new AnswerResult(saved.getId(), trainingCase.getId(), trainingCase.getTopic(), trainingCase.getDifficulty(), correct);
     }
 

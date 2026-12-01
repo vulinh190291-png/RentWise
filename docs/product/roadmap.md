@@ -1,17 +1,21 @@
 # RentWise Product Roadmap｜唯一总体开发路线
 
-> Version: 1.1（Backend 01本地阶段验收状态）
+> Version: 1.3（Backend 02本地阶段完成；Backend 03遗留移交）
 > Status: Approved（五阶段框架保留；2026-11-30用户明确调整为后端优先、前端冻结扩展）
-> Implementation: Partial（Backend 01本地阶段验收完成；Phase 04整体及Phase 02人工验收未完成）
+> Implementation: Partial（Backend 01/02本地阶段完成；Backend 03跨服务遗留与生产待验，Phase 04整体未完成）
 > Project: RentWise v0.4 及后续演进
-> Baseline: feat/backend-01-service-discovery / 7795abc（Backend 01实现；继承b1fc3dd）
+> Baseline: feat/backend-02-business-consistency / 2689a4a（本地实现与验收；PR #22已合入Backend 01）
 > Owner: 项目负责人（阶段执行与验收负责人待指定）
-> Updated: 2026-11-30
-> Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01授权调整优先级及本地阶段收尾确认，历史验收保留原日期与环境
+> Updated: 2026-12-01
+> Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01本地阶段收尾与Backend 02明确授权，历史验收保留原日期与环境
 
 ## 当前优先级与状态口径
 
-遵循[唯一产品愿景](vision.md)。**2026-11-30用户已确认后端优先、前端冻结功能扩展；Backend 01服务通信标准化本地阶段验收完成。** 这明确调整此前前端优先要求，但不表示Phase 02/03/04整体完成；Backend 02/03一致性改造、Redis和其他中间件未在本轮授权。见[Backend 01规格与证据](../engineering/backend-01-service-discovery.md)。
+遵循[唯一产品愿景](vision.md)。**2026-11-30用户已确认后端优先、前端冻结功能扩展；Backend 01服务通信标准化本地阶段验收完成。** 这明确调整此前前端优先要求，但不表示Phase 02/03/04整体完成；2026-12-01用户确认Backend 02本地持久化与并发正确性验收完成；Profile同步502、未确认根因和跨服务恢复边界移交Backend 03待办，实施仍需另行授权；Redis和其他中间件未授权。见[Backend 01规格与证据](../engineering/backend-01-service-discovery.md)。
+
+当前交付规格：[Backend 02业务正确性与并发控制](../engineering/backend-02-business-consistency.md)。本地退出条件已满足：保留重复/并发/异载荷/状态/回滚/快照乱序定向证据，V002已于2026-11-30迁移至本机学习库，单实例正常闭环与双实例首次完成竞争完成实测。隔离MySQL证明回滚/MVCC等边界，真实HTTP证明所列单/双实例场景，二者不混写。
+
+Backend 03移交输入：双Learning同载荷测评首次完成时8187出现一次Profile InternalServerError→502，本地仅保存一份事实/Outbox；后续画像可读不等于失败请求自动恢复。原始失败、时间、userId=17/会话23及证据路径保留于Backend 02规格；具体根因需Profile脱敏异常堆栈确认。后续专项应明确Profile并发同步、失败完成请求恢复和Outbox领取/补偿边界及验收方式；当前只登记移交，不批准新方案或开工，不宣称全链路通过。
 
 Backend 01退出证据：真实正常学习链路、双实例分配、单实例可用/无实例502、恢复后画像一致、fixed定向调用与discovery环境恢复；凭据临时上下文已按规格清理，脱敏记录和数据库测试账号保留。真实慢响应仍仅有HTTP夹具/契约证据，生产环境及后续一致性专项待办不关闭；不将本地阶段完成解释为生产发布或后续专项实施授权。
 
@@ -32,10 +36,10 @@ Backend 01退出证据：真实正常学习链路、双实例分配、单实例�
 | Phase 01 | 四大核心业务 MVP 与基础架构 | MVP主体已落地，已有局部真实验收；正式阶段签收待确认，不是生产完成 | 四业务边界、内容来源、学习契约及独立数据归属明确 | 四业务核心路径可用；MVP证据和例外清楚；未实现/未验证项进入待办，不伪造完整内容或可比数据 | [Explore集成](../design/explore-integrated-validation.md)、[Living](../design/living-v0.1.md)、[Compare](../design/compare-v0.1.md)、[学习API](../engineering/api-v0.4.md)、[当前架构](../architecture/current/v0.4.md) |
 | Phase 02 | 前端产品完善：Integration v0.1–v0.4、全站视觉交互验收 | 实现已合入b1fc3dd；**冻结功能扩展、保留人工验收待办**；其余v0.4待定义 | Phase 01可用业务及真实数据契约；保留学习规则、素材许可和公共布局 | v0.3集成项已完成；v0.4-A/B/C按已授权范围验收，其余范围先确认再实施；四业务/个人空间导航、登录返回、响应式、键盘、动效和异常状态验收；用户全站视觉与人工交互签收，真机结果和遗留项明确 | [Integration唯一规格](../design/integration-v0.1.md)、[Homepage](../design/homepage-v0.1.md)、[首页验收](../design/homepage-v0.1-validation.md)；v0.3实施与验收已保留于同一规格 |
 | Phase 03 | 四业务内容与真实数据体系建设 | 已规划，体系性建设未完成；现有八城、三城故事、Living样例与Compare定性种子是基础 | Phase 02完成或获明确阶段调整批准；内容范围、编辑与来源核验责任明确 | 各业务约定的首批内容范围完成评审；摄影许可可追溯；Compare所选指标有来源、时期、单位、口径；缺失/不可比正常表达；建立更新责任和复核规则 | [城市与摄影来源](explore/city-sources.md)、[素材记录](../design/assets-attribution.md)、[Living](../design/living-v0.1.md)、[Compare数据契约](../design/compare-v0.1.md) |
-| Phase 04 | Java后端业务深化：学习历史、内容检索、Redis、SQL优化、服务稳定性 | **后端优先；Backend 01本地阶段验收完成**，其余专项待确认；不等于Phase 04完成 | Backend 01依用户授权先行；业务深化仍需Phase 03数据需求和接口/权限/迁移方案确认 | 学习历史/检索的约定契约及真实数据链路通过；Redis用途、失效与降级经过验证；SQL优化有前后测量依据；故障、重试、超时与数据一致性达到约定标准 | [Backend 01本地验收](../engineering/backend-01-service-discovery.md)、[API入口](../engineering/api-v0.4.md)、[架构](../architecture/current/v0.4.md)、[画像边界](../engineering/profile-502-investigation.md)、[Compare](../design/compare-v0.1.md)；其他专项方案尚待制定 |
+| Phase 04 | Java后端业务深化：学习历史、内容检索、Redis、SQL优化、服务稳定性 | **后端优先；Backend 01本地阶段验收完成**，Backend 02本地持久化与并发正确性验收完成，Profile同步502及跨服务恢复移交Backend 03；其余专项待确认，不等于Phase 04完成 | Backend 01依用户授权先行；业务深化仍需Phase 03数据需求和接口/权限/迁移方案确认 | 学习历史/检索的约定契约及真实数据链路通过；Redis用途、失效与降级经过验证；SQL优化有前后测量依据；故障、重试、超时与数据一致性达到约定标准 | [Backend 01本地验收](../engineering/backend-01-service-discovery.md)、[Backend 02](../engineering/backend-02-business-consistency.md)、[API入口](../engineering/api-v0.4.md)、[架构](../architecture/current/v0.4.md)、[画像边界](../engineering/profile-502-investigation.md)、[Compare](../design/compare-v0.1.md)；其他专项方案尚待制定 |
 | Phase 05 | Linux、Docker、生产部署与项目交付 | 已规划，生产验收未完成 | 前述阶段交付清楚；目标环境、授权、密钥管理、数据备份及发布责任明确 | Linux/Docker部署可复现；生产配置、健康检查、备份恢复与回滚有证据；地图许可/版权/代理安全完成发布审查；部署、运行及交付资料齐备并经确认 | [根运行说明](../../README.md)、[本地地图代理边界](../engineering/amap-local-proxy.md)、[地图发布待办](../design/explore-integrated-validation.md)、[外部资料清单](../external-imports.md)；生产方案待制定 |
 
-Phase 04中的Redis是后续路线方向；缓存对象、TTL、失效策略及引入必要性仍需专项设计，不提前安装或宣称已接入。本轮后端先行依据用户明确授权，不扩大到Backend 02/03或其他中间件。
+Phase 04中的Redis是后续路线方向；缓存对象、TTL、失效策略及引入必要性仍需专项设计，不提前安装或宣称已接入。本轮后端先行依据用户明确授权，Backend 02本地阶段收尾及遗留移交不扩大到Backend 03实施或其他中间件。
 
 ## 现有成果与必须保留的边界
 
@@ -61,6 +65,6 @@ Phase 04中的Redis是后续路线方向；缓存对象、TTL、失效策略及�
 
 待项目负责人确认：Phase 01正式签收及例外、Integration v0.4-A/B/C视觉与交互签收及其余v0.4范围、全站人工/真机验收清单、Phase 03首批内容和指标口径、Phase 04技术量化目标、Phase 05部署与交付环境；具体负责人和日期尚未指定。不得填入虚构期限。
 
-路线变更须同步当前状态、依赖、退出条件和对应规格；历史验收保留原日期与环境。模块文档不再维护相互竞争的总体路线。Backend 01本地阶段已完成并进入文档交付，前端人工验收作为独立待办保留；此前前端优先和A/B/C实施记录为历史，不覆盖本次调整。本轮不启动Backend 02/03或生产部署，后续专项待单独授权。
+路线变更须同步当前状态、依赖、退出条件和对应规格；历史验收保留原日期与环境。模块文档不再维护相互竞争的总体路线。Backend 01已随PR #22集成；Backend 02本地阶段已完成，Backend 03接收遗留但尚未开始，前端人工验收作为独立待办保留；此前前端优先和A/B/C实施记录为历史，不覆盖本次调整。本轮不启动Backend 03或生产部署，后续专项待单独授权。
 
 [产品愿景](vision.md) · [文档导航](../README.md)

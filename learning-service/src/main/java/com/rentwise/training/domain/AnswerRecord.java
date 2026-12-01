@@ -4,7 +4,8 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "answer_record", indexes = {
+@Table(name = "answer_record", uniqueConstraints = @UniqueConstraint(
+        name = "uk_answer_session_case", columnNames = {"session_id", "case_id"}), indexes = {
         @Index(name = "idx_answer_user_topic_time", columnList = "user_id,topic,answered_at"),
         @Index(name = "idx_answer_session", columnList = "session_id")
 })
@@ -23,6 +24,9 @@ public class AnswerRecord {
     private Difficulty difficulty;
     @Column(nullable = false)
     private boolean correct;
+    // Nullable only for historical records: never infer old input from today's case content.
+    @Column(name = "selected_clarify")
+    private Boolean selectedClarify;
     @Enumerated(EnumType.STRING) @Column(nullable = false)
     private AnswerSource source;
     @Column(name = "answered_at", nullable = false)
@@ -49,6 +53,8 @@ public class AnswerRecord {
     public RiskTopic getTopic() { return topic; }
     public Difficulty getDifficulty() { return difficulty; }
     public boolean isCorrect() { return correct; }
+    public Boolean getSelectedClarify() { return selectedClarify; }
+    public void recordSelection(boolean selectedClarify) { this.selectedClarify = selectedClarify; }
     public AnswerSource getSource() { return source; }
     public Instant getAnsweredAt() { return answeredAt; }
 }

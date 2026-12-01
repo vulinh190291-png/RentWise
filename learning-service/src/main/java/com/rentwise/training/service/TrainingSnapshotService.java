@@ -2,6 +2,7 @@ package com.rentwise.training.service;
 
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import com.rentwise.common.exception.DomainException;
 import com.rentwise.training.domain.RiskTopic;
 import com.rentwise.training.dto.AnswerFactDto;
@@ -17,18 +18,24 @@ public class TrainingSnapshotService {
     private static final int WINDOW_SIZE = 8;
 
     private final TrainingFacade trainingFacade;
+    private final LearningFactRevisionService factRevisions;
 
     public TrainingSnapshotService(
-            TrainingFacade trainingFacade
+            TrainingFacade trainingFacade, LearningFactRevisionService factRevisions
     ) {
         this.trainingFacade = trainingFacade;
+        this.factRevisions = factRevisions;
     }
     @Transactional(
             readOnly = true,
-            isolation = Isolation.REPEATABLE_READ
+            isolation = Isolation.REPEATABLE_READ,
+            propagation = Propagation.REQUIRES_NEW
     )
 
     public ProfileSnapshot build(Long userId) {
+
+        // The revision and all facts must come from one committed MVCC snapshot.
+        long snapshotVersion = factRevisions.current(userId);
 
         List<AnswerFactDto> recent =
                 trainingFacade.recentAnswersForUser(
@@ -42,13 +49,6 @@ public class TrainingSnapshotService {
                     "No answer facts for user " + userId
             );
         }
-
-        // 答题记录 ID 由 MySQL 自增生成。
-        // 取最大 ID 作为当前快照的版本。
-        long snapshotVersion = recent.stream()
-                .mapToLong(AnswerFactDto::answerId)
-                .max()
-                .orElseThrow();
 
         List<TopicFacts> topics =
                 Arrays.stream(RiskTopic.values())

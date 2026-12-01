@@ -21,7 +21,8 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      # Apply the reviewed versioned SQL before starting against an existing database.
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}
     open-in-view: false
     properties:
       hibernate:
