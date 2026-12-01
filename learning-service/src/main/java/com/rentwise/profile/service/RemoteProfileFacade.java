@@ -73,7 +73,7 @@ public class RemoteProfileFacade implements ProfileFacade {
                     })
                     .body(UserProfileResponse.class);
 
-            return requireBody(result);
+            return requireBody(result, userId, 1L);
 
         } catch (RestClientException ex) {
             throw remoteError(ex);
@@ -94,7 +94,7 @@ public class RemoteProfileFacade implements ProfileFacade {
                     .retrieve()
                     .body(UserProfileResponse.class);
 
-            return requireBody(result);
+            return requireBody(result, userId, snapshot.snapshotVersion());
 
         } catch (RestClientException ex) {
             throw remoteError(ex);
@@ -102,10 +102,12 @@ public class RemoteProfileFacade implements ProfileFacade {
     }
 
     private UserProfileResponse requireBody(
-            UserProfileResponse response
+            UserProfileResponse response, Long userId, long minimumRevision
     ) {
         if (response == null || response.topics() == null
-                || response.topics().size() != 5) {
+                || response.topics().size() != 5
+                || !java.util.Objects.equals(response.userId(), userId)
+                || response.snapshotVersion() < minimumRevision) {
             throw new DomainException(
                     HttpStatus.BAD_GATEWAY,
                     "Invalid response from Profile Service"

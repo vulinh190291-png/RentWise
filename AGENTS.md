@@ -9,7 +9,7 @@
 
 - 先读根 README.md、docs/README.md，再读对应模块资料。产品定位只以 docs/product/vision.md 为准，总体阶段/优先级只以 docs/product/roadmap.md 为准，不创建并行愿景或路线。
 - Explore、Living、Compare、Learn是并列核心业务；My RentWise是个人空间。Living不等于历史Living Picks，不以房源或电商交易为核心。
-- 2026-11-30用户已调整为后端优先、前端冻结功能扩展；Integration v0.4-A/B/C已随PR #21进入b1fc3dd，人工/真机/生产验收待办保留。Backend 01已完成本地验收并经PR #22合入3a7551b；2026-12-01 Backend 02本地持久化与并发正确性验收完成，见docs/engineering/backend-02-business-consistency.md；双实例Profile同步502、未确认根因及跨服务恢复移交Backend 03待办，不代表全链路通过或授权开工；不提前实施Backend 03 Worker/补偿调度、Redis或其他中间件。总体优先级仍只在Roadmap维护。
+- 2026-11-30用户已调整为后端优先、前端冻结功能扩展；Integration v0.4-A/B/C已随PR #21进入b1fc3dd，人工/真机/生产验收待办保留。Backend 01已完成本地验收并经PR #22合入3a7551b；2026-12-01 Backend 02本地持久化与并发正确性验收完成，见docs/engineering/backend-02-business-consistency.md；Backend 02已随PR #23合入8c47f67；2026-12-01用户已明确授权Backend 03最终一致性与故障恢复，当前本地实现与隔离验证见docs/engineering/backend-03-failure-recovery.md；历史502精确根因、现有库V003及新版完整服务联调仍待确认。不提前实施Backend 04、Redis或其他中间件。总体优先级仍只在Roadmap维护。
 - Status 与 Implementation 分开：Draft 不是开发验收要求；Implemented 需代码和验证证据及提交基线，不确定项标 Unverified。
 - 当前 Maven 模块 learning-service，注册名 training-service，不得擅自改名。实际架构见 docs/architecture/current/v0.4.md。
 - Explore 不是房源搜索/交易；Living Picks 不做购物车、支付、订单；不得应用已否定的绿色插画首页方案。

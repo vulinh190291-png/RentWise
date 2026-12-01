@@ -28,28 +28,24 @@ public class PlanService implements PlanFacade {
 
     @Override
     public PlanSummary initializePlan(Long userId) {
-        TopicMasteryView weakest = weakest(userId);
+        var profile = profileFacade.getProfile(userId);
+        TopicMasteryView weakest = weakest(profile);
         Difficulty difficulty = targetDifficulty(weakest);
-        TrainingPlan plan = planRepository.findByUserId(userId)
-                .orElseGet(() -> new TrainingPlan(userId, weakest.topic(), difficulty));
-        plan.update(weakest.topic(), difficulty);
-        planRepository.save(plan);
+        planRepository.upsertCurrent(userId, weakest.topic().name(), difficulty.name(), profile.snapshotVersion());
         return new PlanSummary(userId, weakest.topic(), difficulty);
     }
 
     @Override
     public NextTrainingResponse nextTraining(Long userId) {
-        TopicMasteryView weakest = weakest(userId);
+        var profile = profileFacade.getProfile(userId);
+        TopicMasteryView weakest = weakest(profile);
         Difficulty difficulty = targetDifficulty(weakest);
         Long excludeCaseId = trainingFacade.latestAnswer(userId).map(a -> a.caseId()).orElse(null);
         var trainingCase = trainingFacade.selectCase(weakest.topic(), difficulty, excludeCaseId);
         LearningCardView card = weakest.consecutiveWrong() >= 2
                 ? trainingFacade.learningCard(weakest.topic()).orElse(null) : null;
 
-        TrainingPlan plan = planRepository.findByUserId(userId)
-                .orElseGet(() -> new TrainingPlan(userId, weakest.topic(), difficulty));
-        plan.update(weakest.topic(), difficulty);
-        planRepository.save(plan);
+        planRepository.upsertCurrent(userId, weakest.topic().name(), difficulty.name(), profile.snapshotVersion());
 
         String reason = weakest.consecutiveWrong() >= 2
                 ? "同主题连续答错，先复习识别卡并降低一档难度"
@@ -57,8 +53,8 @@ public class PlanService implements PlanFacade {
         return new NextTrainingResponse(userId, weakest.topic(), difficulty, trainingCase, card, reason);
     }
 
-    private TopicMasteryView weakest(Long userId) {
-        return profileFacade.getProfile(userId).topics().stream()
+    private TopicMasteryView weakest(com.rentwise.profile.dto.UserProfileResponse profile) {
+        return profile.topics().stream()
                 .min(Comparator.comparingInt(TopicMasteryView::masteryScore)
                         .thenComparingInt(v -> v.topic().ordinal()))
                 .orElseThrow();

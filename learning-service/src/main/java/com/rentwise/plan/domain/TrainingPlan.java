@@ -18,6 +18,8 @@ public class TrainingPlan {
     private Difficulty preferredDifficulty;
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+    @Column(name = "profile_revision", nullable = false)
+    private long profileRevision;
 
     protected TrainingPlan() {}
     public TrainingPlan(Long userId, RiskTopic focusTopic, Difficulty preferredDifficulty) {

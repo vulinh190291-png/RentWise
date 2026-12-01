@@ -1,3 +1,10 @@
+## Backend 03本地实现与隔离验证 · 2026-12-01
+
+- Profile checkpoint用户锁、重复/旧版本幂等及ack版本确认；推荐计划原子版本upsert。
+- Outbox原子领取、租约与令牌隔离、有界退避和FAILED留档；恢复画像及推荐计划，提交后失败明确PENDING。
+- 提供V003预检/DDL/受控重入队和备份恢复说明；现有业务库未迁移，原服务未启停。
+- 隔离MySQL、HTTP故障夹具及子JVM租约恢复证据分开保留；历史502精确根因和新版完整服务联调未关闭。详见[Backend 03规格](docs/engineering/backend-03-failure-recovery.md)。
+
 ## Backend 02本地阶段交付 · 2026-12-01（仅文档收尾）
 
 - 依据2689a4a实现及既有V002迁移、单/双Learning证据，完成本地持久化与并发正确性验收；同步唯一规格、Roadmap、当前架构/API和导航状态。

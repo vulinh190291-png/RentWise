@@ -9,6 +9,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(CommittedSyncException.class)
+    ResponseEntity<ApiResponse<RecoveryState>> handleCommitted(CommittedSyncException ex) {
+        return ResponseEntity.status(ex.status()).body(new ApiResponse<>(false,
+                new RecoveryState(true,"PENDING","REPLAY_SAME_REQUEST_OR_RECOVER_OUTBOX"),ex.getMessage()));
+    }
+
+    record RecoveryState(boolean factsCommitted,String syncStatus,String recoveryAction) {}
+
     @ExceptionHandler(DomainException.class)
     ResponseEntity<ApiResponse<Void>> handleDomain(DomainException ex) {
         return ResponseEntity.status(ex.status()).body(ApiResponse.error(ex.getMessage()));

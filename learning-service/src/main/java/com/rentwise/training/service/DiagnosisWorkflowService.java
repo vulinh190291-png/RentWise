@@ -33,6 +33,7 @@ public class DiagnosisWorkflowService {
                 sessionId
         );
 
+        try {
         // 第二步：同步到独立 Profile Service
         var profile = profileFacade.initializeFromDiagnosis(
                 finish.userId()
@@ -54,5 +55,8 @@ public class DiagnosisWorkflowService {
                 plan,
                 next
         );
+        } catch (RuntimeException ex) {
+            throw new com.rentwise.common.exception.CommittedSyncException(ex);
+        }
     }
 }

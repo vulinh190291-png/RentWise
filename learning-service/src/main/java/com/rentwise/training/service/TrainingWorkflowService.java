@@ -15,6 +15,7 @@ import java.util.UUID;
 
 @Service
 public class TrainingWorkflowService {
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(TrainingWorkflowService.class);
 
     private final TrainingFacade trainingFacade;
     private final TrainingAnswerPersistenceService persistenceService;
@@ -84,15 +85,15 @@ public class TrainingWorkflowService {
                     answer.topic()
             );
 
-            // Profile 已成功同步，立即确认当前 Outbox 任务
+            var next = planFacade.nextTraining(userId);
+
+            // Only acknowledge after both profile and recommendation succeed.
             if (saved.syncJobId() != null) {
                 syncJobRepository.markDone(
                         saved.syncJobId(),
                         Instant.now()
                 );
             }
-
-            var next = planFacade.nextTraining(userId);
 
             return new TrainingAnswerResponse(
                     answer,
@@ -102,12 +103,9 @@ public class TrainingWorkflowService {
                     "SYNCED"
             );
 
-        } catch (DomainException ex) {
-
-            if (ex.status() != HttpStatus.BAD_GATEWAY
-                    && ex.status() != HttpStatus.GATEWAY_TIMEOUT) {
-                throw ex;
-            }
+        } catch (RuntimeException ex) {
+            // Facts and the requestId were committed before this remote/derived-state stage.
+            log.warn("Training recovery pending answerId={} failureType={}",answer.answerId(),ex.getClass().getSimpleName());
 
             return new TrainingAnswerResponse(
                     answer,

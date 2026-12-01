@@ -70,9 +70,27 @@ class RemoteProfileFacadeTest {
     }
 
     private String initializedProfile() {
-        return "{\"userId\":42,\"topics\":[" + String.join(",", List.of(
+        return "{\"userId\":42,\"snapshotVersion\":1,\"topics\":[" + String.join(",", List.of(
                 "DEPOSIT_RETURN", "EARLY_TERMINATION", "REPAIR_RESPONSIBILITY", "COST_BEARING", "BREACH_LIABILITY")
                 .stream().map(topic -> "{\"topic\":\"" + topic + "\",\"masteryScore\":60}").toList()) + "]}";
+    }
+
+    @Test
+    void syncMustAcknowledgeSubmittedRevision() {
+        when(snapshots.build(42L)).thenReturn(new TrainingSnapshotService.ProfileSnapshot(8L,List.of(),List.of()));
+        for(String version : List.of("", "\"snapshotVersion\":7,")) {
+            server.reset();
+            respond(HttpMethod.POST,"/internal/profiles/42/sync",HttpStatus.OK,
+                    initializedProfile().replace("\"snapshotVersion\":1,",version));
+            assertThatThrownBy(()->facade.initializeFromDiagnosis(42L)).isInstanceOfSatisfying(DomainException.class,
+                    ex->assertThat(ex.status()).isEqualTo(HttpStatus.BAD_GATEWAY));
+            server.verify();
+        }
+    }
+    @Test
+    void missingRevisionCannotBeUsedForPlan() {
+        respondToGet(HttpStatus.OK,initializedProfile().replace("\"snapshotVersion\":1,",""));
+        assertThatThrownBy(()->facade.getProfile(42L)).isInstanceOf(DomainException.class);
     }
 
     @Test
@@ -98,7 +116,7 @@ class RemoteProfileFacadeTest {
 
     @Test
     void invalidSuccessBodyRemainsBadGateway() {
-        respondToGet(HttpStatus.OK, "{\"userId\":42,\"topics\":[]}");
+        respondToGet(HttpStatus.OK, "{\"userId\":42,\"snapshotVersion\":1,\"topics\":[]}");
         assertThatThrownBy(() -> facade.getProfile(42L)).isInstanceOfSatisfying(DomainException.class,
                 ex -> assertThat(ex.status()).isEqualTo(HttpStatus.BAD_GATEWAY));
     }
