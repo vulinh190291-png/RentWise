@@ -60,6 +60,29 @@ def authentication():
     check(headers.get("Access-Control-Allow-Origin") == origin, "Preflight origin mismatch")
 
 
+def cleanup_config(config):
+    url = CONFIG_API + "?" + urlencode(config)
+    group = config["group"]
+    status, _, body = request(url)
+    if status == 404 and body.strip() == b"config data not exist":
+        return
+    check(status == 200 and body.strip() == b"37",
+          f"Unexpected temporary configuration in {group} (GET {status}); leaving it untouched")
+    status, _, body = request(url, "DELETE")
+    check(status == 200 and body.strip() == b"true", f"Nacos did not acknowledge DELETE in {group} (HTTP {status})")
+
+    # Nacos can acknowledge persistence before its local read cache drops the old value.
+    deadline = time.monotonic() + 5
+    while True:
+        status, _, body = request(url)
+        if status == 404 and body.strip() == b"config data not exist":
+            return
+        check(status == 200 and body.strip() == b"37",
+              f"Unexpected cleanup read in {group} (GET {status}); check Nacos")
+        check(time.monotonic() < deadline, f"DELETE acknowledged in {group}, previous value still visible")
+        time.sleep(0.2)
+
+
 def observe_refresh(config, process):
     path = "/api/content/cities"
     before, directory = api(path, 200)
@@ -67,7 +90,6 @@ def observe_refresh(config, process):
     check(len(cities) == 8 and "max-age=0" in before.get("Cache-Control", ""), "Unexpected initial directory")
     authentication()
     form = urlencode({**config, "content": "37"}).encode()
-    config_url = CONFIG_API + "?" + urlencode(config)
     try:
         status, _, body = request(CONFIG_API, "POST", form, {"Content-Type": "application/x-www-form-urlencoded"})
         check(status == 200 and body.strip() == b"true", "Nacos did not accept the test configuration")
@@ -80,14 +102,7 @@ def observe_refresh(config, process):
             time.sleep(1)
         raise RuntimeError("Cache policy did not refresh within 25 observations")
     finally:
-        # Only the unique item verified absent before this run belongs to this check.
-        status, _, body = request(config_url)
-        if status == 200 and body.strip() == b"37":
-            deleted, _, reply = request(config_url, "DELETE")
-            check(deleted == 200 and reply.strip() == b"true" and request(config_url)[0] == 404,
-                  f"Check temporary configuration in {config['group']}")
-        elif status != 404:
-            raise RuntimeError(f"Inspect changed temporary configuration in {config['group']}")
+        cleanup_config(config)
 
 
 def run(jar):

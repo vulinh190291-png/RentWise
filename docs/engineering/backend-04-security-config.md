@@ -1,12 +1,12 @@
 # Backend 04 · Gateway 入口鉴权与 Nacos Config
 
-> Version: 1.0
+> Version: 1.1
 > Status: Implemented
-> Implementation: Partial（定向自动化通过，真实鉴权及在线刷新待补验）
-> Baseline: feat/backend-04-security-config，基于 PR #24 合并点 b3b4de9
+> Implementation: Verified（Backend 04 本地阶段验收完成）
+> Baseline: feat/backend-04-security-config，实现提交 4ae6147，基于 PR #24 合并点 b3b4de9
 > Owner: RentWise 项目维护者
 > Updated: 2026-12-01
-> Source: Gateway 与 Learning 的实际源码、父 POM、Gateway 定向测试和一次本机启动记录
+> Source: Gateway 与 Learning 的实际源码、父 POM、Gateway 定向测试、首次启动记录、维护者提供的实际 HTTP 结果及同组 Nacos 日志与清理复核
 
 ## 请求边界
 
@@ -38,10 +38,24 @@ Gateway 与 Learning 从外部环境读取同一 `JWT_SECRET`（至少 32 个 UT
 | --- | --- |
 | 自动化 | 6 项通过，0 失败、0 跳过。WebFlux 测试覆盖公开方法和路径、合法及缺失/过期/错签/格式非法/缺 exp 的 JWT、伪造头剥离、内部路径、预检和拒绝来源。回调测试覆盖配置更新、拒绝越界、删除回退及缓存响应范围。回调测试使用本地对象。 |
 | 构建 | Java 17，Maven 离线编译与测试通过。工作目录重打包时遇到文件占用。独立目录用相同源码成功生成可执行 JAR，SHA-256 为 `4a92c1c16ceed99d800add7ae6db7ad2dd8fc375640600f9f1a2c7b6f1671dfe`。 |
-| 实际环境 | 现有 Learning 8282 匿名访问 me 返回 401，Content 8084 城市目录返回 200，Nacos 8848/9848 TCP 可达。临时 Gateway 8480 尝试启动一次；Nacos gRPC 客户端创建 selector 时出现 `Unable to establish loopback connection / Invalid argument: connect`，订阅初始化报告 `Client not connected, current status:STARTING` 并退出。 |
-| 待补验 | 本轮尚无新版 Gateway 转发真实登录令牌或同一 PID 在线收到配置更新的证据。启动退出发生于注册测试账号、发布配置之前。Backend 01–03 历史验收仍按各自规格记录。 |
+| 首次启动（历史） | 现有 Learning 8282 匿名访问 me 返回 401，Content 8084 城市目录返回 200，Nacos 8848/9848 TCP 可达。临时 Gateway 8480 尝试启动一次；Nacos gRPC 客户端创建 selector 时出现 `Unable to establish loopback connection / Invalid argument: connect`，订阅初始化报告 `Client not connected, current status:STARTING` 并退出。 |
+| 人工真实鉴权 | 专用账号注册、登录、合法 JWT 访问 me 均为 200。缺失及非法 JWT 返回 401，内部接口 404，OPTIONS 预检 200。过期 JWT 的证据来自上列自动化用例。 |
+| 人工真实刷新 | Gateway PID 16180 持续运行，公开目录保留八城，Cache-Control 的 max-age 从 0 变为 37。本地真实鉴权与无重启刷新两项退出条件均已满足。 |
 
-### 最少人工操作
+### 临时配置与进程清理
+
+核对对象为 public 命名空间、`RENTWISE_B04_2bd28ef2cf76` 分组的 `city-directory-cache-seconds`。以下均为 2026-12-01 本机时间，依据 Nacos 访问日志、config-client-request.log 和 config-dump.log。
+
+| 时间 | 对应操作与可见结果 |
+| --- | --- |
+| 22:31:56.003 | DELETE 返回 200，服务端记录删除成功。 |
+| 22:31:56.032 | 删除后第一次 GET 返回 200，读取到旧值 37；第 87 行要求这次 GET 立即返回 404，触发复合断言。 |
+| 22:31:56.096–.097 | Nacos 先后移除磁盘缓存与 JVM 缓存。 |
+| 22:33:04 | 定向 GET 返回 404，正文为 `config data not exist`。PID 16180 已退出，8480 无监听，检查时仅余 TIME_WAIT 连接。 |
+
+验收脚本现在仅在值仍为 37 时发送一次 DELETE。收到成功确认后限时轮询同一项，读到旧值时等待，读到明确的配置缺失响应时结束。异常响应、值变化或到期均报错。7 个清理夹具通过，覆盖延迟可见、已删除、删除前后值变化、删除被拒、无关 404 及超时。另以只读方式运行修订后的清理函数，对原分组一次 GET 即确认已删除。此次收尾没有重放业务请求或重新发布配置。
+
+### 已完成验收的复现入口
 
 保持 Learning 8282、Content 8084 和本机 Nacos 运行，在已继承 Learning 同一 JWT_SECRET 的本机 PowerShell，从仓库根目录执行以下命令。此处使用独立打包的 Backend 04 产物。其他工作区可传入其本地独立构建的可执行 JAR。
 
@@ -49,6 +63,6 @@ Gateway 与 Learning 从外部环境读取同一 `JWT_SECRET`（至少 32 个 UT
 python gateway-service/src/test/python/backend04_live.py gateway-service/target/backend04-acceptance/gateway.jar
 ```
 
-[验收脚本](../../gateway-service/src/test/python/backend04_live.py)仅监听 127.0.0.1:8480，以 Spring SimpleDiscoveryClient 指向两个真实下游，单独接入真实 Nacos Config。它创建一个专用账号，验证登录后 me 的身份、拒绝请求和 CORS，随后向随机独立组发布 37，核对同一 PID、相同八城和缓存头从 0 变为 37。结束时释放临时 Gateway、清除本次配置，保留测试账号。凭据只在进程内使用。脚本适配本轮本机可用的 Nacos v1 配置 API。补验只需返回脱敏的状态码与刷新结果。
+[验收脚本](../../gateway-service/src/test/python/backend04_live.py)仅监听 127.0.0.1:8480，以 Spring SimpleDiscoveryClient 指向两个真实下游，单独接入真实 Nacos Config。它创建一个专用账号，验证登录后 me 的身份、拒绝请求和 CORS，随后向随机独立组发布 37，核对同一 PID、相同八城和缓存头从 0 变为 37。结束时释放临时 Gateway、清除本次配置，保留测试账号。凭据只在进程内使用。脚本适配本轮本机可用的 Nacos v1 配置 API。记录验收时仅保留脱敏状态码与刷新结果。
 
 **既有 Gateway 的重启路径。** 8280 在本轮检查时仍返回 401。原默认 target 路径因运行中被占用，重打包留下薄 JAR，原子还原也被拒绝。已从 b3b4de9 独立重建旧版本到 `gateway-service/target/backend03-restart/gateway.jar`，SHA-256 与 Backend 03 原始记录完全一致（`f1853448ee65436e873f8bf0f44d6e617cbe84700ffd3647bd4d5079b384f1bd`）。下次有计划地重启旧 8280 时，原启动参数中的 JAR 路径改为这个旧包即可。两份独立 JAR 都是本地构建产物。
