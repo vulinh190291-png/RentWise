@@ -38,6 +38,11 @@ public class ProfileSyncJob {
     @Column(name = "last_error", length = 256)
     private String lastError;
 
+    @Column(name = "lease_token", length = 36)
+    private String leaseToken;
+    @Column(name = "lease_until")
+    private Instant leaseUntil;
+
     protected ProfileSyncJob() {
     }
 
@@ -47,29 +52,6 @@ public class ProfileSyncJob {
         this.attempts = 0;
         this.createdAt = Instant.now();
         this.nextAttemptAt = Instant.now();
-    }
-
-    public void markDone() {
-        this.status = "DONE";
-        this.finishedAt = Instant.now();
-        this.lastError = null;
-    }
-
-    public void scheduleRetry(Exception exception) {
-        this.status = "PENDING";
-        this.attempts++;
-
-        long delaySeconds = Math.min(
-                300L,
-                10L * (1L << Math.min(attempts, 4))
-        );
-
-        this.nextAttemptAt =
-                Instant.now().plusSeconds(delaySeconds);
-
-        // 只记录异常类型，不保存密钥等敏感信息
-        this.lastError =
-                exception.getClass().getSimpleName();
     }
 
     public Long getId() {

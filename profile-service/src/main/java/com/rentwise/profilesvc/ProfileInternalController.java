@@ -11,6 +11,7 @@ import java.security.MessageDigest;
 @RestController
 @RequestMapping("/internal/profiles")
 public class ProfileInternalController {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ProfileInternalController.class);
 
     private final ProfileSnapshotService service;
     private final String internalKey;
@@ -37,7 +38,14 @@ public class ProfileInternalController {
             @RequestBody ProfileSnapshot snapshot
     ) {
         verify(key);
-        return service.sync(userId, snapshot);
+        try {
+            return service.sync(userId, snapshot);
+        } catch (RuntimeException ex) {
+            // Correlation without headers, payloads, SQL text or exception messages.
+            log.warn("Profile sync failed userId={} revision={} failureType={}",userId,
+                    snapshot == null ? null : snapshot.snapshotVersion(), ex.getClass().getSimpleName());
+            throw ex;
+        }
     }
 
     @GetMapping("/{userId}")

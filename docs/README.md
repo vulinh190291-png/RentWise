@@ -11,7 +11,7 @@
 
 [Product Vision｜唯一产品愿景](product/vision.md) · [Product Roadmap｜唯一总体路线](product/roadmap.md)。四核心业务为Explore、Living、Compare、Learn，My RentWise为个人空间；面向年轻人及有迁居需求的人群，帮助建立独立的居住世界观。
 
-2026-11-30用户已调整为后端优先、前端冻结扩展；[Backend 01服务通信标准化](engineering/backend-01-service-discovery.md)本地阶段验收完成；真实慢响应、生产环境及后续一致性专项待办保留。Phase 02人工/真机验收继续保留，[Backend 02本地持久化与并发正确性验收完成](engineering/backend-02-business-consistency.md)，保留迁移及单/双实例真实证据；Profile同步502、未确认根因及跨服务恢复移交Backend 03待办，不宣称全链路通过，不自动启动Backend 03或其他中间件。Integration v0.1–v0.3已集成；v0.3实现d874911经PR #19合入开发基线65fe3d2，此前与文档治理6072e72共同经PR #20进入ed53351；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已随PR #21合入b1fc3dd，定向验证证据保留，见Integration规格；其余v0.4范围仍待确认。每阶段依赖、退出条件及候选事项只在路线维护。
+2026-11-30用户已调整为后端优先、前端冻结扩展；[Backend 01服务通信标准化](engineering/backend-01-service-discovery.md)本地阶段验收完成；真实慢响应、生产环境及后续一致性专项待办保留。Phase 02人工/真机验收继续保留，[Backend 02本地持久化与并发正确性验收完成](engineering/backend-02-business-consistency.md)，保留迁移及单/双实例真实证据；Backend 02已随PR #23合入8c47f67；[Backend 03唯一规格](engineering/backend-03-failure-recovery.md)记录已授权的领取租约、画像/计划恢复实现和隔离验证，现有库V003、新版完整服务联调及历史502精确归因仍待完成。不宣称全链路通过，不提前Backend 04或其他中间件。Integration v0.1–v0.3已集成；v0.3实现d874911经PR #19合入开发基线65fe3d2，此前与文档治理6072e72共同经PR #20进入ed53351；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已随PR #21合入b1fc3dd，定向验证证据保留，见Integration规格；其余v0.4范围仍待确认。每阶段依赖、退出条件及候选事项只在路线维护。
 
 权威分工：愿景管定位，路线管阶段，模块规格管契约，架构/API管当前事实，验收报告管特定基线证据，ADR管历史决策。历史提案不覆盖现行要求；代码存在、通过测试、人工签收、已合并和生产发布分别标注。
 
@@ -21,7 +21,7 @@
 | 分类 | 入口 | Status / Implementation | Baseline |
 | --- | --- | --- | --- |
 | 产品总纲 | [愿景](product/vision.md) | Approved / Not applicable；定位与原则已确认 | 1.0 |
-| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；后端优先、前端冻结扩展，具体未决项见正文 | 1.3 |
+| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；后端优先、前端冻结扩展，具体未决项见正文 | 1.4 |
 | 当前 | [架构、代码与测试证据](architecture/current/v0.4.md) | Draft / Partial；四模块三库，历史运行证据与生产边界分开 | v0.4 |
 | 当前 | [v0.4 API总入口](engineering/api-v0.4.md) | 学习14接口+Content公开3接口；历史验证范围见各模块报告 | v0.4 |
 | 当前 | [运行说明](../README.md) | 既往验收说明，本轮未复验 | v0.4 |
@@ -34,6 +34,10 @@
 | 治理 | [迁移与验收报告](governance-report.md) | Draft / Not applicable；历史记录及本轮规划治理 | 2026-11-13 / 2026-11-29 |
 
 治理首轮文档 Owner 为 TBD、Updated 为 2026-11-13；后续更新以各文档元数据为准，历史原始版本保持不变。
+
+## Backend 03当前交付
+
+[最终一致性与故障恢复唯一规格](engineering/backend-03-failure-recovery.md)：Implemented / Partial；本地代码与隔离MySQL、HTTP夹具、子JVM租约恢复证据分开记录。V003维护窗口、Profile先行升级、API兼容和最少人工补验均在同一规格维护。
 
 ## 待导入与规划
 - v1.0 目标架构、服务清单、API/DB 及分阶段验收原稿未找到，不制造假正文。

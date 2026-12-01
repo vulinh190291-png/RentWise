@@ -46,11 +46,9 @@ public class ProfileSnapshotService {
     ) {
         validateSnapshot(snapshot);
 
-        ProfileSyncCheckpoint checkpoint =
-                checkpointRepository.findById(userId)
-                        .orElseGet(() ->
-                                new ProfileSyncCheckpoint(userId)
-                        );
+        // The upsert also locks first creation; never calculate/write mastery before this lock.
+        checkpointRepository.ensureRow(userId);
+        ProfileSyncCheckpoint checkpoint = checkpointRepository.lockUser(userId);
 
         // 已经处理过相同或更新的版本，
         // 不再修改五个主题的画像。
@@ -104,7 +102,7 @@ public class ProfileSnapshotService {
         return getProfile(userId);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public ProfileView getProfile(Long userId) {
         List<UserMastery> rows =
                 repository.findByUserId(userId);
@@ -144,7 +142,8 @@ public class ProfileSnapshotService {
             ));
         }
 
-        return new ProfileView(userId, topics);
+        long version = checkpointRepository.acceptedVersion(userId).orElse(0L);
+        return new ProfileView(userId, topics, version);
     }
 
     private void validateSnapshot(
@@ -269,7 +268,8 @@ public class ProfileSnapshotService {
 
     public record ProfileView(
             Long userId,
-            List<TopicView> topics
+            List<TopicView> topics,
+            long snapshotVersion
     ) {
     }
 }

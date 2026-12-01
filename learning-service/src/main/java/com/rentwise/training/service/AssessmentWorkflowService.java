@@ -45,6 +45,7 @@ public class AssessmentWorkflowService {
                 request
         );
 
+        try {
         // 第二步：本地事务结束后，刷新五主题画像
         var profile = profileFacade.initializeFromDiagnosis(
                 finish.userId()
@@ -63,5 +64,8 @@ public class AssessmentWorkflowService {
                 profile,
                 next
         );
+        } catch (RuntimeException ex) {
+            throw new com.rentwise.common.exception.CommittedSyncException(ex);
+        }
     }
 }

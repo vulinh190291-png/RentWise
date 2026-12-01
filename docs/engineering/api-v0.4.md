@@ -1,14 +1,22 @@
 # 当前 v0.4 API 说明
 
-> Version: 0.4.5（Backend 02验收与下游失败边界）
+> Version: 0.4.6（Backend 03提交后恢复状态）
 > Status: Draft
 > Implementation: Partial
-> Baseline: feat/backend-02-business-consistency / 2689a4a；原学习验收基线52212db保留于历史报告
+> Baseline: feat/backend-03-failure-recovery，继承8c47f67；原学习验收基线52212db保留于历史报告
 > Owner: TBD
-> Updated: 2026-12-01（Backend 02本地阶段收尾；原验收日期保留）
-> Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；本轮收尾不重跑联调
+> Updated: 2026-12-01（Backend 03本地实现；原验收日期保留）
+> Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；Backend 03源码、隔离MySQL及HTTP/MockMvc夹具，未重跑新版完整服务联调
 
-## Backend 01通信边界（2026-11-30）
+## Backend 03恢复契约（当前分支）
+
+详见[唯一规格](backend-03-failure-recovery.md)。路径/请求/认证/重放规则不变；成功诊断和测评新增syncStatus=SYNCED，ProfileView/UserProfileResponse新增snapshotVersion。全部Profile升级后才能启动新Learning；远程GET必须返回正版本，POST确认版本不得低于发送版本，否则502，不伪造成功。
+
+诊断/测评本地完成事务之后，Profile失败仍502/504、推荐等派生状态异常503，返回success=false，data为 `{factsCommitted:true,syncStatus:"PENDING",recoveryAction:"REPLAY_SAME_REQUEST_OR_RECOVER_OUTBOX"}`，message明确答案已保存及同请求重试。提交前400/404/409仍data=null；不把全部502改成成功。训练保持200+SYNCED/PENDING，未恢复字段为null。
+
+Worker只有画像及推荐计划均恢复才DONE；FAILED保留并需受控重入队，合法完成重放仍可恢复。旧/同版本快照不覆写并返回当前画像200。API兼容不等于前端新增了同步状态UI，当前仍走错误提示，人工体验待验。现有库V003/新版完整服务联调未执行。
+
+## Backend 01通信边界（2026-11-30历史；恢复扩展见上节）
 
 API路径、DTO、JWT和X-Internal-Key不变。Learning→Profile支持fixed/discovery；连接/读取超时504，无实例/连接失败及其他上游错误502；GET画像缺失404（仍与部分缺失共用），POST同步404仍为502。不增加HTTP重试，不改变Outbox和事务。配置与验证范围见[Backend 01](backend-01-service-discovery.md)。
 
@@ -57,7 +65,7 @@ RegisterRequest 的 username 非空且长度 3–32，password 非空且长度 8
 ```json
 {"caseId":5,"selectedClarify":true,"requestId":"d8bfe87e-56d0-4c9e-9423-60a8147fd361"}
 ```
-TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程正常返回；捕获画像相关 502/504 DomainException 时返回 `PENDING`，updatedMastery 和 nextTraining 为 null，答案与反馈仍返回。不能把 HTTP 成功等同于画像同步完成。请求去重实现见 TrainingAnswerPersistenceService；requestId同载荷重放/异载荷409已在Backend 02单实例真实HTTP验证，完整跨服务故障恢复仍待后续专项。
+TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程正常返回；提交后的画像/计划运行异常时返回 `PENDING`，updatedMastery 和 nextTraining 为 null，答案与反馈仍返回。不能把 HTTP 成功等同于画像同步完成。请求去重实现见 TrainingAnswerPersistenceService；requestId同载荷重放/异载荷409已在Backend 02单实例真实HTTP验证，Backend 03恢复实现及隔离验证见上节，真实新版多服务补验仍待完成。
 
 ### Backend 02完成与重放契约
 
@@ -66,7 +74,7 @@ TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程�
 - 诊断答案在同会话同case上唯一，重复仍409；完成后新增答案仍400。诊断finish无请求体，重复完成不再写事实或重复Outbox。
 - 测评finish要求五个不同case、五主题各一；同session规范化后的相同答案（列表顺序不影响）可重放，改变case或selectedClarify返回409。非法数量/重复case/主题不全400；他人会话404。状态、答案、完成指纹及Outbox同事务，失败回滚。
 - 迁移前已完成测评没有可信原始选择/指纹，重放明确409 `Historical assessment payload cannot be verified`；不按当前题库反推历史输入，不影响已有画像读取。迁移前部分答题且原始选择未知的测评也不能伪造重放证明。
-- 完成重放返回现有结构下的当前画像/推荐，不冻结历史HTTP响应；远程画像同步/计划生成仍发生在本地提交之后，Backend 01的502/504边界保留。下游失败可以重试相同完成请求，不再追加本地事实。完整跨服务故障恢复仍属后续专项。
+- 完成重放返回现有结构下的当前画像/推荐，不冻结历史HTTP响应；远程画像同步/计划生成仍发生在本地提交之后，Backend 01的502/504边界保留。下游失败可以重试相同完成请求，不再追加本地事实。Backend 03新增明确恢复状态，隔离验证与真实服务待验范围见上节。
 - TRAINING原requestId与异载荷冲突机制不变；训练答案也推进事实修订号，回滚与幂等重放不推进。
 
 ## 内部接口（3 个，源码已实现 / 部分运行验证）
@@ -78,10 +86,10 @@ TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程�
 | Profile POST `/internal/profiles/{userId}/sync` | ProfileSnapshot | ProfileView |
 | Profile GET `/internal/profiles/{userId}` | 无 | ProfileView |
 
-ProfileSnapshot = `{snapshotVersion: long, topics: TopicFacts[], recentUserAnswers: AnswerFact[]}`；TopicFacts = `{topic: String, answers: AnswerFact[]}`；AnswerFact = `{topic: String, difficulty: String, correct: boolean}`。ProfileView = `{userId: Long, topics: TopicView[]}`；TopicView 字段为 topic、topicName、masteryScore、level、consecutiveWrong、lastDifficulty（类型见源码）。Learning snapshot 对 userId ≤ 0 返回 400，无答题事实/修订号可能为 409。Backend 02的snapshotVersion为用户级已提交事实修订号，在与事实相同的独立REPEATABLE_READ快照读取；不再是answer ID。既有Profile字段名last_answer_id保留，但语义为最后接受的快照版本。升级前须完成V002维护窗口迁移，不允许旧新Learning写者混跑。
+ProfileSnapshot = `{snapshotVersion: long, topics: TopicFacts[], recentUserAnswers: AnswerFact[]}`；TopicFacts = `{topic: String, answers: AnswerFact[]}`；AnswerFact = `{topic: String, difficulty: String, correct: boolean}`。ProfileView = `{userId: Long, topics: TopicView[], snapshotVersion: long}`；TopicView 字段为 topic、topicName、masteryScore、level、consecutiveWrong、lastDifficulty（类型见源码）。Learning snapshot 对 userId ≤ 0 返回 400，无答题事实/修订号可能为 409。Backend 02的snapshotVersion为用户级已提交事实修订号，在与事实相同的独立REPEATABLE_READ快照读取；不再是answer ID。既有Profile字段名last_answer_id保留，但语义为最后接受的快照版本。升级前须完成V002维护窗口迁移，不允许旧新Learning写者混跑。
 
 ## 错误与验证边界
-Learning 的 GlobalExceptionHandler 将 DTO 校验失败映射到 400，将 DomainException 映射到其 status，响应为 `{success:false,data:null,message:...}`。SecurityConfig 配置认证/授权处理器；未认证和权限不足分别由其处理，不能推断所有框架异常、Gateway 错误和内部错误都有相同结构。
+Learning 的 GlobalExceptionHandler 将 DTO 校验失败映射到 400，将 DomainException 映射到其 status，通常响应为 `{success:false,data:null,message:...}`；CommittedSyncException提交后恢复状态例外见本页上节。SecurityConfig 配置认证/授权处理器；未认证和权限不足分别由其处理，不能推断所有框架异常、Gateway 错误和内部错误都有相同结构。
 
 ### 尚无学习画像
 
@@ -167,7 +175,7 @@ public record TopicMasteryView(RiskTopic topic, String topicName, int masterySco
 [源码](../../learning-service/src/main/java/com/rentwise/profile/dto/UserProfileResponse.java)
 
 ```java
-public record UserProfileResponse(Long userId, List<TopicMasteryView> topics) {}
+public record UserProfileResponse(Long userId, List<TopicMasteryView> topics, long snapshotVersion) {}
 ```
 
 ### AnswerFactDto
@@ -209,7 +217,7 @@ public record AssessmentFinishRequest(@NotEmpty List<@Valid AssessmentAnswerInpu
 
 ```java
 public record AssessmentResultResponse(Long sessionId, Long userId, UserProfileResponse profile,
-                                       NextTrainingResponse nextTraining) {}
+                                       NextTrainingResponse nextTraining, String syncStatus) {}
 ```
 
 ### CaseView
@@ -226,7 +234,7 @@ public record CaseView(Long caseId, RiskTopic topic, Difficulty difficulty, Stri
 
 ```java
 public record DiagnosisCompleteResponse(Long sessionId, Long userId, UserProfileResponse profile,
-                                        PlanSummary plan, NextTrainingResponse nextTraining) {}
+                                        PlanSummary plan, NextTrainingResponse nextTraining, String syncStatus) {}
 ```
 
 ### DiagnosisFinishResult

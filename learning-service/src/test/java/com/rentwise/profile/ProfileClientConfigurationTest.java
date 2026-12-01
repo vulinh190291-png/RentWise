@@ -184,7 +184,7 @@ class ProfileClientConfigurationTest {
                                 Thread.sleep(delay);
                                 String topics = String.join(",", List.of("DEPOSIT_RETURN", "EARLY_TERMINATION", "REPAIR_RESPONSIBILITY", "COST_BEARING", "BREACH_LIABILITY")
                                         .stream().map(t -> "{\"topic\":\"" + t + "\",\"masteryScore\":60}").toList());
-                                byte[] body = ("{\"userId\":42,\"topics\":[" + topics + "]}").getBytes(StandardCharsets.UTF_8);
+                                byte[] body = ("{\"userId\":42,\"snapshotVersion\":1,\"topics\":[" + topics + "]}").getBytes(StandardCharsets.UTF_8);
                                 var output = socket.getOutputStream();
                                 output.write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
                                 output.write(body);
