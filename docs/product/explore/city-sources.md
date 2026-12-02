@@ -1,16 +1,47 @@
-# Explore 0.1 城市样本与来源
+# Explore 城市档案、住宅样本与故事来源
 
-> Document version: 0.1
-> Status: Draft（内容待进一步编辑评审）
-> Implementation: Partial（八城市内容样本；无地图）
-> Project version: v0.4 / Explore 0.1
-> Baseline: ffc2bd0
-> Updated: 2026-11-14
+> Document version: 0.3（Phase 03-B 首批八城收尾）
+> Status: 广州、厦门、丽江、黄山、哈尔滨五篇 Phase 03 稿件及对应封面已审定；前三篇沿用 Explore 0.3 原有编辑状态
+> Implementation: Implemented（首批八城档案、空间样本与八篇故事已在本地分支接通）
+> Project version: v0.4 / Phase 03-B
+> Baseline: feat/phase03-explore-content；Explore 0.1 初版档案基线为 ffc2bd0
+> Updated: 2026-12-02
 > Source: 官方政府、文物、文旅、气象与 UNESCO 页面；逐项见下表及 JSON
+
+## Phase 03-A/03-B 内容分工（2026-12-02）
+
+| 内容 | 阅读问题 | 现有承载位置与编辑要求 |
+| --- | --- | --- |
+| 城市档案 | 先从哪里认识这座城？ | 八城目录与城市详情。交代地理背景、居住文化、样本范围和来源。 |
+| 住宅图鉴 | 从哪里能认出一种住宅？ | 复用城市详情的“空间样本”区。每条写明类型、具名或可定位的实例、可观察的构件及证据边界。 |
+| 居住故事 | 这些空间怎样进入日常生活？ | 沿用现有城市故事阅读页。具名实例和居民口述各自注明出处；将实地观察建议与已核实事实分开。 |
+
+两篇稿件及 GZ-01、XM-01 已由项目负责人审定（Approved），本地接入既有城市档案、空间样本及故事阅读页。此批完成时，八城目录有五篇故事，按北京、上海、苏州、广州、厦门顺序阅读。首页精选沿用原三城。核验日期为 2026-12-02。[正文与段落来源](../../../frontend/src/data/phase03Stories.ts) · [Integration 摄影规范](../../design/integration-v0.1.md)
+
+| 故事与档案样本 | 正文依据 | 封面及逐图授权 |
+| --- | --- | --- |
+| 广州《在街道与屋檐之间生活》 · 恩宁路沿街骑楼 | [肖毅强访谈](https://ghzyj.gz.gov.cn/ywpd/cxgh/cssj/sjhd/content/post_7096850.html)记述商住关系与廊道，[永庆坊资料](https://wglj.gz.gov.cn/ztmb/gzhyn/ajjq/4a/content/post_8930795.html)说明住宅类型，[多宝路街坊口述](https://ghzyj.gz.gov.cn/sjb/xw/gzdt/content/post_11000086.html)记述巷口生活。 | GZ-01 · 钟启明《恩宁路》，摄于 2008-03-12。[作品记录](https://commons.wikimedia.org/?curid=47051322) · [Panoramio 原发布页存档](https://web.archive.org/web/20161012184658/http://www.panoramio.com/photo/8706345) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。原幅 3264 × 2448，使用 1280 × 960 等比缩略图。 |
+| 厦门《海风吹过的居住空间》 · 鼓浪屿外廊式住宅与闽南大厝 | [UNESCO 遗产说明](https://whc.unesco.org/en/list/1541/)提供岛屿与社区背景；[福建省文保名录](https://www.fujian.gov.cn/zwgk/zxwj/szfwj/201809/t20180930_4523957.htm)第 87、141、167 项分别对应大夫第、廖家别墅与黄赐敏别墅。 | XM-01 · Zhangzhugang《Xiamen Gulangyu 20120226-25》，摄于 2012-02-26，画面为黄赐敏别墅。[作者作品页](https://commons.wikimedia.org/?curid=19345742) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原幅 4752 × 3168，从 1280 × 853 缩略图左右各裁 72px、底部裁 1px，导出 1136 × 852。裁切版沿用原许可。 |
+
+本地验收使用生产构建及 Edge 的 1440、390、320px 模拟视口。两城均可从档案进入阅读页，查看 4:3 封面、署名、许可与正文来源，并返回原城档案；广州与厦门的前后篇导航通过。首页实测仍为北京、上海、苏州。TypeScript 与 Vite 构建通过。截图保存在项目外层 `04_版本交付/Phase03-Explore-广州厦门/`。
+
+### Phase 03-B 首批八城收尾
+
+2026-12-02，负责人确认丽江、黄山、哈尔滨三篇稿件与 LJ-01、HS-01、HRB-03。八城档案现各有一条同城故事入口；阅读顺序在厦门之后接丽江、黄山、哈尔滨。新增三篇标记为 Approved，沿用现有阅读页的逐段依据和编辑观察。首页精选仍为北京、上海、苏州。本批在 `feat/phase03-explore-content` 本地完成。[故事正文、段落来源与署名](../../../frontend/src/data/phase03Stories.ts) · [城市档案与空间样本](../../../frontend/public/data/explore-cities.json)
+
+| 故事与样本 | 正文核验依据 | 已选封面及许可 |
+| --- | --- | --- |
+| 丽江《山水之间的院落生活》 | [UNESCO](https://whc.unesco.org/en/list/811/) 记述地形与水系；[新华网天地院采访](https://www.ynxc.gov.cn/html/2026/ymkyn_0112/3031491.html) 记录格局、铺地与使用者；[玉湖村资料](https://hzjl.sh.gov.cn/n1308/20240201/bec2ee0c78974c98a5f297191496bfc4.html) 和摄影者题注用于山村对照。 | LJ-01 · G41rn8，《Lijiang Oct 2007 232》，玉湖村洛克旧居院落，原幅 2592 × 1944。[作品页](https://commons.wikimedia.org/?curid=47588185) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 黄山《白墙黛瓦下的居住智慧》 | [新华社西递大夫第采访](https://www1.xinhuanet.com/politics/20260122/2e14a8c13b334e079c86908abdbba9c6/c.html) 区分修宅口述与当代调解；[UNESCO](https://whc.unesco.org/en/list/1002/) 记述村落水系；[非遗数字博物馆](https://www.ihchina.cn/art/detail/id/10671.html) 说明天井的用途。 | HS-01 · EditQ，《Xidi, Anhui 18》，西递村街巷，具体宅名未标注，原幅 4000 × 3000。[作品页](https://commons.wikimedia.org/?curid=128368436) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 哈尔滨《当居住遇见漫长的冬天》 | [《哈尔滨日报》靖宇街采访](https://harbin.joyhua.cn/hebrb/20250326/mhtml/page_01_content_20250326002001.htm) 记录道外老窗、修缮与家庭记忆；[省文旅厅故居介绍](https://wlt.hlj.gov.cn/wlt/c114172/202305/c00_31635973.shtml) 核对呼兰东屋的小炕与炕桌。 | HRB-03 · 牵玉的绳，《萧红故居内的正房 01》，呼兰正房外观，原幅 1600 × 1200。[作品页](https://commons.wikimedia.org/?curid=28094118) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+
+三张入库封面均为 Commons 1280 × 960 等比缩略图，保留完整画幅与原色。摄影各自沿用表列许可，阅读页提供作者、作品页、许可与缩放说明。
+
+使用生产构建和本机 Edge 核对八城档案入口及首页精选。在 1440、390、320px 模拟视口从新增三城的档案进入故事，再返回原城市；逐段对照审稿正文、引用目标与看房建议。封面解码、4:3 展示、署名展开、篇章导航与横向溢出检查通过。TypeScript 和生产构建通过。桌面及 390px 截图保存在外层 `04_版本交付/Phase03-Explore-丽江黄山哈尔滨/`。
 
 ## 内容边界
 
-八座城市按居住文化样本选择，不构成城市等级、宜居排名或全国覆盖。不展示租金、房价、人口、实时天气及数值气候统计。历史文化样本不等同于全市当代住宅，更不代表可租房源。黄山案例明确限定黟县西递、宏村；厦门限定鼓浪屿；哈尔滨限定道外历史街区。
+八座城市按居住文化样本选择，不构成城市等级、宜居排名或全国覆盖。不展示租金、房价、人口、实时天气及数值气候统计。历史文化样本不等同于全市当代住宅，更不代表可租房源。黄山案例明确限定黟县西递、宏村；厦门限定鼓浪屿；哈尔滨档案以道外历史街区为主，故事另取呼兰萧红故居作具名对照。
 
 所有页面内容为短篇事实整理，不复制整篇文章、照片或地图。页面内每城可展开来源与核验日期，数据保存在 [explore-cities.json](../../../frontend/public/data/explore-cities.json)。核验日期为 2026-11-14，并非原文发布日期。气象城市介绍含旧行政区划、人口与过时旅游叙述，本轮只采纳定性地理气候背景，不采用其旧统计或天气服务数据。后续应以新官方城市概况替换老页面。
 

@@ -1,13 +1,18 @@
 <script setup lang="ts">
+import {computed} from 'vue'
 import SourceList from '../content/SourceList.vue'
 import {vReveal} from '../../directives/reveal'
 import EditorialPhoto from '../home/EditorialPhoto.vue'
 import type {CityStory} from '../../data/cityStories'
-defineProps<{story:CityStory}>()
+const props = defineProps<{story:CityStory}>()
+const sections = computed(() => props.story.sections.map(section => ({
+  title: section.title,
+  paragraphs: 'paragraphs' in section ? section.paragraphs : [section]
+})))
 </script>
 <template>
  <article class="story">
-  <header><p class="eyebrow">RENTWISE / 居住文化笔记 · {{story.city}}</p><h1 tabindex="-1" id="story-title">{{story.title}}</h1><p class="deck">{{story.deck}}</p><small>内容样本 · Draft · 核验 {{story.updated}}</small></header>
+  <header><p class="eyebrow">RENTWISE / 居住文化笔记 · {{story.city}}</p><h1 tabindex="-1" id="story-title">{{story.title}}</h1><p class="deck">{{story.deck}}</p><small>内容样本 · {{story.status === 'Approved' ? '已审定' : 'Draft'}} · 核验 {{story.updated}}</small></header>
   <EditorialPhoto v-if="story.image" :key="story.id" variant="article" priority
    :class="{portrait: story.image.height > story.image.width}"
    :src="story.image.src" :alt="story.image.alt" :width="story.image.width" :height="story.image.height"
@@ -16,8 +21,11 @@ defineProps<{story:CityStory}>()
   <div v-else class="photo-pending" role="status">
    <span>{{story.city}} / 空间影像</span><strong>城市摄影待补充</strong><p>此处保留给经授权的城市实景。</p>
   </div>
-  <div class="reading"><section v-reveal v-for="(section,i) in story.sections" :key="section.title"><p class="eyebrow">0{{i+1}} / {{section.source<0?'编辑观察':'空间与文化'}}</p><h2>{{section.title}}</h2><p>{{section.text}}</p><a v-if="section.source>=0" :href="story.sources[section.source]?.url" target="_blank" rel="noopener noreferrer">依据：{{story.sources[section.source]?.title}} ↗</a></section>
-  <aside><h2>带着问题，观察居所</h2><p>以下为 RentWise 编辑建议，非房屋检测、风险统计或法律意见。</p><ul><li v-for="item in story.observations" :key="item">{{item}}</li></ul></aside>
+  <div class="reading"><section v-reveal v-for="(section,i) in sections" :key="section.title"><p class="eyebrow">0{{i+1}} / {{section.paragraphs.every(p => p.source < 0)?'编辑观察':'空间与文化'}}</p><h2>{{section.title}}</h2><template v-for="(paragraph, index) in section.paragraphs" :key="index">
+    <p>{{paragraph.text}}</p>
+    <a v-if="paragraph.source >= 0" :href="story.sources[paragraph.source]?.url" target="_blank" rel="noopener noreferrer">依据：{{story.sources[paragraph.source]?.title}} ↗</a>
+   </template></section>
+  <aside v-if="story.observations?.length"><h2>带着问题，观察居所</h2><p>以下为 RentWise 编辑建议，非房屋检测、风险统计或法律意见。</p><ul><li v-for="item in story.observations" :key="item">{{item}}</li></ul></aside>
   <section class="story-sources"><h2>资料来源与阅读边界</h2><p>历史样本不代表全城居民；没有提供房价、租金或房源。核验日期 {{story.updated}}，不等于原文发布日期。</p><SourceList :sources="story.sources" ordered suffix="（新窗口）"/></section></div>
  </article>
 </template>

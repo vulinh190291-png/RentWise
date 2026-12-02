@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
+import {cityStories} from '../../data/cityStories'
 import {housingStories} from '../../data/housingShowcase'
 import SourceList from '../../components/content/SourceList.vue'
 import RelatedReading from '../../components/content/RelatedReading.vue'
@@ -19,6 +20,7 @@ const cities = ref<ExploreCity[]>([])
 const { query, selectedId, filtered, selected, selectCity } = useCitySelection(cities)
 const loading = ref(true)
 const failed = ref(false)
+const selectedStory = computed(() => cityStories.find(story => story.id === selected.value?.id))
 const detailOpen = ref(false)
 const mapNotice = ref(false)
 const courtyard = computed(() => housingStories.find(story => story.id === 'courtyard')!)
@@ -111,7 +113,7 @@ onBeforeUnmount(() => {
     <article v-if="!loading && !failed && selected" id="city-detail" class="city-detail" aria-labelledby="city-title">
      <button class="text-button back" @click="back">返回城市列表</button>
      <div class="detail-heading"><p class="rw-kicker">{{ selected.pinyin }} / 居住文化样本</p><h2 id="city-title" ref="title" tabindex="-1">{{ selected.name }}</h2><p>{{ selected.tag }}</p></div>
-     <RouterLink v-if="['beijing','shanghai','suzhou'].includes(selected.id)" :to="`/explore/stories/${selected.id}`" class="text-button">阅读 {{selected.name}} 的住宅故事 ↗</RouterLink>
+     <RouterLink v-if="selectedStory" :to="`/explore/stories/${selected.id}`" class="text-button">阅读 {{selected.name}} 的住宅故事 ↗</RouterLink>
      <RouterLink :to="compareLocation(selected.id)" class="text-button">将 {{selected.name}} 放入城市比较 ↗</RouterLink>
      <div class="facts"><section><h3>地理与气候</h3><p>{{ selected.geography }}</p><p>{{ selected.climate }}</p><small>定性背景，不是实时天气或具体房屋环境评估。</small></section><section><h3>居住文化</h3><p>{{ selected.culture }}</p></section></div>
      <section class="housing"><p class="rw-kicker">空间样本 / HISTORICAL CONTEXT</p><h3>{{ selected.housingTitle }}</h3><p>{{ selected.housing }}</p></section>
