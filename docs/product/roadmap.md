@@ -1,10 +1,10 @@
 # RentWise Product Roadmap｜唯一总体开发路线
 
-> Version: 1.10（Backend 06 稳定性治理）
+> Version: 1.11（Backend Foundation 联合交付）
 > Status: Approved（五阶段框架保留；2026-11-30用户明确调整为后端优先、前端冻结扩展）
-> Implementation: Partial（Backend 01–05 本地阶段完成，Backend 06 已实现并通过定向验证，真实环境待验）
+> Implementation: Partial（Backend 01–06 本地专项验收完成，四服务联合冒烟待本机通过）
 > Project: RentWise v0.4 及后续演进
-> Baseline: feat/backend-06-sentinel，继承 dd7fdfa / PR #26
+> Baseline: chore/backend-foundation-final，四服务业务基线 4bfe8d6
 > Owner: 项目负责人（阶段执行与验收负责人待指定）
 > Updated: 2026-12-02
 > Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01本地阶段收尾与Backend 02明确授权，历史验收保留原日期与环境
@@ -15,7 +15,9 @@
 
 2026-12-02，Backend 05 本地阶段验收完成。OAP 匹配四服务注册及三条调用边。八城目录返回 200（客户端 420.8 ms），未初始化画像返回 404（384.7 ms），同一条画像 trace 经 Learning 的 RestClient 到达 Profile，并在 Profile 入站定位到 404。注册、登录、目录和画像四类样本通过隐私检查。[Backend 05 规格与证据](../engineering/backend-05-observability.md)
 
-Backend 06 已获授权。Gateway 目录限流、Learning → Profile 熔断及 Backend 03 下游恢复契约已接入。两项定向测试通过，真实多服务限流与 Outbox 补偿待本机验收。[Backend 06 唯一规格](../engineering/backend-06-sentinel.md)
+Backend 06 的两项定向测试及本机固定地址专项已通过。真实目录限流、画像熔断及 Worker 恢复均已取得脱敏证据。[Backend 06 唯一规格](../engineering/backend-06-sentinel.md)
+
+Backend Foundation 的本地退出条件是四服务同批构建，在一次运行中取得 Discovery/Config、JWT、Sentinel 和跨进程追踪证据，并完成认证、城市对比与学习闭环。2026-12-02 四个 JAR 已构建。此次 OAP 遇到 Java loopback 错误，`rentwise-foundation-j21uj9mh/evidence.json` 状态为 `incomplete`。同组真实冒烟仍待执行，Foundation 阶段保持待验。Phase 04 的业务深化和 Phase 05 的生产交付各自保留原退出条件。[运行命令与验收口径](../../README.md#6-本地运行)
 
 历史本地交付：[Backend 02业务正确性与并发控制](../engineering/backend-02-business-consistency.md)。本地退出条件已满足：保留重复/并发/异载荷/状态/回滚/快照乱序定向证据，V002已于2026-11-30迁移至本机学习库，单实例正常闭环与双实例首次完成竞争完成实测。隔离MySQL证明回滚/MVCC等边界，真实HTTP证明所列单/双实例场景，二者不混写。
 
@@ -40,7 +42,7 @@ Backend 01退出证据：真实正常学习链路、双实例分配、单实例�
 | Phase 01 | 四大核心业务 MVP 与基础架构 | MVP主体已落地，已有局部真实验收；正式阶段签收待确认，不是生产完成 | 四业务边界、内容来源、学习契约及独立数据归属明确 | 四业务核心路径可用；MVP证据和例外清楚；未实现/未验证项进入待办，不伪造完整内容或可比数据 | [Explore集成](../design/explore-integrated-validation.md)、[Living](../design/living-v0.1.md)、[Compare](../design/compare-v0.1.md)、[学习API](../engineering/api-v0.4.md)、[当前架构](../architecture/current/v0.4.md) |
 | Phase 02 | 前端产品完善：Integration v0.1–v0.4、全站视觉交互验收 | 实现已合入b1fc3dd；**冻结功能扩展、保留人工验收待办**；其余v0.4待定义 | Phase 01可用业务及真实数据契约；保留学习规则、素材许可和公共布局 | v0.3集成项已完成；v0.4-A/B/C按已授权范围验收，其余范围先确认再实施；四业务/个人空间导航、登录返回、响应式、键盘、动效和异常状态验收；用户全站视觉与人工交互签收，真机结果和遗留项明确 | [Integration唯一规格](../design/integration-v0.1.md)、[Homepage](../design/homepage-v0.1.md)、[首页验收](../design/homepage-v0.1-validation.md)；v0.3实施与验收已保留于同一规格 |
 | Phase 03 | 四业务内容与真实数据体系建设 | 已规划，体系性建设未完成；现有八城、三城故事、Living样例与Compare定性种子是基础 | Phase 02完成或获明确阶段调整批准；内容范围、编辑与来源核验责任明确 | 各业务约定的首批内容范围完成评审；摄影许可可追溯；Compare所选指标有来源、时期、单位、口径；缺失/不可比正常表达；建立更新责任和复核规则 | [城市与摄影来源](explore/city-sources.md)、[素材记录](../design/assets-attribution.md)、[Living](../design/living-v0.1.md)、[Compare数据契约](../design/compare-v0.1.md) |
-| Phase 04 | Java后端业务深化：学习历史、内容检索、Redis、SQL优化、服务稳定性 | **后端优先；Backend 01本地阶段验收完成**，Backend 02本地持久化与并发正确性验收完成，Backend 03 本地最终一致性与故障恢复验收完成；[Backend 04](../engineering/backend-04-security-config.md) 本地阶段验收完成；[Backend 05](../engineering/backend-05-observability.md) 本地真实追踪验收完成；[Backend 06](../engineering/backend-06-sentinel.md) 已实现，真实环境待验 | Backend 01依用户授权先行；业务深化仍需Phase 03数据需求和接口/权限/迁移方案确认 | 学习历史/检索的约定契约及真实数据链路通过；Redis用途、失效与降级经过验证；SQL优化有前后测量依据；故障、重试、超时与数据一致性达到约定标准 | [Backend 01本地验收](../engineering/backend-01-service-discovery.md)、[Backend 02](../engineering/backend-02-business-consistency.md)、[Backend 03](../engineering/backend-03-failure-recovery.md)、[API入口](../engineering/api-v0.4.md)、[架构](../architecture/current/v0.4.md)、[画像边界](../engineering/profile-502-investigation.md)、[Compare](../design/compare-v0.1.md)；其他专项方案尚待制定 |
+| Phase 04 | Java后端业务深化：学习历史、内容检索、Redis、SQL优化、服务稳定性 | **后端优先；Backend 01本地阶段验收完成**，Backend 02本地持久化与并发正确性验收完成，Backend 03 本地最终一致性与故障恢复验收完成；[Backend 04](../engineering/backend-04-security-config.md) 本地阶段验收完成；[Backend 05](../engineering/backend-05-observability.md) 本地真实追踪验收完成；[Backend 06](../engineering/backend-06-sentinel.md) 本地稳定性专项已通过，Foundation 联合环境待验 | Backend 01依用户授权先行；业务深化仍需Phase 03数据需求和接口/权限/迁移方案确认 | 学习历史/检索的约定契约及真实数据链路通过；Redis用途、失效与降级经过验证；SQL优化有前后测量依据；故障、重试、超时与数据一致性达到约定标准 | [Backend 01本地验收](../engineering/backend-01-service-discovery.md)、[Backend 02](../engineering/backend-02-business-consistency.md)、[Backend 03](../engineering/backend-03-failure-recovery.md)、[API入口](../engineering/api-v0.4.md)、[架构](../architecture/current/v0.4.md)、[画像边界](../engineering/profile-502-investigation.md)、[Compare](../design/compare-v0.1.md)；其他专项方案尚待制定 |
 | Phase 05 | Linux、Docker、生产部署与项目交付 | 已规划，生产验收未完成 | 前述阶段交付清楚；目标环境、授权、密钥管理、数据备份及发布责任明确 | Linux/Docker部署可复现；生产配置、健康检查、备份恢复与回滚有证据；地图许可/版权/代理安全完成发布审查；部署、运行及交付资料齐备并经确认 | [根运行说明](../../README.md)、[本地地图代理边界](../engineering/amap-local-proxy.md)、[地图发布待办](../design/explore-integrated-validation.md)、[外部资料清单](../external-imports.md)；生产方案待制定 |
 
 Phase 04中的Redis是后续路线方向；缓存对象、TTL、失效策略及引入必要性仍需专项设计，不提前安装或宣称已接入。本轮后端先行依据用户明确授权，Backend 03 已经 PR #24 合入，Backend 04 限定为入口鉴权和配置刷新。

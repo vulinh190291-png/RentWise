@@ -71,13 +71,13 @@ def build(work):
 
 
 @contextmanager
-def service(role, jars, work, credentials, settings):
+def service(role, jars, work, credentials, settings, *, vm_args=(), discovery=False):
     port = PORTS[role]
     log = work / (role + ".log")
     command = ["java", "-Xmx384m", "-XX:ActiveProcessorCount=2", f"-Dcsp.sentinel.log.dir={work / role}",
-               "-jar", str(jars[role]), "--server.address=127.0.0.1", f"--server.port={port}",
+               *vm_args, "-jar", str(jars[role]), "--server.address=127.0.0.1", f"--server.port={port}",
                "--spring.jpa.hibernate.ddl-auto=validate", "--spring.sql.init.mode=never",
-               "--spring.cloud.nacos.discovery.enabled=false", *settings]
+               f"--spring.cloud.nacos.discovery.enabled={str(discovery).lower()}", *settings]
     with log.open("ab") as out:
         start_offset = out.tell()  # A restarted Profile appends to the same file.
         proc = subprocess.Popen(command, cwd=work, env={**LOCAL, **credentials}, stdout=out,

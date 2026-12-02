@@ -142,6 +142,19 @@ def ui(bundle):
                 thread.join()
 
 
+@contextmanager
+def collector(oap, directory, system):
+    with ExitStack() as stack:
+        cp = os.pathsep.join(str(oap / part) for part in ("config", "oap-libs/*"))
+        process = stack.enter_context(java("oap", ["-Xmx640m", "-Duser.timezone=UTC", f"-Doap.logDir={directory}", "-cp", cp,
+            "org.apache.skywalking.oap.server.starter.OAPServerStartUp"], directory, system,
+            {"SW_STORAGE": "h2", "SW_CORE_GRPC_HOST": "127.0.0.1", "SW_CORE_REST_HOST": "127.0.0.1",
+             "SW_PROMQL": "-", "SW_LOGQL": "-", "SW_RECEIVER_AWS_FIREHOSE": "-",
+             "SW_CORE_PERSISTENT_PERIOD": "3"}))
+        ready("oap", 12800, process, directory)
+        yield
+
+
 def run(args):
     kit = args.kit.resolve()
     oap, agent = kit / "apache-skywalking-apm-bin", kit / "skywalking-agent"
@@ -190,13 +203,7 @@ def run(args):
         if key in os.environ:
             child_env[role][key] = os.environ[key]
     with ExitStack() as stack:
-        cp = os.pathsep.join(str(oap / part) for part in ("config", "oap-libs/*"))
-        process = stack.enter_context(java("oap", ["-Xmx640m", "-Duser.timezone=UTC", f"-Doap.logDir={directory}", "-cp", cp,
-            "org.apache.skywalking.oap.server.starter.OAPServerStartUp"], directory, system,
-            {"SW_STORAGE": "h2", "SW_CORE_GRPC_HOST": "127.0.0.1", "SW_CORE_REST_HOST": "127.0.0.1",
-             "SW_PROMQL": "-", "SW_LOGQL": "-", "SW_RECEIVER_AWS_FIREHOSE": "-",
-             "SW_CORE_PERSISTENT_PERIOD": "3"}))
-        ready("oap", 12800, process, directory)
+        stack.enter_context(collector(oap, directory, system))
         stack.enter_context(ui(next((oap / "webapp").glob("*.jar"))))
         if call("http://127.0.0.1:18080/")[0] != 200:
             raise RuntimeError("Official UI index unavailable")

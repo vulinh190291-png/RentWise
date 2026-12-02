@@ -1,8 +1,8 @@
 # Backend 06 · Sentinel 微服务稳定性治理
 
-> Version: 1.0
+> Version: 1.1
 > Status: Implemented
-> Implementation: Partial（定向验证通过，本机多服务 HTTP 与 MySQL 恢复验收待完成）
+> Implementation: 本地专项验收完成（定向测试及实际 HTTP、MySQL 恢复）
 > Baseline: feat/backend-06-sentinel，继承 dd7fdfa / PR #26
 > Owner: RentWise 项目维护者
 > Updated: 2026-12-02
@@ -52,4 +52,5 @@ python -B tools/backend06/live.py
 | Gateway / Learning 定向测试 | 两项 JUnit 测试通过。真实 Sentinel Core 规则配合模拟 WebFlux 请求及 RestClient 响应，覆盖 429、非目录放行、连续 GET 404、POST 404 和非法响应触发熔断、打开时无 HTTP 调用、已提交完成请求的恢复异常、半开失败再打开以及业务 404 探测恢复。[Gateway 测试](../../gateway-service/src/test/java/com/rentwise/gateway/CityDirectoryLimitTest.java) · [Learning 测试](../../learning-service/src/test/java/com/rentwise/profile/service/ProfileCircuitTest.java) |
 | 独立打包及数据库预检 | 四个 Boot JAR 打包成功。隔离库检查时无既有连接或待领取任务，原一条 DONE 任务保留。 |
 | 一次本机服务启动尝试 | 临时目录 `rentwise-backend06-602zglyo`。三个 Servlet 服务曾通过 TCP 端口探测，但其日志也出现 Java loopback 错误。Gateway 在 Netty 创建 selector 时报告 `Unable to establish loopback connection / Invalid argument: connect`，未进入 HTTP 探针。四个端口随后均无监听，未创建本轮测试账号，未生成通过证据。启动器已改为核对本次启动日志与监听状态，遇到该错误直接退出。 |
-| 退出条件 | 定向测试仅证明限流、异常分类和熔断状态转换。真实 429、停机后的 502→503、已提交 PENDING 及 Worker 恢复到 DONE 的数据库证据仍待由上方命令取得。 |
+| 后续本机实测 | `rentwise-backend06-7utziwua/evidence.json` 为 `passed`，SHA-256 为 `e4d3f404baa20cb1ffc27714e4103838bddebba56d0526e8bc791fc0ff6c1ff1`。目录 200→429→200，连续三次未初始化画像均为 404。Profile 停机后画像读取 502→502→503，诊断完成请求返回 503，事实已提交，状态 PENDING。恢复后 Outbox 为 DONE，十条答案、一条任务，revision、checkpoint 与计划版本均为 10，原完成请求重放为 SYNCED。 |
+| 退出条件 | 上述真实结果满足 Backend 06 本地专项退出条件。该次使用固定下游地址，联合 Discovery、Config 与追踪的验收另见[四服务运行说明](../../README.md#6-本地运行)。 |

@@ -83,6 +83,21 @@ RentWise/
 
 ## 6. 本地运行
 
+### Backend Foundation 四服务联合启动与冒烟
+
+在仓库根目录的本机 PowerShell 运行：
+
+```powershell
+python -B tools/backend_foundation.py
+```
+
+同一入口加 `--keep` 可在通过后保留环境，按 Enter 结束。启动器把当前四模块源码和 POM 复制到新的临时目录，一次 Maven reactor 打包并记录四个 JAR 的 SHA-256。Gateway、Learning、Profile、Content 分别监听 8680、8682、8683、8684。下文各模块的独立启动方式仍可用于开发。
+
+- 准备 Java 17、Maven、Python 3、MySQL 客户端以及本地 MySQL 和 Nacos（8848/9848，支持本地 v1 配置及发现 API）。SkyWalking 使用已有 OAP 10.1.0 和 Java Agent 9.6.0，默认工具目录为 `%TEMP%/rentwise-backend05-kit`，可用 `--kit` 指定位置。OAP 使用独立的内存存储与回环端口 11800、12800。
+- 使用 [Backend 06](docs/engineering/backend-06-sentinel.md) 约定的空闲 V003 学习测试库、配对画像库和本机数据库环境变量。Content 只读已初始化的 `rentwise_content_v04`。专用账号和学习记录保留在隔离库。启动器使用 `ddl-auto=validate`、关闭 SQL 初始化，临时生成 JWT 签名及服务间密钥。
+- 每次创建独立 Nacos 分组。四服务通过 Discovery 寻址，Gateway 从本组 Config 读取目录缓存秒数，启用入口 JWT 和目录限流。Learning 经服务名调用 Profile，启用熔断与 Outbox Worker。四服务都挂载 Agent。结束时关闭本轮子进程并核验临时配置删除。
+- 从 Gateway 验证未登录 401、注册及登录、八城目录、目录 429、京沪六维对比，再完成诊断十题、训练一题、测评五题并读取五主题画像。退出条件包括数据库事实数及三个版本一致，以及 OAP 中可沿同一 trace 跨进程定位的两条请求路径。脱敏结果在脚本打印目录的 `evidence.json`，只有完成全部断言及清理才写入 `passed`。[统一启动器](tools/backend_foundation.py)
+
 > 本分支Backend 03要求先审查[V003维护窗口](docs/engineering/backend-03-failure-recovery.md#v003迁移预检备份与恢复)，再升级全部Profile、启动新Learning。本机验收库已迁移 V003，其他环境仍需独立核验；不要混跑旧Worker。Profile新增snapshotVersion确认字段，缺失或落后确认会被新Learning拒绝。V003没有在本轮自动执行。
 
 ### 6.1 准备条件
