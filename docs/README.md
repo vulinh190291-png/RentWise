@@ -11,6 +11,8 @@
 
 [Product Vision｜唯一产品愿景](product/vision.md) · [Product Roadmap｜唯一总体路线](product/roadmap.md)。四核心业务为Explore、Living、Compare、Learn，My RentWise为个人空间；面向年轻人及有迁居需求的人群，帮助建立独立的居住世界观。
 
+**2026-12-02，Backend Foundation 本地验收完成，下一阶段为 Phase 03 内容与数据体系建设。** 联合业务冒烟与同批四包的 Compare 追踪补验证据见[当前架构](architecture/current/v0.4.md#本地分布式追踪)。
+
 2026-11-30用户已调整为后端优先、前端冻结扩展；[Backend 01服务通信标准化](engineering/backend-01-service-discovery.md)本地阶段验收完成；真实慢响应、生产环境及后续一致性专项待办保留。Phase 02人工/真机验收继续保留，[Backend 02本地持久化与并发正确性验收完成](engineering/backend-02-business-consistency.md)，保留迁移及单/双实例真实证据；Backend 02已随PR #23合入8c47f67；[Backend 03唯一规格](engineering/backend-03-failure-recovery.md)记录本机 V003、五实例联调与独立环境自动恢复，历史 502 精确归因移交 Backend Final。Backend 04 已完成真实鉴权与无重启刷新的本地验收。Integration v0.1–v0.3已集成；v0.3实现d874911经PR #19合入开发基线65fe3d2，此前与文档治理6072e72共同经PR #20进入ed53351；v0.4-A/B/C视觉动效、移动交互及组件/性能优化已随PR #21合入b1fc3dd，定向验证证据保留，见Integration规格；其余v0.4范围仍待确认。每阶段依赖、退出条件及候选事项只在路线维护。
 
 权威分工：愿景管定位，路线管阶段，模块规格管契约，架构/API管当前事实，验收报告管特定基线证据，ADR管历史决策。历史提案不覆盖现行要求；代码存在、通过测试、人工签收、已合并和生产发布分别标注。
@@ -21,10 +23,10 @@
 | 分类 | 入口 | Status / Implementation | Baseline |
 | --- | --- | --- | --- |
 | 产品总纲 | [愿景](product/vision.md) | Approved / Not applicable；定位与原则已确认 | 1.0 |
-| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；后端优先、前端冻结扩展，具体未决项见正文 | 1.9 |
+| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；Foundation 本地完成，下一阶段为 Phase 03 | 1.12 |
 | 当前 | [架构、代码与测试证据](architecture/current/v0.4.md) | Draft / Partial；四模块三库，历史运行证据与生产边界分开 | v0.4 |
 | 当前 | [v0.4 API总入口](engineering/api-v0.4.md) | 学习14接口+Content公开3接口；历史验证范围见各模块报告 | v0.4 |
-| 当前 | [运行说明](../README.md) | 既往验收说明，本轮未复验 | v0.4 |
+| 当前 | [运行说明](../README.md) | 四服务统一启动、联合冒烟与 Compare 定向复验命令 | v0.4 |
 | 历史提案/内容来源 | [Explore 构想](product/explore/overview.md) · [城市来源](product/explore/city-sources.md) | 原稿保留；现行目录、地图与故事见集成验收 | Explore 0.1–0.3 |
 | 历史候选 | [Living Picks](product/explore/living-picks.md) | Draft / Not started | proposal v0.1 |
 | 历史 | [架构](architecture.md)、[API](api.md) | Archived / Not applicable | v0.3 |
@@ -34,6 +36,10 @@
 | 治理 | [迁移与验收报告](governance-report.md) | Draft / Not applicable；历史记录及本轮规划治理 | 2026-11-13 / 2026-11-29 |
 
 治理首轮文档 Owner 为 TBD、Updated 为 2026-11-13；后续更新以各文档元数据为准，历史原始版本保持不变。
+
+## Backend 06 服务稳定性
+
+[Sentinel 规格与验收](engineering/backend-06-sentinel.md)记录本地开关、目录 429、画像熔断和恢复边界，以及一条真实验收命令。
 
 ## Backend 05 本地追踪
 

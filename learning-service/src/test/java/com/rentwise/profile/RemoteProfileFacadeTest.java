@@ -44,7 +44,7 @@ class RemoteProfileFacadeTest {
         var builder = RestClient.builder().baseUrl("http://profile.test");
         server = MockRestServiceServer.bindTo(builder).build();
         snapshots = mock(TrainingSnapshotService.class);
-        facade = new RemoteProfileFacade(snapshots, builder.build());
+        facade = new RemoteProfileFacade(snapshots, builder.build(), java.util.Optional.empty());
         mvc = MockMvcBuilders.standaloneSetup(new ProfileController(facade))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())

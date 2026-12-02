@@ -41,7 +41,7 @@ class ProfileClientConfigurationTest {
     private RemoteProfileFacade facade(org.springframework.context.ApplicationContext context) {
         var snapshot = mock(TrainingSnapshotService.class);
         when(snapshot.build(42L)).thenReturn(new TrainingSnapshotService.ProfileSnapshot(1, List.of(), List.of()));
-        return new RemoteProfileFacade(snapshot, context.getBean("profileRestClient", RestClient.class));
+        return new RemoteProfileFacade(snapshot, context.getBean("profileRestClient", RestClient.class), java.util.Optional.empty());
     }
 
     @Test
