@@ -9,6 +9,22 @@
 > Updated: 2026-11-30
 > Source: 用户本轮范围、既有业务设计规格、当前Vue/CSS与实际浏览器前后对照
 
+## Phase 03 前的摄影与署名整理（2026-12-02）
+
+适用范围：首页摄影、Explore 介绍图与城市故事、Living 精选与专题、Compare 住房建筑双城图、登录及 My RentWise 的摄影。共用 [EditorialPhoto](../../frontend/src/components/home/EditorialPhoto.vue)。正文引用继续使用 [SourceList](../../frontend/src/components/content/SourceList.vue)。
+
+| 场景 | 尺寸与裁切 |
+| --- | --- |
+| 同组预览，例如首页城市故事和 Compare 住房图 | 统一采用 4:3 画框，宽度随栏位变化且不超过 480px（最高 360px），用 `contain` 显示全图 |
+| 精选与介绍主图 | 精选图按素材比例展示，最大宽度 720px，并服从页面栏宽。Explore 介绍图沿用 `cover`，桌面高不超过 210px，手机不超过 180px |
+| 长文摄影 | 原比例，常规最大宽度 900px。竖幅故事在桌面保留旁注，图宽不超过 440px，手机按原比例单列且不超过 390px |
+
+图与署名以同一个 figure 关联，图注间距使用设计系统的 8px。默认展示作者与许可名称，保留必要的地点、年代或身份提示。使用原生展开控件提供作品原页、许可链接和版本或改动说明。控件支持键盘操作、可见焦点，手机触控高度至少 44px。正文出处、Compare 数据来源及地图版权继续按各自规格显示。
+
+新增摄影前先核对具体授权与署名要求。若条款要求署名字符串、作品标题、许可链接或其他通知持续可见，应直接展示相应信息。记录浏览器裁切方式及实际图像文件的变换，按许可处理衍生版本。现有上海 CC BY-SA 3.0、苏州 CC BY 2.0、北京 CC0 及 Unsplash 作品沿用逐图记录。[城市摄影授权](../product/explore/city-sources.md) · [参考摄影授权](assets-attribution.md)
+
+验收使用 Windows Edge 158.0.4370.45 的 1440px 与 390px 模拟视口。首页城市篇、Explore 介绍、上海与北京故事、Living 专题及 Compare 住房图均有前后截图。另检查了 Living 精选、登录及 My RentWise 相关摄影。Compare 和 My RentWise 使用本地界面夹具。截图位于项目外层 `04_版本交付/摄影与署名整理/2026-12-02`。TypeScript 与生产构建通过。
+
 ## v0.4-C 组件治理与性能（2026-11-30）
 
 > Status: Draft（用户已授权）
