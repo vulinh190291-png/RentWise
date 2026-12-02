@@ -5,8 +5,25 @@
 > Implementation: Partial（八城市内容样本；无地图）
 > Project version: v0.4 / Explore 0.1
 > Baseline: ffc2bd0
-> Updated: 2026-11-14
+> Updated: 2026-12-02（上方版本及实现字段为 Explore 0.1 历史基线；本批内容状态见下节）
 > Source: 官方政府、文物、文旅、气象与 UNESCO 页面；逐项见下表及 JSON
+
+## Phase 03-A/03-B 内容分工（2026-12-02）
+
+| 内容 | 阅读问题 | 现有承载位置与编辑要求 |
+| --- | --- | --- |
+| 城市档案 | 先从哪里认识这座城？ | 八城目录与城市详情。交代地理背景、居住文化、样本范围和来源。 |
+| 住宅图鉴 | 从哪里能认出一种住宅？ | 复用城市详情的“空间样本”区。每条写明类型、具名或可定位的实例、可观察的构件及证据边界。 |
+| 居住故事 | 这些空间怎样进入日常生活？ | 沿用现有城市故事阅读页。具名实例和居民口述各自注明出处；将实地观察建议与已核实事实分开。 |
+
+两篇稿件及 GZ-01、XM-01 已由项目负责人审定（Approved），本地接入既有城市档案、空间样本及故事阅读页。八城目录现有五篇故事，按北京、上海、苏州、广州、厦门顺序阅读。首页精选沿用原三城。核验日期为 2026-12-02。[正文与段落来源](../../../frontend/src/data/phase03Stories.ts) · [Integration 摄影规范](../../design/integration-v0.1.md)
+
+| 故事与档案样本 | 正文依据 | 封面及逐图授权 |
+| --- | --- | --- |
+| 广州《在街道与屋檐之间生活》 · 恩宁路沿街骑楼 | [肖毅强访谈](https://ghzyj.gz.gov.cn/ywpd/cxgh/cssj/sjhd/content/post_7096850.html)记述商住关系与廊道，[永庆坊资料](https://wglj.gz.gov.cn/ztmb/gzhyn/ajjq/4a/content/post_8930795.html)说明住宅类型，[多宝路街坊口述](https://ghzyj.gz.gov.cn/sjb/xw/gzdt/content/post_11000086.html)记述巷口生活。 | GZ-01 · 钟启明《恩宁路》，摄于 2008-03-12。[作品记录](https://commons.wikimedia.org/?curid=47051322) · [Panoramio 原发布页存档](https://web.archive.org/web/20161012184658/http://www.panoramio.com/photo/8706345) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。原幅 3264 × 2448，使用 1280 × 960 等比缩略图。 |
+| 厦门《海风吹过的居住空间》 · 鼓浪屿外廊式住宅与闽南大厝 | [UNESCO 遗产说明](https://whc.unesco.org/en/list/1541/)提供岛屿与社区背景；[福建省文保名录](https://www.fujian.gov.cn/zwgk/zxwj/szfwj/201809/t20180930_4523957.htm)第 87、141、167 项分别对应大夫第、廖家别墅与黄赐敏别墅。 | XM-01 · Zhangzhugang《Xiamen Gulangyu 20120226-25》，摄于 2012-02-26，画面为黄赐敏别墅。[作者作品页](https://commons.wikimedia.org/?curid=19345742) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原幅 4752 × 3168，从 1280 × 853 缩略图左右各裁 72px、底部裁 1px，导出 1136 × 852。裁切版沿用原许可。 |
+
+本地验收使用生产构建及 Edge 的 1440、390、320px 模拟视口。两城均可从档案进入阅读页，查看 4:3 封面、署名、许可与正文来源，并返回原城档案；广州与厦门的前后篇导航通过。首页实测仍为北京、上海、苏州。TypeScript 与 Vite 构建通过。截图保存在项目外层 `04_版本交付/Phase03-Explore-广州厦门/`。
 
 ## 内容边界
 

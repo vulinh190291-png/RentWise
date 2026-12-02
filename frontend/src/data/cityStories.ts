@@ -1,8 +1,11 @@
+import { phase03Stories } from './phase03Stories'
+type StoryParagraph = {text:string; source:number}
 export interface CityStory {
+ status?: 'Approved'
  id:string; city:string; title:string; deck:string; updated:string
  image?:{src:string;alt:string;author:string;work:string;license:string;licenseUrl:string;width:number;height:number;caption:string;changes:string}
- sections:{title:string;text:string;source:number}[]
- observations:string[]
+ sections:({title:string} & (StoryParagraph | {paragraphs:StoryParagraph[]}))[]
+ observations?:string[]
  sources:{title:string;url:string}[]
 }
 export const cityStories:CityStory[]=[
@@ -26,5 +29,6 @@ export const cityStories:CityStory[]=[
  {title:'住宅中的自然缩影',text:'UNESCO 对苏州古典园林的介绍强调：这些私人园林在住宅范围内，以水、石、植物和建筑组织自然世界的缩影。它们是特定历史文化样本，不代表江南所有普通住宅，更不意味着苏州家庭都拥有园林。',source:0},
  {title:'水与庭院的文化意义',text:'这里的水体既是园林空间的一部分，也参与山水意境的表达。园林中的自然经过有意识的组织；观赏性的水景不等于城市水系，更不能直接作为住宅排水性能的证据。本文不从园林案例推导整座水乡的建筑规律。',source:0},
  {title:'从赏景回到日常使用',text:'参观园林时，可以把观景与行走分开观察：哪里适合停留，哪里承担通行，室内外怎样连接。租住场景则需要另行核对地面、墙角和门窗的实际状况；美学体验与居住维护是不同的问题。',source:-1}],
- observations:['留意雨后通道与门槛是否湿滑，询问排水维护安排。','检查靠近庭院的房间采光、通风及墙角状况。','分清可进入的公共景观、私人空间与实际租住范围。'],sources:[{title:'UNESCO：苏州古典园林',url:'https://whc.unesco.org/en/list/813/'},{title:'苏州市地方志办：苏州古建筑（2025-09-24）',url:'https://dfzb.suzhou.gov.cn/dfzb/szdq/202509/594654cf1bd54131abe74ddbbd1eb684.shtml'}]}
+ observations:['留意雨后通道与门槛是否湿滑，询问排水维护安排。','检查靠近庭院的房间采光、通风及墙角状况。','分清可进入的公共景观、私人空间与实际租住范围。'],sources:[{title:'UNESCO：苏州古典园林',url:'https://whc.unesco.org/en/list/813/'},{title:'苏州市地方志办：苏州古建筑（2025-09-24）',url:'https://dfzb.suzhou.gov.cn/dfzb/szdq/202509/594654cf1bd54131abe74ddbbd1eb684.shtml'}]},
+ ...phase03Stories
 ]
