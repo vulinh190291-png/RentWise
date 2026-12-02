@@ -1,10 +1,10 @@
 # Living v0.1 唯一实施规格与验收
 
-> Version: 0.1 / Phase 03-C 首批内容
-> Status: Approved（本批三篇稿件及对应封面已审定）
-> Implementation: 公开目录、分类和阅读页已实现；六篇专题已在本地分支接入
+> Version: 0.1 / Phase 03-C 内容建设完成
+> Status: Approved（Phase 03-C 两批原创稿件已审定，第二批按授权随机定封面）
+> Implementation: 公开目录、分类和阅读页已实现；三个栏目各四篇，共十二篇专题已在本地分支接入
 > Project: RentWise v0.4
-> Baseline: feat/phase03-living-content，开发起点 35aaff9
+> Baseline: feat/phase03-living-content，开发起点 35aaff9，首批内容提交 bcd06fe
 > Updated: 2026-12-02
 > Source: 项目负责人确认的离线审稿、逐图许可及本地浏览器验收
 
@@ -20,7 +20,7 @@ MVP 初版三类各一篇：居住空间（动线观察）、生活方式（户�
 
 ## Phase 03-C 首批内容
 
-截至 2026-12-02，每个栏目各有两篇。三篇定稿追加到现有目录，原三篇和目录精选《给日常，留一条从容的动线。》继续使用。公共首页沿用原 Living 介绍和单个目录入口。Living Picks 是本次「居住好物」栏目的编辑名称。[产品愿景](../product/vision.md) · [总体路线](../product/roadmap.md) · [正文、建议与摄影数据](../../frontend/src/data/phase03Living.ts)
+首批完成时，每个栏目各有两篇。三篇定稿追加到现有目录，原三篇和目录精选《给日常，留一条从容的动线。》继续使用。公共首页沿用原 Living 介绍和单个目录入口。Living Picks 是本次「居住好物」栏目的编辑名称。[产品愿景](../product/vision.md) · [总体路线](../product/roadmap.md) · [正文、建议与摄影数据](../../frontend/src/data/phase03Living.ts)
 
 | 栏目、定稿与阅读地址 | 资料依据 | 封面作品、作者与处理 |
 | --- | --- | --- |
@@ -31,6 +31,21 @@ MVP 初版三类各一篇：居住空间（动线观察）、生活方式（户�
 封面依审稿画幅保存为本地 4:3 JPEG，保留原色。阅读页通过 EditorialPhoto 简列作者及许可，展开可读作品页、许可与改动说明。正文资料及其适用段落集中在文末，编辑建议单列。[Integration 摄影规范](integration-v0.1.md)
 
 **本地验收**（2026-12-02）：TypeScript 与 Vite 生产构建通过。在生产预览中以 Edge 158.0.4370.45 的 1440、390、320px 模拟视口核对全部六条目录记录、每个分类两条、三篇新增专题入口与返回。逐篇核对已审正文、编辑建议、资料链接、摄影署名、作品及许可链接；封面成功解码并按 4:3 显示，三个宽度均无横向溢出。桌面和手机截图在外层 `04_版本交付/Phase03-Living-首批专题/`。验收范围为上述新增内容与布局，真机和生产部署未在本轮验证。
+
+## Phase 03-C 收尾 · 六篇定稿
+
+项目负责人已审定以下六篇正文，并委托从每篇的三个候选封面中随机选择一张。下表记录实际抽取的编号。新增六篇均沿用现有分类、目录行和阅读页，封面按对应审稿图居中取景，等比缩放至 1200 × 900，保留原色。摄影授权依据为各作品页留存的历史 CC0 记录，阅读页可展开作者、作品、许可和裁切说明。
+
+| 栏目、专题与阅读地址 | 正文依据 | 定稿封面与逐图授权 |
+| --- | --- | --- |
+| 居住空间《小房间，也可以有呼吸感》 · `/living/room-to-breathe` | [盖蒂博物馆 · Vocabulary for Describing an Artwork](https://www.getty.edu/education/k-12-learning/describe-listen-draw/vocabulary-for-describing-an-artwork/) | SP-05 · Gabriel Beaudry，[NY loft bedroom](https://commons.wikimedia.org/?curid=61724267) · [原发布页](https://unsplash.com/photos/WuQME0I_oZA) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 居住空间《用材质与色彩重新认识一个房间》 · `/living/textures-and-colour` | [盖蒂博物馆 · Vocabulary for Describing an Artwork](https://www.getty.edu/education/k-12-learning/describe-listen-draw/vocabulary-for-describing-an-artwork/) | SP-07 · Anete Lūsiņa，[Knit scarf and camera](https://commons.wikimedia.org/?curid=62328990) · [原发布页](https://unsplash.com/photos/Hp-fOmSHe34) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 生活方式《回到家之后的一个小时》 · `/living/the-first-hour-home` | [国家统计局 · 第三次全国时间利用调查公报（第一号），2024-10-31](https://www.stats.gov.cn/zwfwck/sjfb/202410/t20241031_1957217.html) | LS-04 · Sylwia Bartyzel，[Tea cup](https://commons.wikimedia.org/?curid=61793703) · [原发布页](https://unsplash.com/photos/EYv7-gjMfZ4) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 生活方式《在有限的预算里建立生活美学》 · `/living/beauty-on-a-budget` | [美国环境保护署 · What You Can Do About Climate Change — Waste](https://www.epa.gov/climate-change/what-you-can-do-about-climate-change-waste) | LS-08 · Igor Ovsyannykov，[Sewing Supplies](https://commons.wikimedia.org/?curid=62087909) · [原发布页](https://unsplash.com/photos/Buon-qF7xgc) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 居住好物《一盏灯，三种生活场景》 · `/living/one-lamp-three-scenes` | [加拿大职业健康与安全中心（CCOHS） · Lighting Ergonomics – General](https://www.ccohs.ca/oshanswers/ergonomics/lighting/lighting_general.html) | LP-05 · Jez Timms，[Vintage lamp and books](https://commons.wikimedia.org/?curid=58867312) · [原发布页](https://unsplash.com/photos/8muUTAmcWU4) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 居住好物《收纳的目的不是藏起所有东西》 · `/living/storage-in-plain-sight` | [美国环境保护署 · Lean Thinking and Methods – 5S](https://www.epa.gov/sustainability/lean-thinking-and-methods-5s) | LP-07 · Jarosław Ceborski，[Kitchen drawer](https://commons.wikimedia.org/?curid=62119968) · [原发布页](https://unsplash.com/photos/yw3UaP-5ybM) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+本地验收（2026-12-02）使用生产构建与 Edge 158.0.4370.45。1440、390、320px 模拟视口下均有 12 个不同的目录入口，每类筛出 4 篇。逐一点击六个新增入口，对照审稿页核验导读、正文、建议、资料链接及指定作品署名和许可；六张封面均解码为 1200 × 900，显示比例为 4:3，返回目录与横向溢出检查通过。TypeScript 和 Vite 生产构建通过。截图保存在外层 `04_版本交付/Phase03-Living-六篇专题/`。本轮验收覆盖本地内容与响应式阅读布局，真机与生产部署沿用既有待办。
 
 ## 视觉与交互
 
