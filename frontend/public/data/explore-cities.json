@@ -150,7 +150,7 @@
       "climate": "干湿季分明，早晚温差与垂直气候差异值得留意。",
       "culture": "古城建筑呈现多种文化的交融，并与水系和地形相适应。",
       "housingTitle": "丽江古城民居",
-      "housing": "历史聚落因地形组织街巷，水道融入城镇空间。古城样本不能概括整个丽江市的住宅。",
+      "housing": "看古城天地院三面房屋与照壁怎样围合院心，再对照玉湖村洛克旧居的石墙与院门。两处是不同的院落样本。",
       "risk": "实测夜间噪声、热水与室温；确认短住宣传和实际租赁条款是否一致。",
       "sources": [
         {
@@ -162,9 +162,19 @@
           "title": "UNESCO · 丽江古城",
           "url": "https://whc.unesco.org/en/list/811/",
           "checkedAt": "2026-11-14"
+        },
+        {
+          "title": "新华网 ·《庭院里的坚守》",
+          "url": "https://www.ynxc.gov.cn/html/2026/ymkyn_0112/3031491.html",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "title": "上海市政府合作交流办公室 · 玉龙县玉湖村",
+          "url": "https://hzjl.sh.gov.cn/n1308/20240201/bec2ee0c78974c98a5f297191496bfc4.html",
+          "checkedAt": "2026-12-02"
         }
       ],
-      "updatedAt": "2026-11-14"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "huangshan",
@@ -175,7 +185,7 @@
       "climate": "湿润性季风气候，温和多雨。",
       "culture": "西递、宏村保留了传统村落的街巷、建筑和水系关系。",
       "housingTitle": "皖南传统民居",
-      "housing": "建筑布局、装饰与供水系统共同构成聚落。这里展示乡村历史样本，不将其混同于黄山市区现代住宅。",
+      "housing": "西递大夫第的街角与天井提供两种观察尺度：门外留给邻里的通行空间，门内天光下可以围坐的地方。",
       "risk": "确认房屋设施、消防通道和维修联系人；不要仅凭外观判断实际居住状况。",
       "sources": [
         {
@@ -187,9 +197,19 @@
           "title": "UNESCO · 皖南古村落西递、宏村",
           "url": "https://whc.unesco.org/en/list/1002/",
           "checkedAt": "2026-11-14"
+        },
+        {
+          "title": "新华社 · 西递大夫第现场报道",
+          "url": "https://www1.xinhuanet.com/politics/20260122/2e14a8c13b334e079c86908abdbba9c6/c.html",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "title": "中国非物质文化遗产数字博物馆 ·《建筑中的徽州文化》",
+          "url": "https://www.ihchina.cn/art/detail/id/10671.html",
+          "checkedAt": "2026-12-02"
         }
       ],
-      "updatedAt": "2026-11-14"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "harbin",
@@ -200,7 +220,7 @@
       "climate": "中温带大陆性季风气候，冬季较长。",
       "culture": "中华巴洛克街区将西式立面装饰与中国传统院落空间结合。",
       "housingTitle": "道外历史院落",
-      "housing": "沿街立面与背后院落形成不同的空间体验。案例来自历史街区，不代表全市现代住宅。",
+      "housing": "从靖宇街同义庆等商住老楼的气窗读道外街区；故事另以呼兰萧红故居的炕桌为对照，呈现另一处具体住宅里的生活。",
       "risk": "试查门窗保温与供暖设备；明确供暖费用和故障维修责任。",
       "sources": [
         {
@@ -212,9 +232,19 @@
           "title": "黑龙江省文化和旅游厅 · 中华巴洛克街区",
           "url": "https://wlt.hlj.gov.cn/wlt/c114169/202404/c00_31731149.shtml",
           "checkedAt": "2026-11-14"
+        },
+        {
+          "title": "哈尔滨日报 · 周辰《窗棂间，藏着西洋之美与中式灵魂》",
+          "url": "https://harbin.joyhua.cn/hebrb/20250326/mhtml/page_01_content_20250326002001.htm",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "title": "黑龙江省文化和旅游厅 · 走进萧红故居",
+          "url": "https://wlt.hlj.gov.cn/wlt/c114172/202305/c00_31635973.shtml",
+          "checkedAt": "2026-12-02"
         }
       ],
-      "updatedAt": "2026-11-14"
+      "updatedAt": "2026-12-02"
     }
   ]
 }

@@ -21,8 +21,16 @@ await page.getByRole('link',{name:'下一篇 · 上海'}).click();await page.get
 await page.getByRole('heading',{name:'在街道与屋檐之间生活'}).waitFor()
 await page.getByRole('link',{name:'下一篇 · 厦门'}).click()
 await page.getByRole('heading',{name:'海风吹过的居住空间'}).waitFor()
+for (const [city, title] of [
+ ['丽江', '山水之间的院落生活'],
+ ['黄山', '白墙黛瓦下的居住智慧'],
+ ['哈尔滨', '当居住遇见漫长的冬天'],
+]) {
+ await page.getByRole('link', {name: '下一篇 · ' + city}).click()
+ await page.getByRole('heading', {name: title, exact: true}).waitFor()
+}
 assert.equal(await page.getByRole('link',{name:/下一篇/}).count(),0)
-await page.getByRole('link',{name:'上一篇 · 广州'}).click()
+await page.getByRole('link',{name:'上一篇 · 黄山'}).click()
 await page.route('**/images/stories/*.jpg',r=>r.abort())
 for(const id of ['beijing','shanghai','suzhou']){await page.goto('http://127.0.0.1:5174/explore/stories/'+id);await page.getByText('摄影暂时无法加载').waitFor();await page.getByRole('heading',{name:'资料来源与阅读边界'}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)}
 await page.goto('http://127.0.0.1:5174/explore/stories/unknown');await page.getByText('故事尚未发布').waitFor()

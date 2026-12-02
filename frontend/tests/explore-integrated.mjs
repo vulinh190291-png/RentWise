@@ -48,12 +48,12 @@ try {
   await page.getByRole('searchbox').fill('')
   for(const name of ['广州','厦门','丽江','黄山','哈尔滨']) {
    await page.locator('.city-choice').filter({hasText:name}).click()
-   assert.equal(await page.getByRole('link',{name:/阅读 .* 的住宅故事/}).count(),['广州','厦门'].includes(name)?1:0)
+   await page.getByRole('link',{name:'阅读 '+name+' 的住宅故事 ↗',exact:true}).waitFor()
    await page.getByRole('button',{name:'返回城市列表'}).click()
   }
   await page.getByRole('button',{name:'全国视角',exact:true}).click();await page.waitForTimeout(3000)
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
   if(out)await page.screenshot({path:`${out}/integrated-map-${width}.png`,fullPage:true})
-  await page.close();console.log('PASS integrated map/story navigation, history, search restoration, five basic profiles: '+width)
+  await page.close();console.log('PASS integrated map/story navigation, history, search restoration, eight story entries: '+width)
  }
 }finally{await browser.close()}
