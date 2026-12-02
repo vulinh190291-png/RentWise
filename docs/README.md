@@ -4,7 +4,7 @@
 > Implementation: Not applicable
 > Baseline: v0.4 文档治理
 > Owner: TBD
-> Updated: 2026-12-01
+> Updated: 2026-12-02
 > Source: 本地仓库与实际原稿
 
 ## 唯一产品依据与当前优先级
@@ -21,7 +21,7 @@
 | 分类 | 入口 | Status / Implementation | Baseline |
 | --- | --- | --- | --- |
 | 产品总纲 | [愿景](product/vision.md) | Approved / Not applicable；定位与原则已确认 | 1.0 |
-| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；后端优先、前端冻结扩展，具体未决项见正文 | 1.7 |
+| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；后端优先、前端冻结扩展，具体未决项见正文 | 1.9 |
 | 当前 | [架构、代码与测试证据](architecture/current/v0.4.md) | Draft / Partial；四模块三库，历史运行证据与生产边界分开 | v0.4 |
 | 当前 | [v0.4 API总入口](engineering/api-v0.4.md) | 学习14接口+Content公开3接口；历史验证范围见各模块报告 | v0.4 |
 | 当前 | [运行说明](../README.md) | 既往验收说明，本轮未复验 | v0.4 |
@@ -34,6 +34,10 @@
 | 治理 | [迁移与验收报告](governance-report.md) | Draft / Not applicable；历史记录及本轮规划治理 | 2026-11-13 / 2026-11-29 |
 
 治理首轮文档 Owner 为 TBD、Updated 为 2026-11-13；后续更新以各文档元数据为准，历史原始版本保持不变。
+
+## Backend 05 本地追踪
+
+四服务本地真实追踪已于 2026-12-02 通过验收。启动命令、三条拓扑边、两次请求的耗时及画像 404 定位证据见 [SkyWalking 工程规格](engineering/backend-05-observability.md)。
 
 ## Backend 04 当前交付
 
