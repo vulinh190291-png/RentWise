@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 @ConditionalOnProperty(
@@ -24,14 +26,17 @@ public class RemoteProfileFacade implements ProfileFacade {
 
     private final TrainingSnapshotService snapshotService;
     private final RestClient profileClient;
+    private final Optional<ProfileCircuit> circuit;
 
     public RemoteProfileFacade(
             TrainingSnapshotService snapshotService,
-            @Qualifier("profileRestClient") RestClient profileClient
+            @Qualifier("profileRestClient") RestClient profileClient,
+            Optional<ProfileCircuit> circuit
     ) {
         this.snapshotService = snapshotService;
 
         this.profileClient = profileClient;
+        this.circuit = circuit;
     }
 
     @Override
@@ -58,7 +63,7 @@ public class RemoteProfileFacade implements ProfileFacade {
 
     @Override
     public UserProfileResponse getProfile(Long userId) {
-        try {
+        return callRemote(() -> {
             UserProfileResponse result = profileClient
                     .get()
                     .uri("/internal/profiles/{userId}", userId)
@@ -75,9 +80,7 @@ public class RemoteProfileFacade implements ProfileFacade {
 
             return requireBody(result, userId, 1L);
 
-        } catch (RestClientException ex) {
-            throw remoteError(ex);
-        }
+        });
     }
 
     private UserProfileResponse synchronize(Long userId) {
@@ -85,7 +88,7 @@ public class RemoteProfileFacade implements ProfileFacade {
         // 从 Training 自己的数据库读取真实答题事实
         var snapshot = snapshotService.build(userId);
 
-        try {
+        return callRemote(() -> {
             // 将快照发给独立的 Profile Service
             UserProfileResponse result = profileClient
                     .post()
@@ -96,9 +99,18 @@ public class RemoteProfileFacade implements ProfileFacade {
 
             return requireBody(result, userId, snapshot.snapshotVersion());
 
-        } catch (RestClientException ex) {
-            throw remoteError(ex);
-        }
+        });
+    }
+
+    private UserProfileResponse callRemote(Supplier<UserProfileResponse> request) {
+        Supplier<UserProfileResponse> mapped = () -> {
+            try {
+                return request.get();
+            } catch (RestClientException ex) {
+                throw remoteError(ex);
+            }
+        };
+        return circuit.isPresent() ? circuit.get().call(mapped) : mapped.get();
     }
 
     private UserProfileResponse requireBody(

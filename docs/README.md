@@ -21,7 +21,7 @@
 | 分类 | 入口 | Status / Implementation | Baseline |
 | --- | --- | --- | --- |
 | 产品总纲 | [愿景](product/vision.md) | Approved / Not applicable；定位与原则已确认 | 1.0 |
-| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；后端优先、前端冻结扩展，具体未决项见正文 | 1.9 |
+| 总体路线 | [五阶段路线](product/roadmap.md) | Approved / Partial；后端优先、前端冻结扩展，具体未决项见正文 | 1.10 |
 | 当前 | [架构、代码与测试证据](architecture/current/v0.4.md) | Draft / Partial；四模块三库，历史运行证据与生产边界分开 | v0.4 |
 | 当前 | [v0.4 API总入口](engineering/api-v0.4.md) | 学习14接口+Content公开3接口；历史验证范围见各模块报告 | v0.4 |
 | 当前 | [运行说明](../README.md) | 既往验收说明，本轮未复验 | v0.4 |
@@ -34,6 +34,10 @@
 | 治理 | [迁移与验收报告](governance-report.md) | Draft / Not applicable；历史记录及本轮规划治理 | 2026-11-13 / 2026-11-29 |
 
 治理首轮文档 Owner 为 TBD、Updated 为 2026-11-13；后续更新以各文档元数据为准，历史原始版本保持不变。
+
+## Backend 06 服务稳定性
+
+[Sentinel 规格与验收](engineering/backend-06-sentinel.md)记录本地开关、目录 429、画像熔断和恢复边界，以及一条真实验收命令。
 
 ## Backend 05 本地追踪
 

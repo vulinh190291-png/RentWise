@@ -1,12 +1,16 @@
 # 当前 v0.4 API 说明
 
-> Version: 0.4.7（Backend 04 Gateway 访问契约）
+> Version: 0.4.8（Backend 06 可选稳定性响应）
 > Status: Draft
 > Implementation: Partial
-> Baseline: feat/backend-04-security-config，继承 b3b4de9；原学习验收基线52212db保留于历史报告
+> Baseline: feat/backend-06-sentinel，继承 dd7fdfa；原学习验收基线52212db保留于历史报告
 > Owner: TBD
-> Updated: 2026-12-01（Backend 04 实现；历史验收日期保留）
+> Updated: 2026-12-02（Backend 06 实现；历史验收日期保留）
 > Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；Backend 03 本地验收规格、Backend 04 Gateway 代码及定向测试
+
+## Backend 06 启用后的响应
+
+公开城市目录 GET 被 Gateway 限流时返回 429，响应含 `Retry-After: 1`、`Cache-Control: no-store` 和 `{ "success": false, "data": null, "message": "City directory request rate exceeded" }`。Learning 的画像 GET 在熔断打开时返回 503、`data=null`；实际下游业务 404 及首次故障 502/504 保留。诊断、测评已提交后因熔断待恢复时返回 503 和既有 PENDING 信封，训练保留 200/PENDING 及答题反馈。开关默认关闭。[规则与证据](backend-06-sentinel.md)
 
 ## Backend 04 公共入口
 

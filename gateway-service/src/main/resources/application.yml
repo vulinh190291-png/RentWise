@@ -33,6 +33,9 @@ security:
     secret: ${JWT_SECRET}
 
 rentwise:
+  sentinel:
+    enabled: ${SENTINEL_ENABLED:false}
+    directory-qps: ${SENTINEL_DIRECTORY_QPS:20}
   cors:
     origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   directory-cache-seconds: ${CITY_DIRECTORY_CACHE_SECONDS:0}

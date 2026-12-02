@@ -44,6 +44,10 @@ security:
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
 
 rentwise:
+  sentinel:
+    enabled: ${SENTINEL_ENABLED:false}
+    failure-limit: ${SENTINEL_PROFILE_FAILURE_LIMIT:3}
+    open-seconds: ${SENTINEL_PROFILE_OPEN_SECONDS:5}
   internal-key: ${INTERNAL_API_KEY}
   profile:
     remote-enabled: ${PROFILE_REMOTE_ENABLED:true}
