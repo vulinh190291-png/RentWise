@@ -1,12 +1,12 @@
 # Backend 05 · SkyWalking 本地分布式追踪
 
-> Version: 1.1
+> Version: 1.2
 > Status: Implemented
-> Implementation: Partial（可选启动与验收脚本已实现，真实服务拓扑、trace 和耗时待补验）
-> Baseline: feat/backend-05-observability，继承 203df5f / PR #25
+> Implementation: Verified（本机四服务真实追踪验收完成）
+> Baseline: feat/backend-05-observability，验收基线 a22df55，继承 203df5f / PR #25
 > Owner: RentWise 项目维护者
-> Updated: 2026-12-01
-> Source: 四模块可执行 JAR、Learning 请求工厂、Apache 发行包及版本文档、本机启动日志和定向夹具
+> Updated: 2026-12-02
+> Source: 四模块可执行 JAR、Learning 请求工厂、Apache 发行包及版本文档、本机启动日志、定向夹具及 2026-12-02 人工运行的脱敏 evidence.json
 
 ## 版本与传播点
 
@@ -55,7 +55,7 @@ MySQL 需提供已有本机三库，学习库已迁移 V003，内容库已导入
 | 发行包 | 已核对 Apache SHA-512。APM 10.1.0 为 `1cacbfc0aaac04dc7437ab782573aa72290d07765836183e3d7e30be7b3163608c6b4b4539892412a0b4467e9ccaed378074b8bd9bd8e70ee127ac390b593a2d`；Agent 9.6.0 为 `64346286924aafcbd5e44358e4fd720a52900192bc5a32846283feee728aad90454ac8574683599b7fe4d59d587a4c1ae58744ed01028d5010847b1277906afa`。 |
 | 独立检查 | 四角色插件文件与 Java 17 参数核对通过。官方 UI 首页与 JavaScript 资源实际 GET 均为 200。已核对发行包内 GraphQL schema。7 项判定夹具通过，含三段式传播、异步父引用、分裂 trace、同 trace 孤立 span、错实例、错误引用类型及脱敏。 |
 | 真实启动 | 22:56 本机尝试一次。OAP 在 Netty 创建 selector 时失败，异常链为 `failed to create a child event loop → Unable to establish loopback connection → Invalid argument: connect`。原始启动证据位于本机临时目录 `rentwise-backend05-l_7hl60g/skywalking-oap-server.log`，其中 OAP 时间为 UTC。 |
-| 待补验 | 本次启动在创建四个业务进程和测试账号之前退出。尚无真实拓扑、traceId、请求耗时、下游异常归属或实际追踪数据的隐私检查结论。用上方一条命令在本机终端补验后，将脱敏结果登记在本节。本地阶段保持开放。 |
+| 待补验 | 本次启动在创建四个业务进程和测试账号之前退出。尚无真实拓扑、traceId、请求耗时、下游异常归属或实际追踪数据的隐私检查结论。此为当次运行的记录，最终结论见下方 2026-12-02 验收。 |
 
 ### 2026-12-01 人工启动后的注册阻塞
 
@@ -72,4 +72,27 @@ MySQL 需提供已有本机三库，学习库已迁移 V003，内容库已导入
 
 **修复与定向验证。** 属性上报因子恢复为发行包默认值 10，心跳仍为 5 秒，注册截止仍为 90 秒。使用真实 Agent JAR 的管理客户端、内存 gRPC 调用夹具分别执行十个周期，旧设置得到属性上报 10 次、心跳 0 次，新设置得到属性上报 1 次、心跳 9 次。四角色生成配置均通过检查。注册门槛现在输出逐服务匹配数；定向查询夹具验证四个精确匹配可放行，缺失服务和旧实例仍会阻塞。
 
-修复后尝试单独启动 OAP 做真实 GraphQL 对照，执行环境在创建 selector 时出现 Java loopback 错误，尚未取得新的注册响应。最终补验仍使用上方本机命令。先查看 `OAP GENERAL registration` 的四项实际匹配，再核对 `evidence.json` 的链路、耗时及脱敏结果。
+修复后尝试单独启动 OAP 做真实 GraphQL 对照，执行环境在创建 selector 时出现 Java loopback 错误，尚未取得新的注册响应。后续人工终端运行已通过，证据如下。
+
+## 2026-12-02 本地阶段验收完成
+
+人工在本机运行基线 `a22df55`。脱敏报告 `rentwise-backend05-pusww7f6/evidence.json` 的状态为 `passed`，原文件 SHA-256 为 `77776bd7357ec52e8a7ae1d176ae70bedde25003d6853aab1883631d97c7aa9a`。本次归档仅核对已有报告和退出状态。
+
+OAP 的 GENERAL 层注册检查在发起业务请求前已通过。Gateway、Learning（注册名 `training-service`）、Profile、Content 均匹配本轮实例标识 `b05-a430f7c37bc2`。报告保留了实例标识和通过结果，逐服务匹配计数仅输出到当时的终端。OAP 拓扑查询同时得到下表中三条有向调用边。
+
+| 真实请求及结果 | Trace ID | 客户端 | Gateway 入站 | 最下游入站 |
+| --- | --- | ---: | ---: | --- |
+| `GET /api/content/cities`，八城目录 200 | `34d04ae44ed248e588c2ca495ce922d1.39.17961820499370001` | 420.8 ms | 406 ms | Content 363 ms，HTTP 200，错误标记 false |
+| `GET /api/profile/me`，新账号尚无画像 404 | `34d04ae44ed248e588c2ca495ce922d1.42.17961820504110001` | 384.7 ms | 316 ms | Profile 202 ms，HTTP 404，错误标记 true |
+
+每列耗时均为该次请求在对应位置的观测值。以下保留同一请求内已匹配的跨进程父子引用，格式为 `segmentId / spanId`。
+
+| 请求 | OAP 拓扑边 | 出站组件 | 调用方 Exit | 下游 Entry |
+| --- | --- | --- | --- | --- |
+| 城市目录 | Gateway → Content | `spring-cloud-gateway` | `34d04ae44ed248e588c2ca495ce922d1.39.17961820499500022 / 1` | `be0c742509f34363acb06ed410250238.43.17961820499750000 / 0` |
+| 未初始化画像 | Gateway → Learning | `spring-cloud-gateway` | `34d04ae44ed248e588c2ca495ce922d1.42.17961820504120022 / 1` | `d6525563f9fa471db80c878aac8cecbf.47.17961820504130000 / 0` |
+| 未初始化画像 | Learning → Profile | `JdkHttp` | `d6525563f9fa471db80c878aac8cecbf.47.17961820504130000 / 1` | `d7563d68bab540ab8a87386c98fbabfd.46.17961820505130000 / 0` |
+
+画像 trace 在同一 Learning segment 内由入站 span 0 延续到 RestClient 出站 span 1，随后到达返回 404 的 Profile。客户端也收到预期的未初始化业务状态。本次异常定位覆盖该业务 404，部署范围为本地单节点 OAP、fixed 模式的 Learning → Profile。
+
+**隐私与清理。** `privacyChecked` 包含 `register`、`login`、`cities`、`uninitialized_profile`。这些样本的 span 中未检出本次检测的 JWT、签名密钥、内部密钥、密码、测试用户名、禁采标签或 span 日志。清理核对显示，四个业务 PID 均已退出，匹配本轮运行目录或启动器的 Java/Python 进程为 0，8580、8582、8583、8584、11800、12800、18080 七个端口的监听数为 0。
