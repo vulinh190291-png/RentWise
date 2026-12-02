@@ -3,7 +3,7 @@
 # RentWise
 
 > 居住探索、生活灵感、城市比较与租房学习｜当前工程基线 v0.4
-> 文档更新：2026-12-01；源码基线：b1fc3dd（含Integration v0.4-A/B/C）；实现与运行验收分别记录。
+> 文档更新于 2026-12-02。Backend Foundation 本地验收完成，下一阶段为 Phase 03 内容与数据体系建设。
 
 ## 1. 项目简介
 
@@ -91,7 +91,7 @@ RentWise/
 python -B tools/backend_foundation.py
 ```
 
-同一入口加 `--keep` 可在通过后保留环境，按 Enter 结束。启动器把当前四模块源码和 POM 复制到新的临时目录，一次 Maven reactor 打包并记录四个 JAR 的 SHA-256。Gateway、Learning、Profile、Content 分别监听 8680、8682、8683、8684。下文各模块的独立启动方式仍可用于开发。
+同一入口加 `--keep` 可在通过后保留环境，按 Enter 结束。启动器把当前四模块源码和 POM 复制到新的临时目录，一次 Maven reactor 打包并记录四个 JAR 的 SHA-256。已有成功构建时，追加 `--reuse-build <原运行目录>`，启动器校验全部 POM、`src/main` 文件及四个 JAR 的原始哈希，使用新目录保存这次验收证据。Gateway、Learning、Profile、Content 分别监听 8680、8682、8683、8684。
 
 - 准备 Java 17、Maven、Python 3、MySQL 客户端以及本地 MySQL 和 Nacos（8848/9848，支持本地 v1 配置及发现 API）。SkyWalking 使用已有 OAP 10.1.0 和 Java Agent 9.6.0，默认工具目录为 `%TEMP%/rentwise-backend05-kit`，可用 `--kit` 指定位置。OAP 使用独立的内存存储与回环端口 11800、12800。
 - 使用 [Backend 06](docs/engineering/backend-06-sentinel.md) 约定的空闲 V003 学习测试库、配对画像库和本机数据库环境变量。Content 只读已初始化的 `rentwise_content_v04`。专用账号和学习记录保留在隔离库。启动器使用 `ddl-auto=validate`、关闭 SQL 初始化，临时生成 JWT 签名及服务间密钥。
@@ -99,6 +99,14 @@ python -B tools/backend_foundation.py
 - 从 Gateway 验证未登录 401、注册及登录、八城目录、目录 429、京沪六维对比，再完成诊断十题、训练一题、测评五题并读取五主题画像。退出条件包括数据库事实数及三个版本一致，以及 OAP 中可沿同一 trace 跨进程定位的两条请求路径。脱敏结果在脚本打印目录的 `evidence.json`，只有完成全部断言及清理才写入 `passed`。[统一启动器](tools/backend_foundation.py)
 
 > 本分支Backend 03要求先审查[V003维护窗口](docs/engineering/backend-03-failure-recovery.md#v003迁移预检备份与恢复)，再升级全部Profile、启动新Learning。本机验收库已迁移 V003，其他环境仍需独立核验；不要混跑旧Worker。Profile新增snapshotVersion确认字段，缺失或落后确认会被新Learning拒绝。V003没有在本轮自动执行。
+
+京沪比较的跨进程追踪补验已通过。需要复核同一构建时，可在仓库根目录使用以下只读业务探针。
+
+```powershell
+python -B tools/backend_foundation.py --reuse-build "$env:TEMP/rentwise-foundation-9kw5501m" --compare-trace-only
+```
+
+该模式复用四个已校验的 JAR 和相同的四服务配置，只发起一次公开比较查询。新证据的 `scope=compare-trace`，通过时包含 Content 的 HTTP 状态、trace ID 及跨进程引用两端的 segment/span ID。完整业务结果保留在[当前架构的联合实测记录](docs/architecture/current/v0.4.md#本地分布式追踪)。
 
 ### 6.1 准备条件
 
@@ -209,7 +217,7 @@ npm run build
 
 ## 9. 历史初代源码后续构想（不作为当前执行路线）
 
-以下保留当时课程/架构候选，不自动批准。现行五阶段顺序以[Product Roadmap](docs/product/roadmap.md)为准；当前前端优先。
+以下保留当时课程/架构候选，不自动批准。现行五阶段顺序以[Product Roadmap](docs/product/roadmap.md)为准。下一阶段为 Phase 03 内容与数据体系建设。
 
 - 将 User、Training、Profile、Plan 四个业务边界逐步独立部署。
 - 将 Learning → Profile 的固定地址调用升级为通过服务发现寻址，并补充跨服务异常与超时验证。

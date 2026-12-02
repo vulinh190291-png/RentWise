@@ -71,7 +71,7 @@ def build(work):
 
 
 @contextmanager
-def service(role, jars, work, credentials, settings, *, vm_args=(), discovery=False):
+def service(role, jars, work, credentials, settings, *, vm_args=(), discovery=False, startup_evidence=None):
     port = PORTS[role]
     log = work / (role + ".log")
     command = ["java", "-Xmx384m", "-XX:ActiveProcessorCount=2", f"-Dcsp.sentinel.log.dir={work / role}",
@@ -82,8 +82,10 @@ def service(role, jars, work, credentials, settings, *, vm_args=(), discovery=Fa
         start_offset = out.tell()  # A restarted Profile appends to the same file.
         proc = subprocess.Popen(command, cwd=work, env={**LOCAL, **credentials}, stdout=out,
                                 stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        started = time.monotonic()
+        ready = False
         try:
-            deadline = time.monotonic() + 90
+            deadline = started + 90
             while proc.poll() is None and time.monotonic() < deadline:
                 with log.open("rb") as current:
                     current.seek(start_offset)
@@ -95,17 +97,26 @@ def service(role, jars, work, credentials, settings, *, vm_args=(), discovery=Fa
                     continue
                 try:
                     with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                        ready = True
                         break
                 except OSError:
                     time.sleep(0.25)
             else:
                 content = log.read_bytes().lower()
                 loopback = any(msg in content for msg in (b"unable to establish loopback", b"invalid argument: connect"))
-                reason = "Java loopback" if loopback else "startup failed"
+                code = proc.poll()
+                reason = "readiness timeout" if code is None else f"JVM exited with code {code} (0x{code & 0xffffffff:08x})"
+                if loopback:
+                    reason += ", Java loopback"
+                print(f"{role} PID {proc.pid}: {reason}", flush=True)
                 raise RuntimeError(f"{role}: {reason}; see {log}")
             yield
         finally:
-            if proc.poll() is None:
+            code = proc.poll()
+            if startup_evidence is not None and not ready:
+                startup_evidence[role] = {"pid": proc.pid, "elapsedMs": round((time.monotonic() - started) * 1000),
+                                          "exitCodeBeforeCleanup": code, "aliveBeforeCleanup": code is None}
+            if code is None:
                 proc.terminate()
                 try:
                     proc.wait(timeout=10)
