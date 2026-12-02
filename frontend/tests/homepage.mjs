@@ -17,12 +17,17 @@ try {
    const photos=await page.locator('.city figure img').evaluateAll(imgs=>imgs.map(img=>({width:img.clientWidth,height:img.clientHeight,fit:getComputedStyle(img).objectFit})))
    assert.equal(photos.length,3)
    for(const photo of photos){assert.ok(Math.abs(photo.width/photo.height-4/3)<.02);assert.equal(photo.fit,'contain')}
-   for(const link of await page.locator('.masthead nav a,.account a,.footer nav a,figcaption a,.primary').all()){
+   for(const link of await page.locator('.masthead nav a,.account a,.footer nav a,figcaption summary,.primary').all()){
     const box=await link.boundingBox();assert.ok(box && box.height>=44,'mobile touch target height')
    }
    for(const caption of await page.locator('figcaption').all()){
     assert.ok(await caption.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=12))
-    assert.equal(await caption.locator('a').count(),2)
+    const credit=caption.locator('details')
+    assert.equal(await credit.evaluate(el=>el.open),false)
+    await credit.locator('summary').press('Enter')
+    assert.equal(await credit.locator('a:visible').count(),2)
+    await credit.locator('summary').press('Space')
+    assert.equal(await credit.evaluate(el=>el.open),false)
    }
   }
   assert.ok(await page.locator('a[href="/compare"]').count()>0)

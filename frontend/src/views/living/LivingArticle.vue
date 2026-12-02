@@ -29,7 +29,7 @@ watch(()=>route.params.slug,async()=>{await nextTick();title.value?.focus()})
 <p class="deck">{{article.deck}}</p>
 <small>{{article.author}} · 更新 {{article.updated}}</small>
 </header>
-<EditorialPhoto v-if="selectedPhoto" :key="article.slug" :src="photo.image" :alt="photo.alt" :width="photo.imageWidth" :height="photo.imageHeight" :author="photo.photographer" :source="photo.source" license="Unsplash License" license-url="https://unsplash.com/license" note="原图等比展示；灵感参考，不是商品或房源" priority/>
+<EditorialPhoto v-if="selectedPhoto" variant="article" :key="article.slug" :src="photo.image" :alt="photo.alt" :width="photo.imageWidth" :height="photo.imageHeight" :author="photo.photographer" :source="photo.source" license="Unsplash License" license-url="https://unsplash.com/license" note="原图等比展示；灵感参考，不是商品或房源" priority/>
 <div v-if="!selectedPhoto" class="living-placeholder" role="status">专题摄影待补充<br>
 <small>尚无经授权的对应摄影，此处为文字占位。</small>
 </div>
@@ -48,7 +48,7 @@ watch(()=>route.params.slug,async()=>{await nextTick();title.value?.focus()})
 <h2>署名、来源与阅读边界</h2>
 <p>本文由 {{article.author}} 撰写，为原创编辑建议，不是专业检测、效果保证或商品测评。</p>
 <SourceList :sources="article.sources"/>
-<p>摄影作者、作品与许可随图展示；未改变图片原有许可。</p>
+
 </section>
 </div>
 <RelatedReading :key="article.slug" :items="[...citiesForLiving(article.slug),...learningForLiving(article.slug)]" title="沿着这个问题，继续阅读。"/>

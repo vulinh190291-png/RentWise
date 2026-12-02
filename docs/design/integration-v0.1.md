@@ -6,8 +6,36 @@
 > Project: RentWise v0.4 / Phase 02
 > Baseline: feat/integration-v0.4 / 01ac580（C实施起点，完整保留A/B）
 > Owner: 项目负责人
-> Updated: 2026-11-30
+> Updated: 2026-12-02
 > Source: 用户本轮范围、既有业务设计规格、当前Vue/CSS与实际浏览器前后对照
+
+## Phase 03 前的摄影与署名整理（2026-12-02）
+
+适用范围：首页摄影、Explore 介绍图与城市故事、Living 精选与专题、Compare 住房建筑双城图、登录及 My RentWise 的摄影。共用 [EditorialPhoto](../../frontend/src/components/home/EditorialPhoto.vue)。正文引用继续使用 [SourceList](../../frontend/src/components/content/SourceList.vue)。
+
+| 场景 | 尺寸与裁切 |
+| --- | --- |
+| 同组预览，例如首页城市故事和 Compare 住房图 | 统一采用 4:3 画框，宽度随栏位变化且不超过 480px（最高 360px），用 `contain` 显示全图 |
+| 精选与介绍主图 | 精选图按素材比例展示，最大宽度 720px，并服从页面栏宽。Explore 介绍图沿用 `cover`，桌面高不超过 210px，手机不超过 180px |
+| 长文摄影 | 原比例，常规最大宽度 900px。竖幅故事在桌面保留旁注，图宽不超过 440px，手机按原比例单列且不超过 390px |
+
+图与署名以同一个 figure 关联，图注间距使用设计系统的 8px。默认展示作者与许可名称，保留必要的地点、年代或身份提示。使用原生展开控件提供作品原页、许可链接和版本或改动说明。控件支持键盘操作、可见焦点，手机触控高度至少 44px。正文出处、Compare 数据来源及地图版权继续按各自规格显示。
+
+新增摄影前先核对具体授权与署名要求。若条款要求署名字符串、作品标题、许可链接或其他通知持续可见，应直接展示相应信息。记录浏览器裁切方式及实际图像文件的变换，按许可处理衍生版本。现有上海 CC BY-SA 3.0、苏州 CC BY 2.0、北京 CC0 及 Unsplash 作品沿用逐图记录。[城市摄影授权](../product/explore/city-sources.md) · [参考摄影授权](assets-attribution.md)
+
+验收使用 Windows Edge 158.0.4370.45 的 1440px 与 390px 模拟视口。首页城市篇、Explore 介绍、上海与北京故事、Living 专题及 Compare 住房图均有前后截图。另检查了 Living 精选、登录及 My RentWise 相关摄影。Compare 和 My RentWise 使用本地界面夹具。截图位于项目外层 `04_版本交付/摄影与署名整理/2026-12-02`。TypeScript 与生产构建通过。
+
+### 首页居住故事封面选图（2026-12-02 已定稿）
+
+首页采用 **Editorial Architecture × Everyday Living** 摄影方向。选择能同时读出建筑和日常使用方式的中景，例如胡同的宽度、里弄与街面的连接、河岸与住宅的距离。三张并排看时，主体应清楚、尺度接近，保留各城砖墙、树影与水面的自然色差。优先高清横幅、柔和光线及低至中等饱和度。黑白、强滤镜、以地标打卡为主或背景过于杂乱的照片不作为这组封面。
+
+选片时用桌面三栏与手机单栏复核相同的 4:3 取景，确认屋檐、门洞和桥岸等辨识点完整。先核实地点、作者、作品原页、许可及裁切条件，再保存经确认的轻量封面。北京和上海沿用原幅缩略图，苏州使用选片时确认的裁切。首页用 [独立封面数据](../../frontend/src/data/homeStoryCovers.ts) 关联同名城市故事，长文继续使用其[正文摄影与来源](../product/explore/city-sources.md)。
+
+| 已选封面 | 作品及署名 | 许可与实际处理 |
+| --- | --- | --- |
+| BJ-01 · 北京灰砖胡同 | FLASHPACKER TRAVELGUIDE，《Hutong, Gasse in Peking, alley in Beijing》。[作者原页](https://www.flickr.com/photos/flashpacker-travelguide/44042315480/) · [Commons 授权记录](https://commons.wikimedia.org/?curid=74453627) · [作者网站](https://flashpacker-travelguide.de/peking-sehenswuerdigkeiten-tipps/) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)。4032 × 3024 原图的 960 × 720 缩略版，保留原幅。 |
+| SH-02 · 上海步高里入口 | © Peter Potrowl，《Shanghai - Cité Bourgogne - 3》。[作者作品页](https://commons.wikimedia.org/?curid=10301155) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。1824 × 1368 原图的 960 × 720 缩略版。按作者要求，完整署名紧邻图像并在来源折叠时可见。 |
+| SZ-02 · 苏州平江路石桥与河岸 | kevinmcgill，《KAM_7835》。[作者原页](https://www.flickr.com/photos/kevinamcgill/6650471907/) · [Commons 授权记录](https://commons.wikimedia.org/?curid=31690106) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)。1913 × 1380 原图的 960 × 693 缩略版左裁 20px、右裁 16px，导出 924 × 693 JPEG，保留原色。裁切版沿用同一许可，页面注明改动。 |
 
 ## v0.4-C 组件治理与性能（2026-11-30）
 

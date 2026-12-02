@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
+import {housingStories} from '../../data/housingShowcase'
 import SourceList from '../../components/content/SourceList.vue'
 import RelatedReading from '../../components/content/RelatedReading.vue'
 import {livingForCity,compareLocation} from '../../data/crossBusiness'
@@ -19,7 +21,7 @@ const loading = ref(true)
 const failed = ref(false)
 const detailOpen = ref(false)
 const mapNotice = ref(false)
-const imageFailed = ref(false)
+const courtyard = computed(() => housingStories.find(story => story.id === 'courtyard')!)
 const search = ref<HTMLInputElement>()
 const title = ref<HTMLElement>()
 const mapButton = ref<HTMLButtonElement>()
@@ -87,7 +89,10 @@ onBeforeUnmount(() => {
   <a class="skip" href="#city-search">跳至城市搜索</a>
 
   <main class="rw-container">
-   <section class="intro" aria-labelledby="explore-title"><div><p class="rw-kicker">EXPLORE / 中国城市居住笔记</p><h1 id="explore-title"><span>从一座城，</span><span>读懂一种生活。</span></h1><p>从院落、街巷到日常空间，探索不同的居住方式。<br class="desktop-break" />先认识一座城，再把观察带进自己的租住选择。</p></div><figure v-if="!imageFailed"><img src="/images/housing-courtyard.webp" width="1400" height="933" alt="庭院空间摄影参考，不对应本页城市" @error="imageFailed=true" /><figcaption>空间观察参考 · 非城市实景<br /><a href="https://unsplash.com/photos/uj3VsJLhWE4" target="_blank" rel="noopener noreferrer">Erwan Hesry / Unsplash（新窗口）</a></figcaption></figure></section>
+   <section class="intro" aria-labelledby="explore-title"><div><p class="rw-kicker">EXPLORE / 中国城市居住笔记</p><h1 id="explore-title"><span>从一座城，</span><span>读懂一种生活。</span></h1><p>从院落、街巷到日常空间，探索不同的居住方式。<br class="desktop-break" />先认识一座城，再把观察带进自己的租住选择。</p></div><EditorialPhoto variant="banner" :src="courtyard.image" :width="courtyard.imageWidth" :height="courtyard.imageHeight"
+    alt="法国乡间住宅与庭院参考摄影" :author="courtyard.photographer" :source="courtyard.source"
+    license="Unsplash License" license-url="https://unsplash.com/license"
+    description="法国乡间住宅 · 空间参考" note="该摄影用于空间观察，拍摄地点与本页城市档案无关。" priority /></section>
    <div class="section-heading"><div><p class="rw-kicker">01 / CITY NOTEBOOK</p><h2>城市不同，日常各有答案。</h2></div><button ref="mapButton" class="text-button" :aria-expanded="mapNotice" aria-controls="map-notice" @click="mapNotice=!mapNotice">地图接入说明</button></div>
    <section v-if="mapNotice" id="map-notice" class="notice"><h3>地图按需连接</h3><p>点击打开交互地图后连接高德服务。连接失败时仍可使用城市目录；地图版权与审图信息保留在画布内。</p><button class="rw-button" @click="closeMap">返回城市浏览</button></section>
    <button v-if="!showMap && cities.length" class="rw-button" @click="showMap=true">打开交互地图</button>
@@ -138,12 +143,11 @@ a { color:inherit; text-underline-offset:5px; }.skip { position:absolute; top:-1
 @media(max-width:1100px) { .intro { gap:24px; }.city-browser { padding:20px; }.city-detail { padding:24px; }.facts { gap:18px; }.section-heading h2 { font-size:20px; } }
 @media(max-width:767px) {nav { gap:16px; font-size:12px; }.intro { display:block; padding:24px 0; }.intro h1 { font-size:28px; }.intro h1 span { display:block; }.intro figure { height:150px; margin-top:20px; }.desktop-break { display:none; }.section-heading { align-items:flex-start; flex-direction:column; gap:4px; padding-top:0; }.workspace { display:block; border-radius:16px; }.city-detail { display:none; padding:20px; }.detail-open .city-browser { display:none; }.detail-open .city-detail { display:block; }.facts { grid-template-columns:1fr; gap:20px; }.detail-heading h2 { font-size:40px; }.risk { padding:20px; }.city-choice { padding:18px 10px; } }
 
-.intro h1{text-wrap:balance}.intro figcaption{font-size:13px;line-height:1.8}
-.intro figcaption a{display:inline-flex;align-items:center;min-height:32px}
+.intro h1{text-wrap:balance}
 .count,.city-choice small,.city-detail small{font-size:12px}
 .city-detail p{line-height:1.95}.city-detail .sources :deep(a){display:inline-block;padding-block:5px}
 .city-choice{transition:background-color var(--rw-fast),color var(--rw-fast)}
-@media(max-width:767px){.intro figure{height:180px}.intro figcaption a{min-height:44px}.city-detail .sources :deep(a){min-height:44px}}
+@media(max-width:767px){.city-detail .sources :deep(a){min-height:44px}}
 
 </style>
 

@@ -9,8 +9,9 @@ try{
  const imageRequests=[];page.on('request',r=>{if(r.resourceType()==='image')imageRequests.push(new URL(r.url()).pathname)})
  await page.setViewportSize({width:1440,height:700});await page.goto(base+'/',{waitUntil:'networkidle'});await page.locator('.home').waitFor()
  assert.ok((await page.locator('.city figure').first().boundingBox()).y>700)
- assert.ok(!imageRequests.includes('/images/stories/beijing-courtyard.jpg'),'offscreen preview should not compete with hero')
- await page.locator('.city figure').first().scrollIntoViewIfNeeded();await page.locator('.city figure img').first().waitFor();await page.locator('.city figure img').first().evaluate(el=>el.decode());assert.ok(imageRequests.includes('/images/stories/beijing-courtyard.jpg'))
+ const beijingCover='/images/story-covers/beijing-hutong.jpg'
+ assert.ok(!imageRequests.includes(beijingCover),'offscreen preview should not compete with hero')
+ await page.locator('.city figure').first().scrollIntoViewIfNeeded();await page.locator('.city figure img').first().waitFor();await page.locator('.city figure img').first().evaluate(el=>el.decode());assert.ok(imageRequests.includes(beijingCover))
  for(const width of [390,1440])for(const [route,selector,name] of [['/','.hero-photo','hero'],['/','.city figure','preview'],['/living/room-for-everyday','.living-page>figure','article']]){
   await page.close();page=await browser.newPage();page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));console.log(name,width);await page.setViewportSize({width,height:900});await page.goto(base+route);const figure=page.locator(selector).first(),img=figure.locator('img');await figure.scrollIntoViewIfNeeded();await img.waitFor();await img.evaluate(el=>el.decode());await page.waitForTimeout(500)
   const source=await img.getAttribute('src'),before=(await img.boundingBox()).height

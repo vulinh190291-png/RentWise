@@ -74,7 +74,7 @@ async function handleLogin() {
 <div class="rw-auth learning-experience login-experience">
  <a class="site-skip" href="#login-form">跳至登录表单</a>
  <main class="rw-container login-split learning-enter">
-  <section class="login-editorial"><p class="learning-kicker">MY RENTWISE / YOUR OWN PACE</p><h1>让每一次选择，<br>更有自己的把握。</h1><EditorialPhoto :src="photo.image" :alt="photo.alt" :width="photo.imageWidth" :height="photo.imageHeight" :author="photo.photographer" :source="photo.source" license="Unsplash License" license-url="https://unsplash.com/license" note="居住空间参考摄影 · 非可租房源" priority/><p class="login-note">从读懂一条租约开始，慢慢建立自己的居住判断。</p></section>
+  <section class="login-editorial"><p class="learning-kicker">MY RENTWISE / YOUR OWN PACE</p><h1>让每一次选择，<br>更有自己的把握。</h1><EditorialPhoto variant="feature" :src="photo.image" :alt="photo.alt" :width="photo.imageWidth" :height="photo.imageHeight" :author="photo.photographer" :source="photo.source" license="Unsplash License" license-url="https://unsplash.com/license" note="居住空间参考摄影 · 非可租房源" priority/><p class="login-note">从读懂一条租约开始，慢慢建立自己的居住判断。</p></section>
   <section id="login-form" class="login-side" tabindex="-1" aria-labelledby="login-title"><p class="learning-kicker">WELCOME BACK</p><h2 id="login-title">欢迎回来。</h2><p class="login-note">登录 My RentWise，继续你的学习旅程。</p>
      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" :disabled="submitting" @submit.prevent="handleLogin">
       <el-form-item label="用户名" prop="username"><el-input id="username" v-model="form.username" autocomplete="username" placeholder="输入用户名" size="large" :prefix-icon="User" /></el-form-item>
@@ -93,7 +93,7 @@ async function handleLogin() {
 .login-split{padding-block:40px 56px}.login-editorial h1{margin:16px 0 24px;text-wrap:balance}
 .login-side{box-shadow:var(--rw-shadow)}.login-side h2{letter-spacing:-.03em}
 .login-editorial .login-note{max-width:34em;margin:16px 0 0}
-@media(min-width:768px){.login-editorial :deep(img),.login-editorial :deep(.fallback){max-height:340px;object-fit:contain;object-position:left center}}
+@media(min-width:768px){.login-editorial :deep(.photo-frame){max-width:604px}}
 @media(max-width:767px){.login-split{padding-block:28px 40px}.login-editorial h1{line-height:1.5}.login-side{box-shadow:none}}
 
 </style>
