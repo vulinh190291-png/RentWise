@@ -74,7 +74,7 @@ try{
   assert.equal(await page.locator('[data-reveal="pending"]').count(),0,'live reduced-motion change must reveal every pending element');checks++
   await page.goto(base+'/compare');await page.locator('.compare-section').last().waitFor();await scrollRead(page)
   assert.equal(await page.locator('meter').first().evaluate(e=>getComputedStyle(e).animationName),'none');checks++
-  await page.goto(base+'/living');await page.getByRole('button',{name:'生活方式',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('.living-row').length===1);assert.equal(await page.locator('.living-row').count(),1);checks++
+  await page.goto(base+'/living');await page.getByRole('button',{name:'生活方式',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('.living-row').length===4);assert.equal(await page.locator('.living-row').count(),4);checks++
   await page.getByRole('link',{name:'把片刻户外，放进一天里。 ↗',exact:true}).click();await page.locator('.living-reading').waitFor();checks++
   // No IntersectionObserver must leave Compare usable (previous code throws here).
   const fallback=await browser.newPage();await setup(fallback)
