@@ -12,7 +12,6 @@ const route=useRoute()
 const selectedArticle=computed(()=>livingArticles.find(a=>a.slug===route.params.slug))
 const selectedPhoto=computed(()=>selectedArticle.value?livingPhoto(selectedArticle.value):undefined)
 const article=computed(()=>selectedArticle.value ?? livingArticles[0]!)
-const photo=computed(()=>selectedPhoto.value ?? livingPhoto(livingArticles[0]!)!)
 const title=ref<HTMLElement>()
 watch(()=>route.params.slug,async()=>{await nextTick();title.value?.focus()})
 </script>
@@ -24,12 +23,12 @@ watch(()=>route.params.slug,async()=>{await nextTick();title.value?.focus()})
 </nav>
 <template v-if="selectedArticle">
 <header>
-<p class="kicker">LIVING / {{article.category}} / 编辑示例</p>
+<p class="kicker">LIVING / {{article.category}} / 原创专题</p>
 <h1 ref="title" tabindex="-1">{{article.title}}</h1>
 <p class="deck">{{article.deck}}</p>
 <small>{{article.author}} · 更新 {{article.updated}}</small>
 </header>
-<EditorialPhoto v-if="selectedPhoto" variant="article" :key="article.slug" :src="photo.image" :alt="photo.alt" :width="photo.imageWidth" :height="photo.imageHeight" :author="photo.photographer" :source="photo.source" license="Unsplash License" license-url="https://unsplash.com/license" note="原图等比展示；灵感参考，不是商品或房源" priority/>
+<EditorialPhoto v-if="selectedPhoto" variant="article" :key="article.slug" v-bind="selectedPhoto" priority/>
 <div v-if="!selectedPhoto" class="living-placeholder" role="status">专题摄影待补充<br>
 <small>尚无经授权的对应摄影，此处为文字占位。</small>
 </div>

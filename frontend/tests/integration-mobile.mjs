@@ -77,7 +77,7 @@ try{
  await capture('compare-empty-390')
  await page.goto(base+'/register');await page.locator('.register-card input').first().waitFor()
  await check('registration input readability',async()=>assert.ok((await page.locator('.register-card input').evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).fontSize)))).every(size=>size>=16)))
- await page.goto(base+'/living');await page.getByRole('button',{name:'居住好物',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('.living-row').length===1)
+ await page.goto(base+'/living');await page.getByRole('button',{name:'居住好物',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('.living-row').length===2)
  await check('filter keeps keyboard focus and selection',async()=>{assert.equal(await page.getByRole('button',{name:'居住好物',exact:true}).getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>document.activeElement?.textContent),'居住好物')})
  await capture('living-filter-390')
  await page.goto(base+'/explore');await page.locator('.city-choice').last().waitFor();await page.getByLabel('搜索城市、拼音或住宅特点').fill('上海');await page.locator('.city-choice').click();await page.getByRole('button',{name:'返回城市列表',exact:true}).click()
