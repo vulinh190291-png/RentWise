@@ -36,3 +36,21 @@
 - `housing-apartment.webp` SHA-256：`9eeb06d310584fa33a553a1fe39a725ee7079255edda15f81ab4491757435eb6`
 - `housing-duplex.webp` SHA-256：`727799de6642396765382647af6904a690e8bd8e155432a892609ba577d9b7fc`
 - `housing-courtyard.webp` SHA-256：`005438e2a33afc911eeee4fac30285ff9e0fa7ae5f43db2db42908c7d1b03641`
+
+## 对外 README 实装截图（2026-12-03）
+
+状态：已核对并复用历史验收图；本轮没有重新截图、运行页面或扩大验收结论。对应工程 v0.4 / 内容基线 156fe0e。三张 PNG 原字节复制至 `docs/assets/showcase/`，README 统一显示宽度 800px，保留原比例，不裁切、改字或合成；截图内摄影按各自许可授权，不能统一当作项目自有素材。
+
+| 文件 | 已有验收来源（外层资料库相对位置） | 原尺寸 | SHA-256 |
+| --- | --- | --- | --- |
+| [homepage-city-stories.png](../assets/showcase/homepage-city-stories.png) | `04_版本交付/城市故事封面评选/2026-12-02/首页实装-1440.png` | 1280 × 1036 | `9b4d57d07153326cb04b1ded62d91432bb7a9b1a3fcf9388125d51ac42bbb635` |
+| [explore-lijiang.png](../assets/showcase/explore-lijiang.png) | `04_版本交付/Phase03-Explore-丽江黄山哈尔滨/lijiang-1440.png` | 1440 × 4221 | `64f74a36bd40ea904c40081753d5eb16eecfb46436466b1231c46d2ae6036a6c` |
+| [living-room-to-breathe.png](../assets/showcase/living-room-to-breathe.png) | `04_版本交付/Phase03-Living-六篇专题/room-to-breathe-1440.png` | 1440 × 3458 | `da40a1c241b4983b45f751b1eab4eeab8f28fe632818f0344699f07f5537cfb5` |
+
+来源与许可：
+
+- 首页三城封面：FLASHPACKER TRAVELGUIDE / CC BY-SA 2.0、© Peter Potrowl / CC BY 3.0、kevinmcgill / CC BY-SA 2.0。原作品、作者和苏州裁切说明见[Integration 逐图规范](integration-v0.1.md#首页居住故事封面选图2026-12-02-已定稿)，README 图旁也列明作者、作品页及许可；截图未再修改摄影。
+- 丽江：G41rn8，《Lijiang Oct 2007 232》，玉湖村洛克旧居院落；[作品](https://commons.wikimedia.org/?curid=47588185)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。页面采用等比缩略图，详见[八城内容与摄影记录](../product/explore/city-sources.md)。
+- Living：Gabriel Beaudry，《NY loft bedroom》；[作品](https://commons.wikimedia.org/?curid=61724267)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。正文封面已按审核选择裁成 4:3，截图保留实际页面展示；见[Living 规格](living-v0.1.md)。
+
+均为真实浏览器渲染的公开静态内容，无账户登录态、JWT、密钥、地址栏、本机私人路径或数据库画面。首页是区域截图，另外两张为 1440px 模拟视口的全页截图；不能视为物理设备验证、地图运行证据或业务接口验收。原截图文件没有 PNG 文本/EXIF 元数据（本轮静态核对）；本轮不重新核验远程授权网页，沿用已审批逐图来源记录。
