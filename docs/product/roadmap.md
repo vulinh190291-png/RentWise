@@ -6,14 +6,14 @@
 > Project: RentWise v0.4 及后续演进
 > Baseline: feat/phase03-living-content（Living 内容）；35aaff9（含 Explore 八城内容）；Backend Foundation 四服务业务基线 4bfe8d6
 > Owner: 项目负责人（阶段执行与验收负责人待指定）
-> Updated: 2026-12-03
+> Updated: 2026-12-04
 > Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01本地阶段收尾与Backend 02明确授权，历史验收保留原日期与环境
 
 ## 当前优先级与状态口径
 
-2026-12-03，用户确认技术答辩准备优先，当前业务开发及 Phase 03 内容扩充冻结。沿用现有 Foundation 能力整理持续运行环境与证据，答辩后恢复内容建设需另行确认。操作入口见[答辩运行说明](../../README.md#技术答辩持续运行环境2026-12-03)，五阶段路线和历史验收记录继续有效。
+2026-12-03，用户确认技术答辩准备优先，当前业务开发及 Phase 03 内容扩充冻结。沿用现有 Foundation 能力整理持续运行环境与证据，答辩后恢复内容建设需另行确认。操作入口见[本机持续答辩说明](../engineering/local-run.md#defense)，五阶段路线和历史验收记录继续有效。
 
-**内容阶段进度（答辩冻结前）：Phase 03 内容与数据体系建设。** Explore 首批八城档案已各自关联一篇居住故事，Phase 03-C Living 已在本地内容分支完成，三个栏目各四篇。其余业务内容范围、Compare 指标口径及维护责任待确认，前端人工点击与真机验收继续保留。[Explore 内容规格](explore/city-sources.md) · [Living 规格与逐图授权](../design/living-v0.1.md)
+**内容阶段进度（答辩冻结前）：Phase 03 内容与数据体系建设。** Explore 首批八城档案已各自关联一篇居住故事，Phase 03-C Living 的三个栏目各四篇。两批内容均已进入开发集成基线 d4ce3ec（含 PR #31）。其余业务内容范围、Compare 指标口径及维护责任待确认，前端人工点击与真机验收继续保留。[Explore 内容规格](explore/city-sources.md) · [Living 规格与逐图授权](../design/living-v0.1.md)
 
 遵循[唯一产品愿景](vision.md)。**2026-11-30用户已确认后端优先、前端冻结功能扩展；Backend 01服务通信标准化本地阶段验收完成。** 这明确调整此前前端优先要求，但不表示Phase 02/03/04整体完成；2026-12-01用户确认Backend 02本地持久化与并发正确性验收完成；随后用户授权Backend 03，已完成本机 V003、正常五实例联调与隔离整服务故障恢复，本地阶段验收完成。历史 Profile 502 精确归因移交 Backend Final。Backend 04 已获授权，Gateway 鉴权、CORS 与 Nacos Config 已实现，6 项定向测试通过。真实登录链路及同一 Gateway 进程的 Nacos 刷新已通过，临时配置和进程已确认清理，Backend 04 本地阶段结束。Redis 等后续专项仍待授权。见[Backend 01规格与证据](../engineering/backend-01-service-discovery.md)。
 
@@ -21,7 +21,7 @@
 
 Backend 06 的两项定向测试及本机固定地址专项已通过。真实目录限流、画像熔断及 Worker 恢复均已取得脱敏证据。[Backend 06 唯一规格](../engineering/backend-06-sentinel.md)
 
-2026-12-02，Backend Foundation 达到本地退出条件。联合运行 `rentwise-foundation-g2eajo8x` 验证了 Nacos Discovery/Config、Gateway JWT、Sentinel、四服务 Agent 注册、京沪比较及学习闭环。同批四包的 `rentwise-foundation-_ukado6y` 定向补验取得京沪比较 Gateway → Content 的真实跨进程引用。Phase 04 业务深化及 Phase 05 生产交付保留各自退出条件。[联合验收与 Trace 证据](../architecture/current/v0.4.md#本地分布式追踪) · [运行说明](../../README.md#6-本地运行)
+2026-12-02，Backend Foundation 达到本地退出条件。联合运行 `rentwise-foundation-g2eajo8x` 验证了 Nacos Discovery/Config、Gateway JWT、Sentinel、四服务 Agent 注册、京沪比较及学习闭环。同批四包的 `rentwise-foundation-_ukado6y` 定向补验取得京沪比较 Gateway → Content 的真实跨进程引用。Phase 04 业务深化及 Phase 05 生产交付保留各自退出条件。[联合验收与 Trace 证据](../architecture/current/v0.4.md#本地分布式追踪) · [Foundation 运行说明](../engineering/local-run.md#foundation)
 
 历史本地交付：[Backend 02业务正确性与并发控制](../engineering/backend-02-business-consistency.md)。本地退出条件已满足：保留重复/并发/异载荷/状态/回滚/快照乱序定向证据，V002已于2026-11-30迁移至本机学习库，单实例正常闭环与双实例首次完成竞争完成实测。隔离MySQL证明回滚/MVCC等边界，真实HTTP证明所列单/双实例场景，二者不混写。
 
@@ -45,9 +45,9 @@ Backend 01退出证据：真实正常学习链路、双实例分配、单实例�
 | --- | --- | --- | --- | --- | --- |
 | Phase 01 | 四大核心业务 MVP 与基础架构 | MVP主体已落地，已有局部真实验收；正式阶段签收待确认，不是生产完成 | 四业务边界、内容来源、学习契约及独立数据归属明确 | 四业务核心路径可用；MVP证据和例外清楚；未实现/未验证项进入待办，不伪造完整内容或可比数据 | [Explore集成](../design/explore-integrated-validation.md)、[Living](../design/living-v0.1.md)、[Compare](../design/compare-v0.1.md)、[学习API](../engineering/api-v0.4.md)、[当前架构](../architecture/current/v0.4.md) |
 | Phase 02 | 前端产品完善：Integration v0.1–v0.4、全站视觉交互验收 | 实现已合入b1fc3dd；**冻结功能扩展、保留人工验收待办**；其余v0.4待定义 | Phase 01可用业务及真实数据契约；保留学习规则、素材许可和公共布局 | v0.3集成项已完成；v0.4-A/B/C按已授权范围验收，其余范围先确认再实施；四业务/个人空间导航、登录返回、响应式、键盘、动效和异常状态验收；用户全站视觉与人工交互签收，真机结果和遗留项明确 | [Integration唯一规格](../design/integration-v0.1.md)、[Homepage](../design/homepage-v0.1.md)、[首页验收](../design/homepage-v0.1-validation.md)；v0.3实施与验收已保留于同一规格 |
-| Phase 03 | 四业务内容与真实数据体系建设 | **进行中，答辩期暂停扩充**。Explore 首批八城档案、住宅样本与八篇故事已在内容分支完成；Living 三栏目十二篇已在内容分支完成；Compare 仍以定性种子为基础 | Explore、Living 本轮内容范围已确认；其余业务的内容范围及维护责任待明确 | 各业务约定的首批内容范围完成评审；摄影许可可追溯；Compare所选指标有来源、时期、单位、口径；缺失/不可比正常表达；建立更新责任和复核规则 | [城市与摄影来源](explore/city-sources.md)、[素材记录](../design/assets-attribution.md)、[Living](../design/living-v0.1.md)、[Compare数据契约](../design/compare-v0.1.md) |
+| Phase 03 | 四业务内容与真实数据体系建设 | **进行中，答辩期暂停扩充**。Explore 首批八城档案、住宅样本与八篇故事及 Living 三栏目十二篇已进入开发集成基线 d4ce3ec；Compare 仍以定性种子为基础 | Explore、Living 本轮内容范围已确认；其余业务的内容范围及维护责任待明确 | 各业务约定的首批内容范围完成评审；摄影许可可追溯；Compare所选指标有来源、时期、单位、口径；缺失/不可比正常表达；建立更新责任和复核规则 | [城市与摄影来源](explore/city-sources.md)、[素材记录](../design/assets-attribution.md)、[Living](../design/living-v0.1.md)、[Compare数据契约](../design/compare-v0.1.md) |
 | Phase 04 | Java后端业务深化：学习历史、内容检索、Redis、SQL优化、服务稳定性 | Backend 01 本地验收完成，Backend 02本地持久化与并发正确性验收完成，Backend 03 本地最终一致性与故障恢复验收完成；[Backend 04](../engineering/backend-04-security-config.md) 本地阶段验收完成；[Backend 05](../engineering/backend-05-observability.md) 本地真实追踪验收完成；[Backend 06](../engineering/backend-06-sentinel.md) 本地稳定性专项已通过，Foundation 联合业务与跨进程追踪本地验收完成 | Backend 01依用户授权先行；业务深化仍需Phase 03数据需求和接口/权限/迁移方案确认 | 学习历史/检索的约定契约及真实数据链路通过；Redis用途、失效与降级经过验证；SQL优化有前后测量依据；故障、重试、超时与数据一致性达到约定标准 | [Backend 01本地验收](../engineering/backend-01-service-discovery.md)、[Backend 02](../engineering/backend-02-business-consistency.md)、[Backend 03](../engineering/backend-03-failure-recovery.md)、[API入口](../engineering/api-v0.4.md)、[架构](../architecture/current/v0.4.md)、[画像边界](../engineering/profile-502-investigation.md)、[Compare](../design/compare-v0.1.md)；其他专项方案尚待制定 |
-| Phase 05 | Linux、Docker、生产部署与项目交付 | 已规划，生产验收未完成 | 前述阶段交付清楚；目标环境、授权、密钥管理、数据备份及发布责任明确 | Linux/Docker部署可复现；生产配置、健康检查、备份恢复与回滚有证据；地图许可/版权/代理安全完成发布审查；部署、运行及交付资料齐备并经确认 | [根运行说明](../../README.md)、[本地地图代理边界](../engineering/amap-local-proxy.md)、[地图发布待办](../design/explore-integrated-validation.md)、[外部资料清单](../external-imports.md)；生产方案待制定 |
+| Phase 05 | Linux、Docker、生产部署与项目交付 | 已规划，生产验收未完成 | 前述阶段交付清楚；目标环境、授权、密钥管理、数据备份及发布责任明确 | Linux/Docker部署可复现；生产配置、健康检查、备份恢复与回滚有证据；地图许可/版权/代理安全完成发布审查；部署、运行及交付资料齐备并经确认 | [本地运行指南](../engineering/local-run.md)、[本地地图代理边界](../engineering/amap-local-proxy.md)、[地图发布待办](../design/explore-integrated-validation.md)、[外部资料清单](../external-imports.md)；生产方案待制定 |
 
 Phase 04中的Redis是后续路线方向；缓存对象、TTL、失效策略及引入必要性仍需专项设计，不提前安装或宣称已接入。本轮后端先行依据用户明确授权，Backend 03 已经 PR #24 合入，Backend 04 限定为入口鉴权和配置刷新。
 
