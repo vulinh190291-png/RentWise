@@ -66,31 +66,27 @@ Foundation 本地联合验收记录了诊断、训练、测评各 10、1、5 条
 
 ## 页面预览
 
-**首页 · 三城精选**（页面区域截图，首页精选仍为北京、上海、苏州）
-
-<img src="docs/assets/showcase/homepage-city-stories.png" width="800" alt="RentWise 首页北京、上海、苏州三城居住故事区域实装截图">
-
-摄影：FLASHPACKER TRAVELGUIDE（[作品](https://commons.wikimedia.org/?curid=74453627)，[CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)）；© Peter Potrowl（[作品](https://commons.wikimedia.org/?curid=10301155)，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）；kevinmcgill（[作品](https://commons.wikimedia.org/?curid=31690106)，[CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)，苏州封面已裁切）。[逐图处理与署名规范](docs/design/integration-v0.1.md#首页居住故事封面选图2026-12-02-已定稿)
+<p><strong>首页</strong> · 从城市故事进入居住探索与租房学习。</p>
+<p><a href="docs/assets/showcase/homepage-1440x900.png"><img src="docs/assets/showcase/homepage-1440x900.png" width="100%" alt="RentWise 桌面首页首屏，顶部为四业务导航，主标题与庭院住宅摄影左右并列"></a></p>
+<p><a href="docs/assets/showcase/homepage-1440x900.png">查看 1440 × 900 原图</a> · 庭院摄影 Erwan Hesry，<a href="https://unsplash.com/photos/uj3VsJLhWE4">作品原页</a> · <a href="https://unsplash.com/license">Unsplash License</a></p>
 
 <details>
 <summary>Explore · 丽江《山水之间的院落生活》</summary>
-
-<img src="docs/assets/showcase/explore-lijiang.png" width="800" alt="Explore 丽江故事完整阅读页，包括正文、来源和篇章导航">
-
-摄影：G41rn8，《Lijiang Oct 2007 232》，玉湖村洛克旧居院落（[作品](https://commons.wikimedia.org/?curid=47588185)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）。页面使用等比缩略图，历史样本不代表全城住宅。[正文与许可记录](docs/product/explore/city-sources.md)
-
+<p><a href="docs/assets/showcase/explore-lijiang-1440x900.png"><img src="docs/assets/showcase/explore-lijiang-1440x900.png" width="100%" alt="丽江故事阅读页，文章标题、关于天地院的导语与玉湖村洛克旧居院落摄影"></a></p>
+<p>正文节选：“读丽江古城的街道，可以从黑龙潭往下游找。”</p>
+<p><a href="docs/assets/showcase/explore-lijiang-1440x900.png">查看一屏原图</a> · <a href="docs/assets/showcase/explore-lijiang.png">查看全文长图</a></p>
+<p>摄影 G41rn8，《Lijiang Oct 2007 232》，玉湖村洛克旧居院落。页面采用等比缩略图。<a href="https://commons.wikimedia.org/?curid=47588185">作品原页</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
 </details>
 
 <details>
 <summary>Living ·《小房间，也可以有呼吸感》</summary>
-
-<img src="docs/assets/showcase/living-room-to-breathe.png" width="800" alt="Living 小房间专题完整阅读页，包括编辑建议、摄影署名及资料依据">
-
-摄影：Gabriel Beaudry，《NY loft bedroom》（[作品](https://commons.wikimedia.org/?curid=61724267)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)）；封面采用已确认的 4:3 裁切。摄影是空间观察示例，不表示普通租房预算可复制图中住房。[专题与授权记录](docs/design/living-v0.1.md)
-
+<p><a href="docs/assets/showcase/living-room-to-breathe-1440x900.png"><img src="docs/assets/showcase/living-room-to-breathe-1440x900.png" width="100%" alt="Living 居住空间专题，标题与编辑导语下方为自然光中的卧室书桌"></a></p>
+<p>正文节选：“把桌上的杯子放到一张白纸上。现在看杯耳围住的小洞，再看杯子与墙之间露出来的纸。”</p>
+<p><a href="docs/assets/showcase/living-room-to-breathe-1440x900.png">查看一屏原图</a> · <a href="docs/assets/showcase/living-room-to-breathe.png">查看全文长图</a></p>
+<p>摄影 Gabriel Beaudry，《NY loft bedroom》。页面沿用已审核的 4:3 封面裁切。<a href="https://commons.wikimedia.org/?curid=61724267">作品原页</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></p>
 </details>
 
-三张图均来自 2026-12-02 的公开页面验收。[截图尺寸、文件摘要与摄影许可](docs/design/assets-attribution.md#对外-readme-实装截图2026-12-03)。
+[截图来源、采集基线与逐图许可](docs/design/assets-attribution.md#showcase-20261205)
 
 <a name="后续演进"></a><a name="已知限制"></a><a name="版本说明"></a>
 

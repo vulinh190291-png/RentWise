@@ -37,7 +37,29 @@
 - `housing-duplex.webp` SHA-256：`727799de6642396765382647af6904a690e8bd8e155432a892609ba577d9b7fc`
 - `housing-courtyard.webp` SHA-256：`005438e2a33afc911eeee4fac30285ff9e0fa7ae5f43db2db42908c7d1b03641`
 
+<a name="showcase-20261205"></a>
+
+## README 桌面视口截图（2026-12-05）
+
+Microsoft Edge 158.0.4370.61 运行本地 Vite 提供的公开页面。采集基线为 `fcdced92015fd9863735f3d8af1a5d419167dc65`，前端 Git 树为 `25654c2ac56d1d86fc07e38fdccabcdfa805a6bb`。每张均为原生 **1440 × 900 PNG**，桌面视口、浏览器缩放 100%、设备像素比 1。等待字体就绪、可见图片解码和入场动画结束，并核对布局稳定后采集。下表的滚动距离为 CSS 像素。
+
+| 页面与文件 | 采集位置 | SHA-256 |
+| --- | --- | --- |
+| [homepage-1440x900.png](../assets/showcase/homepage-1440x900.png) | `/`，纵向 0px | `d80edd9ab0b2a6118ecfc5d32373efe4db34efc242a8678043aeeb7db8470636` |
+| [explore-lijiang-1440x900.png](../assets/showcase/explore-lijiang-1440x900.png) | `/explore/stories/lijiang`，纵向 278px | `4735e36577c5e6fdd169a5f17371d65f6ac26816b272b0b2415c8c81a42f9865` |
+| [living-room-to-breathe-1440x900.png](../assets/showcase/living-room-to-breathe-1440x900.png) | `/living/room-to-breathe`，纵向 285px | `4eb945cd59b34fdf5a5aa1612c4b2c869ed8c4d862fa0bc2bd6cd052b4610f5c` |
+
+- 首页来自页面顶部，包含导航、主标题、两处行动入口及庭院摄影。摄影 Erwan Hesry，页面使用入库 WebP 和原有取景。[作品原页](https://unsplash.com/photos/uj3VsJLhWE4) · [Unsplash License](https://unsplash.com/license)
+- 丽江页保留标题、导语和玉湖村洛克旧居摄影的横向全幅。摄影 G41rn8，《Lijiang Oct 2007 232》，沿用等比缩略图。[作品原页](https://commons.wikimedia.org/?curid=47588185) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Living 页保留标题、导语和卧室书桌摄影的横向全幅。摄影 Gabriel Beaudry，《NY loft bedroom》，沿用已审核的 4:3 裁切。[作品原页](https://commons.wikimedia.org/?curid=61724267) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+两篇文章在此视口中，第一节正文起点距标题顶部分别约 1167px 和 1136px。README 在图旁引用首段原文，并链接下节留存的全文长图。三张视口图均直接取自浏览器，没有拼图、缩放页面或后期裁切。
+
+将 README 展示区原样载入 Edge，分别在 1440、390、320px 视口检查。默认仅首页图展开，三张图在 1000、374、304px 内容宽度下均保持 16:10，两侧可见。逐一点击三张一屏原图及两张历史长图，均能打开对应尺寸的 PNG。
+
 ## 对外 README 实装截图（2026-12-03）
+
+本节保留 2026-12-03 的展示基线、文件摘要与逐图署名。新版使用上节的一屏图，两篇全文长图仍可从 README 打开。
 
 状态：已核对并复用历史验收图；本轮没有重新截图、运行页面或扩大验收结论。对应工程 v0.4 / 内容基线 156fe0e。三张 PNG 原字节复制至 `docs/assets/showcase/`，README 统一显示宽度 800px，保留原比例，不裁切、改字或合成；截图内摄影按各自许可授权，不能统一当作项目自有素材。
 
