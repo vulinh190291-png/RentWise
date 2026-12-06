@@ -144,6 +144,14 @@ $env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source -Parent) -
 
 12 月 6 日 12:37 的补查在 Nacos 自身启动阶段中止。`ServerMemberManager` 初始化时发生 `Unexpected failure opening I/O selector`，底层异常为 `Unable to establish loopback connection` 和 `Invalid argument: connect`。Java 已退出，已回收本次批处理窗口并确认其控制台宿主退出。配置文件摘要与启动前一致，MySQL 仍由原 PID 监听。8848、9848 均未监听，本次未执行答辩 `start/stop`，未产生新的页面、代理、注册、追踪或正常回收证据。
 
+**Nacos 人工启动后的补验（2026-12-06）**。本轮基线 `6680bba`，运行编号 `20261206-130018`。Nacos 8848、9848 已监听，四服务的实例查询及答辩配置读取均为 HTTP 200，答辩组为空。四包摘要和构建输入、V003 结构等预检通过，随后仅启动了一次答辩监督进程。
+
+- 实际结果为 `failed / OAP startup`。OAP 的 gRPC 端口曾开始监听，REST 就绪检查未通过。原日志 `skywalking-oap-server.log` 记录 Netty `failed to open a new selector`，底层为 `Unable to establish loopback connection` 和 `Invalid argument: connect`。
+- 监督进程 PID 12460 和 OAP PID 8740 已退出。随后执行 `stop` 返回 0，`status` 保留失败阶段并显示 `supervisorRunning=false`。18690、11800、12800、18080、8680、8682、8683、8684、5178 均已释放，答辩组无残留实例。MySQL PID 7048 和 Nacos PID 3052 持续运行。
+- 页面入口、Vite 代理、四服务健康注册、跨进程追踪及达到 `ready` 后的正常回收尚未验证。本轮仅验证启动失败后的回收。原始脱敏 `evidence.json` 保存在外层资料目录的 `05_临时文件/RentWise-defense/20261206-130018/`，本段保留核心证据。
+
+后续需在本机独立 PowerShell 的仓库根目录执行上述 `defense.ps1 start`，以避开当前 Codex 启动 Java 时的 loopback 阻塞。等 `status` 达到 `ready` 后保存同次状态，再执行 `stop` 核对回收。
+
 | 现场操作 | 观察结果 |
 | --- | --- |
 | 从 [答辩首页](http://127.0.0.1:5178/) 浏览 Explore、Living、Compare，再用专用账号进入 Learn | Vue 代理到 Gateway 8680。地图代理单独运行且有 Origin 限制，5178 的演示使用目录和故事 |
