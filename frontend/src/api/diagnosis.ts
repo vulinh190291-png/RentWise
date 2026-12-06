@@ -1,3 +1,4 @@
+import { readSyncedResult } from './completion'
 import http from './http'
 
 import type {
@@ -50,5 +51,5 @@ export async function finishDiagnosis(
         `/diagnosis/${sessionId}/finish`,
     )
 
-    return unwrapData(response.data, '完成诊断失败')
+    return readSyncedResult(response.data, sessionId)
 }

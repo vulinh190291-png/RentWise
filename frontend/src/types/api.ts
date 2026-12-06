@@ -128,6 +128,7 @@ export interface NextTrainingResponse {
 
 // 诊断完成响应
 export interface DiagnosisCompleteResponse {
+    syncStatus: 'SYNCED'
     sessionId: number
     userId: number
     profile: UserProfileResponse
@@ -182,6 +183,7 @@ export interface AssessmentFinishRequest {
 
 // 阶段测评完成响应
 export interface AssessmentResultResponse {
+    syncStatus: 'SYNCED'
     sessionId: number
     userId: number
     profile: UserProfileResponse

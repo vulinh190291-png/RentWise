@@ -14,6 +14,7 @@ import {useLearningReceipts} from '../../stores/learningReceipts'
 import {useAuthStore} from '../../stores/auth'
 const receiptStore = useLearningReceipts()
 const receiptOwner = useAuthStore().token
+import { completionNotice, type CompletionNotice } from '../../api/completion'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -43,6 +44,7 @@ const submitting = ref(false)
 const finishing = ref(false)
 
 const errorMessage = ref('')
+const finishNotice = ref<CompletionNotice | null>(null)
 
 const sessionId = ref<number | null>(null)
 const cases = ref<CaseView[]>([])
@@ -113,6 +115,7 @@ function getErrorMessage(error: unknown): string {
 
 // 开始诊断
 async function handleStart() {
+  if (starting.value) return
   correctCount.value = 0
   starting.value = true
   errorMessage.value = ''
@@ -198,7 +201,7 @@ async function handleContinue() {
 
 // 完成诊断
 async function handleFinish() {
-  if (sessionId.value === null) return
+  if (finishing.value || sessionId.value === null) return
 
   finishing.value = true
   errorMessage.value = ''
@@ -207,12 +210,12 @@ async function handleFinish() {
     completion.value = await finishDiagnosis(sessionId.value)
 
     receiptStore.record(receiptOwner, {kind:'诊断',id:completion.value.sessionId,count:cases.value.length,detail:'服务端已确认完成诊断'})
+    finishNotice.value = null
     pageState.value = 'completed'
 
     ElMessage.success('诊断完成，学习画像已生成')
   } catch (error) {
-    errorMessage.value = getErrorMessage(error)
-    ElMessage.error(errorMessage.value)
+    finishNotice.value = completionNotice(error, finishNotice.value?.factsConfirmed)
   } finally {
     finishing.value = false
   }
@@ -417,6 +420,15 @@ function goDashboard() {
                 class="answer-feedback"
             />
 
+            <el-alert
+                v-if="finishNotice"
+                :title="finishNotice.message"
+                :description="finishNotice.kind === 'rejected' ? undefined : '请留在本页，使用原提交再次确认。'"
+                :type="finishNotice.kind === 'rejected' ? 'error' : 'warning'"
+                :closable="false"
+                show-icon
+            />
+
             <div class="action-area">
 
               <el-button
@@ -439,7 +451,7 @@ function goDashboard() {
               >
                 {{
                   currentIndex === cases.length - 1
-                      ? '完成诊断'
+                      ? (finishNotice ? '再次确认结果' : '完成诊断')
                       : '下一题'
                 }}
               </el-button>

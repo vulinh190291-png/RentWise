@@ -1,3 +1,4 @@
+import { readSyncedResult } from './completion'
 
 import http from './http'
 
@@ -31,9 +32,5 @@ export async function finishAssessment(
         request,
     )
 
-    if (!response.data.success || !response.data.data) {
-        throw new Error(response.data.message || '提交测评失败')
-    }
-
-    return response.data.data
+    return readSyncedResult(response.data, sessionId)
 }
