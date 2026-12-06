@@ -135,6 +135,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/defense.ps1 stop
 
 2026-12-06 本机运行 `20261206-122744` 的脱敏结果为 `failed / preflight`。四个 JAR 及其构建输入校验通过，Learning 库为 V003，MySQL 3306 可连接。Nacos 8848 和 9848 均未监听。监督进程已退出，子进程记录为空；执行 `stop` 后 MySQL 仍为原 PID，答辩端口均未监听。六个页面入口、Vite 代理、服务注册、跨进程追踪及在线服务的正常回收仍待 Nacos 就绪后按上方三个命令实测。脱敏状态可在外层资料目录的 `05_临时文件/RentWise-defense/<本次运行时间>/evidence.json` 核对。
 
+**答辩机的 Nacos 启动前提（2026-12-06 补查）**。12 月 3 日的 `logs/nacos.log` 记录了 Nacos 3.0.3、Java 17.0.20.1、单机模式和内嵌存储。在现有 Nacos 安装的 `bin` 目录打开独立 PowerShell，核对 `java -version`，然后执行以下命令。第一行只为当前终端设置已安装的 JDK 路径。保留 Nacos 窗口运行，在另一终端使用上方的答辩启动器。
+
+```powershell
+$env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source -Parent) -Parent
+.\startup.cmd -m standalone
+```
+
+12 月 6 日 12:37 的补查在 Nacos 自身启动阶段中止。`ServerMemberManager` 初始化时发生 `Unexpected failure opening I/O selector`，底层异常为 `Unable to establish loopback connection` 和 `Invalid argument: connect`。Java 已退出，已回收本次批处理窗口并确认其控制台宿主退出。配置文件摘要与启动前一致，MySQL 仍由原 PID 监听。8848、9848 均未监听，本次未执行答辩 `start/stop`，未产生新的页面、代理、注册、追踪或正常回收证据。
+
 | 现场操作 | 观察结果 |
 | --- | --- |
 | 从 [答辩首页](http://127.0.0.1:5178/) 浏览 Explore、Living、Compare，再用专用账号进入 Learn | Vue 代理到 Gateway 8680。地图代理单独运行且有 Origin 限制，5178 的演示使用目录和故事 |
