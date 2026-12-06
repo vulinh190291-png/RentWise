@@ -1,19 +1,62 @@
 # Compare v0.1 · 城市居住生活图鉴
 
-> 2026-11-29 现行摘要：Compare是[愿景](../product/vision.md)定义的决策型业务，不评分排名。真实8084、Gateway8085及Nacos验证已通过，证据在文末“本机服务就绪后补充验收”；前段环境阻塞是已保留的历史记录。本轮不重跑服务。真实统计资料与口径补齐归[Phase 03](../product/roadmap.md)，后端深化归Phase 04；数值图表、人工/真机及生产待办不因此关闭。
+> 文档版本 0.2 · Status: Draft（现行产品规格） · Implementation: Partial（以下三城两项已落地）
+> 对应 RentWise v0.4，更新及公报原文核验日期为 2026-12-06。产品定位及阶段范围见[愿景](../product/vision.md)和[路线图](../product/roadmap.md)。初版验收按日期保留。
 
-> Version: 0.1
-> Status: Draft
-> Implementation: Partial（核心真实链路通过；统计资料与生产验收待补）
-> Project: RentWise v0.4
-> Updated: 2026-11-28
-> Source: 本轮用户需求、现有源码、Explore已核验来源记录；不是新一轮外部统计调查
+## 2025 全年居民收支
+
+以下均为各市全市、城乡合计的全体居民年度人均金额，单位为元/人·年。来源为官方统计公报。网页发布于 2026 年，统计期为 2025 全年。本表只取金额，不取增速或城乡分组数，也不以分组数的简单平均替代合计。
+
+| 城市及公报 | 网页发布日期 | 原文位置 | 全体居民人均可支配收入 | 全体居民人均消费支出 |
+|---|---|---|---:|---:|
+| [北京](https://tjj.beijing.gov.cn/tjsj_31433/tjgb_31445/ndgb_31446/202603/t20260326_4566469.html) | 2026-03-25 | 十、人民生活和社会保障，全市居民收入段及其后的消费支出段 | 89,090 | 50,667 |
+| [上海](https://tjj.sh.gov.cn/tjgb/20260330/e0772941e8e041eaaad2df850b44ef98.html) | 2026-03-30 | 十四、人民生活和社会保障，首段抽样调查的两项全市值 | 91,987 | 54,765 |
+| [苏州](https://tjj.suzhou.gov.cn/sztjj/tjgb/202604/3dc4b574cabd4e86b36ec5d3280e927c.shtml) | 2026-04-30 | 十一、人口、人民生活和社会保障，“居民收支增势稳定”段中的全体居民值 | 80,796 | 50,196 |
+
+**可比依据。** 三地公报均区分城乡分组与全市总量，采用相同统计期、居民总体、指标定义及金额单位。[国家统计局的指标解释和调查方法](https://www.stats.gov.cn/sj/zxfb/202601/t20260119_1962321.html)说明住户调查如何采集收支及计算人均金额。可支配收入涵盖工资性、经营净、财产净和转移净收入，消费支出涵盖满足家庭日常生活的消费。地方依据可交叉核对[北京调查总队解读](https://tjj.beijing.gov.cn/tjsj_31433/sjjd_31444/202601/t20260121_4451962.html)、[上海年度住户收支资料](https://www.shanghai.gov.cn/nw48810/20260203/2bed33e23b324e27ae846d3a88bade53.html)、[苏州调查制度](https://tjj.suzhou.gov.cn/sztjj/tjzd/202412/2535a5aa91534fd3b9dbf4b7fb6962fd.shtml)及[苏州 1—12 月收支表](https://tjj.suzhou.gov.cn/sztjj/jdsj/202602/778e053c484b4f3d81a52c7fb2c6427c.shtml)。共同方法只记到住户调查、年度人均金额这一层级，不假定各地抽样户数、误差相同，不进行购买力折算。
+
+- `3 / cost` 保留“居住成本”导航，正文显示“全体居民人均消费支出”。居民整体消费支出不等于个人租房预算或租金。
+- `5 / employment` 保留“就业发展”导航，正文显示“全体居民人均可支配收入”。全体居民人均可支配收入不等于就业人员平均工资。
+- 三城内部的同一指标可比。条长采用同组双城较大值作为共同上限。其余五城两项均缺失，单边有值可阅读、无双城比较条。现有四种状态与 API 结构保持不变。
+
+### 数据库应用与核对
+
+从仓库根目录运行。目标须已有[四表基础种子](../../sql/compare-v0.1.sql)，使用 MySQL 8.0.16 或以上。先在单独的 Content 测试库验证，再对目标库预检。以下查询可在写入前后各执行一次，包含尚无记录的目标位置。
+
+```sql
+SELECT DATABASE();
+SELECT COUNT(*) AS observations, COUNT(numeric_value) AS numeric_observations FROM city_metric_value;
+SELECT c.slug,m.id,m.code,m.name,v.numeric_value,v.text_value,v.period,v.unit,v.scope,v.method,
+       s.title,s.url,s.checked_at
+FROM city c CROSS JOIN metric m
+LEFT JOIN city_metric_value v ON v.city_id=c.id AND v.metric_id=m.id
+LEFT JOIN source s ON s.id=v.source_id
+WHERE c.slug IN ('beijing','shanghai','suzhou') AND m.id IN (3,5)
+ORDER BY c.slug,m.id;
+```
+
+[增量 SQL](../../sql/compare-households-2025.sql)按 slug 解析城市，以原 ID 和 code 核验指标。仅接受 `rentwise_content_v04` 和约定前缀的独立 Content 测试库。先检查目标指标、六个位置、来源和其他城市是否有会被重新解释的旧观察值。纯数据变更在同一事务内完成，旧值或来源有异即报错。使用新连接批处理执行，遇错退出回滚，保留报错供核查。不使用 `--force` 或交互式逐行跳过错误。Windows 示例（将 `CONTENT_USER` 替换为自己的账户，密码按提示输入）：
+
+```powershell
+cmd /c "mysql --default-character-set=utf8mb4 -u CONTENT_USER -p --database=rentwise_content_v04 < sql\compare-households-2025.sql"
+```
+
+### 本机定向验收 · 2026-12-06
+
+| 检查层 | 实际结果 |
+|---|---|
+| 隔离 MySQL | 首次运行后 15 条观察值、其中 6 条数值。重复执行前后四表内容一致。已有异值触发 `ck_import_matching_values`，末段主键冲突触发 1062，事务未留下部分改名或来源。 |
+| 本机 Content 库 | 应用前 8 城、6 指标、9 条定性观察、0 条数值。六个目标位置均空，苏州实际 ID 为 4。应用后 12 个来源、15 条观察；原有九条定性资料及来源逐条不变。未操作 Learning 或 Profile。 |
+| 真实 HTTP 与浏览器 | Content Controller 直连本机内容库，21 个有序双城组合包含三城全部正反向及三城各与五个未覆盖城市的组合。逐项核对数值、归属、单位、年份、口径、原文链接与核验日。生产前端经本机代理读取该接口，Edge 桌面 1440×900、手机模拟视口 390×844 的数值条、来源、切城、缺失显示和故事返回均通过。 |
+| 夹具与构建 | Content 的比较规则单测覆盖不同时期、范围、方法、单位及缺失。另在浏览器替换三次响应，确认异期或异口径时保留金额、隐藏比较条。TypeScript 与 Vite 生产构建通过。 |
+
+最终验收使用人工启动的标准 Content JAR（127.0.0.1:18884）。先确认监听和八城目录 HTTP 200，再经同一实例完成上表的 API 及两档浏览器检查。此前 Codex 启动标准 NIO 遇到 Windows loopback 错误，曾用临时 NIO2 连接器在 18885 直连验收。两次 21 个组合的 JSON 完全一致，未改仓库服务配置，未重复导入目标库。标准 JAR 的响应及四张截图保存在外层资料库 `04_版本交付/Compare-v0.1/2026-12-06/standard-18884/`。未重验 Gateway、Nacos、物理手机或生产环境。浏览器检查可复用[定向脚本](../../frontend/tests/compare-real.mjs)，以 `COMPARE_API_BASES` 指定 Content 或 Gateway 的 origin，`UI_BASE_URL` 指向代理至同一数据库的前端，`PLAYWRIGHT_MODULE` 指向本机 Playwright，`UI_SCREENSHOT_DIR` 可选。
 
 ## 产品和实现
 
 公开/compare：双城市选择、六维并列阅读、吸顶导航、CSS/IntersectionObserver渐显与Vue切换；尊重reduced-motion。两城不可相同；切换清空旧结果，避免标题与数据错配。加载/失败/重试/缺失值可见。住房摄影和文化故事复用已有授权资源，原Explore/Living数据不迁移。没有总分、排名、预测、商品或推荐算法。
 
-六维呈现：地理文字背景、住房摄影、成本数字区域、交通侧栏信息、就业Bento双栏、文化故事链接。只有NUMBER且COMPARABLE并为非负数时显示meter图表和短暂展开动画；不显示缺失数值，不把定性材料换算成数字。初始数据没有已核验数值，因此真实初始页面不显示统计图。动画图表分支尚需独立数值夹具和真实统计资料验证。
+六维呈现：地理文字背景、住房摄影、成本数字区域、交通侧栏信息、就业Bento双栏、文化故事链接。只有NUMBER且COMPARABLE并为非负数时显示meter图表和短暂展开动画；不显示缺失数值，不把定性材料换算成数字。仅基础种子时此处没有数值。应用 2025 居民收支增量后，已审核的三城之间可显示双城数值条。
 
 新增content-service，Java17/Spring Boot3.5.16，默认8084，Nacos注册名content-service，JdbcTemplate只读查询。Gateway增加更高优先级/api/content/** → lb://content-service；学习/api/**与认证代码不变。前端路由懒加载，无新动画库。
 
@@ -21,7 +64,7 @@
 
 [初始化SQL](../../sql/compare-v0.1.sql)仅作用于rentwise_content_v04：city（slug唯一）、metric（code唯一、dimension索引）、source、city_metric_value（city/metric唯一，外键与source索引）。本版每城每指标一个当前观察值，不支持多时期历史选择。INSERT IGNORE用于保留已有行，更新资料须单独审查，不能据重复导入宣称更新成功。
 
-复用八城slug。北京/上海/苏州地理、住房、文化共9条定性摘要，来源来自[既有城市核验记录](../product/explore/city-sources.md)，保留2026-11-14核验日，不宣称本轮重新核验网页。统计时期未明确时写UNSPECIFIED，不将核验日期假作统计时期。住房范围限定具体历史样本，不概括全城。成本/通勤/就业及其余城市缺失值不落伪数据。
+复用八城slug。北京/上海/苏州地理、住房、文化共9条定性摘要，来源来自[既有城市核验记录](../product/explore/city-sources.md)，保留2026-11-14核验日，不宣称本轮重新核验网页。统计时期未明确时写UNSPECIFIED，不将核验日期假作统计时期。住房范围限定具体历史样本，不概括全城。其余五城以及未经审核的指标继续保留缺失。
 
 服务按metric匹配并聚合。状态优先级：任一侧无值→MISSING；单位、范围、方法为空或不同→INCOMPARABLE；时期未知→INCOMPARABLE；有效时期不同→DIFFERENT_PERIOD；全部相同→COMPARABLE。对比结论不代表来源精度或城市优劣；指标录入者仍需保证相同口径字符串代表相同定义。
 
@@ -40,7 +83,7 @@
 4. 验收可临时设置SERVER_PORT=8085启动备用Gateway；前端终端设置RENTWISE_API_PROXY=http://127.0.0.1:8085，再npm --prefix frontend run dev。默认仍代理localhost:8080；变量只在Vite进程使用，不含凭据。
 5. curl实际公共API，核实Nacos中content-service健康实例与Gateway转发。代理通了不等于生产授权、安全或性能验收完成。
 
-## 本轮验收与限制
+## 2026-11-28 初版验收与当时限制
 
 - TypeScript与生产构建通过；原有主包警告约951.74kB保留。
 - mvn -pl content-service -am test通过：同口径、异时期、异单位、缺失侧、未知时期规则。未伪造真实接口通过。
@@ -49,7 +92,7 @@
 - 前端夹具测试使用现有城市来源构造响应，不是真实后端。覆盖四档尺寸、六维、切换、缺失、错误提示、首页入口及故事链接；截图名称明确标注fixture。物理设备、人工视觉、真实数字图表仍待验证。
 - 外层截图目录：04_版本交付/Compare-v0.1/2026-11-28，compare-fixture-{1440,1024,390,320}.png。不纳入Git，不含密钥。
 
-## 未实现
+## 2026-11-28 初版尚未实现
 
 数值统计原稿核验、真实数值可比图表验收、多时期选择、生产部署与负载测试。无Redis、爬虫、新认证逻辑或地图变更。
 
