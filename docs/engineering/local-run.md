@@ -36,13 +36,27 @@ npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 ## 2. 普通完整业务运行
 
-**数据库是全新安装的前置条件。仓库目前缺少已验证的从空库一次建立三库、学习案例与匹配画像结构的入口。** 首次搭建完整业务时，先取得经授权、结构版本匹配的开发基线或脱敏备份，恢复到自己的本机开发库。只有空 MySQL 实例时，先使用静态预览。历史 `sql/init.sql` 和 Hibernate `update` 均不能替代当前版本迁移。
+### 全新三库
+
+在仓库根目录使用 Python 3 和 MySQL 客户端，连接自己的 MySQL 8.0.16 或以上实例。为初始化进程通过安全环境提供 `MYSQL_PWD` 和具有创建新库权限的 `MYSQL_USER`，不要将密码写入命令或 Git。可通过 `MYSQL_BIN` 指定客户端可执行文件，通过 `MYSQL_HOST`、`MYSQL_TCP_PORT` 覆盖 127.0.0.1:3306。
+
+```powershell
+python -B tools/init_databases.py --suffix demo
+```
+
+命令只创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`；三者任一已存在即拒绝写入。成功时学习库为 V003，包含五个主题各两道诊断题及五张学习卡，不含账号、作答或计划。Profile 为空并含 checkpoint 表。Content 含八城六维、9 条定性资料及 6 条已核验居民收支。脚本核对版本、表内容及数量。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
+
+MySQL DDL 不能跨三个库回滚。失败时保留已创建的库以便检查，修正原因后选择未使用的后缀，不要对半成品手工补写或删除已有卷。运行应用时使用各自数据库的账号，JPA 设为 `validate`。
+
+### 已有安装升级
+
+不要对已有库运行全新初始化。保留备份、执行原版本预检、确认恢复演练后按对应迁移升级。历史 `sql/init.sql` 与 Hibernate `update` 均不能替代维护窗口。
 
 | 默认数据库 | 启动前确认 | 依据 |
 | --- | --- | --- |
 | `rentwise_training_v04` | V003、用户事实 revision、Outbox 租约、计划版本、有效案例。现有旧库须在维护窗口完成预检、备份和恢复核验，按适用版本依次升级 V002、V003 | [Backend 02 与 V002](backend-02-business-consistency.md) · [Backend 03 与 V003](backend-03-failure-recovery.md) |
 | `rentwise_profile_v04` | 与新版 Profile 匹配的 mastery、checkpoint 等表。已有数据需与学习库的 revision 边界匹配 | [当前架构](../architecture/current/v0.4.md) |
-| `rentwise_content_v04` | 单独初始化 Compare 四表及种子。只在授权的开发 MySQL 实例按脚本指定库名执行，核对八城、六指标、九条定性值 | [Content 独立初始化 SQL](../../sql/compare-v0.1.sql) · [Compare 规格](../design/compare-v0.1.md) |
+| `rentwise_content_v04` | 单独初始化 Compare 四表及种子。只在授权的开发 MySQL 实例按脚本指定库名执行，核对八城、六指标、九条定性值，并按 Compare 规格单独预检和应用三城两项数值增量 | [Content 独立初始化 SQL](../../sql/compare-v0.1.sql) · [Compare 规格](../design/compare-v0.1.md) |
 
 可在已准备的 Learning 开发库中**只读**核对 `SELECT MAX(version) FROM rentwise_schema_history;` 为 3，以及 `SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible;` 为 10。Profile 的默认 JPA 设置为 `update`，下面的公共配置必须在启动前显式改为 `validate`。
 
