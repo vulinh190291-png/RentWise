@@ -42,4 +42,5 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
+          python3 -B ../tools/check_content.py
           npm run build
