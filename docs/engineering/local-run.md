@@ -150,7 +150,29 @@ $env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source -Parent) -
 - 监督进程 PID 12460 和 OAP PID 8740 已退出。随后执行 `stop` 返回 0，`status` 保留失败阶段并显示 `supervisorRunning=false`。18690、11800、12800、18080、8680、8682、8683、8684、5178 均已释放，答辩组无残留实例。MySQL PID 7048 和 Nacos PID 3052 持续运行。
 - 页面入口、Vite 代理、四服务健康注册、跨进程追踪及达到 `ready` 后的正常回收尚未验证。本轮仅验证启动失败后的回收。原始脱敏 `evidence.json` 保存在外层资料目录的 `05_临时文件/RentWise-defense/20261206-130018/`，本段保留核心证据。
 
-后续需在本机独立 PowerShell 的仓库根目录执行上述 `defense.ps1 start`，以避开当前 Codex 启动 Java 时的 loopback 阻塞。等 `status` 达到 `ready` 后保存同次状态，再执行 `stop` 核对回收。
+该次失败后改由本机独立 PowerShell 执行上述 `defense.ps1 start`，完成了以下同次运行验收。当前机器上的日常答辩仍采用独立 PowerShell 启动。
+
+**启动与正常停止验收完成（2026-12-06）**。源码基线 `c9637c6`，运行编号 `20261206-133735`，监督进程 PID 22868。从启动到 `ready / serving` 使用同一次运行和经校验的四包，随后由 `stop` 正常回收。
+
+| 核验项 | 实际结果 |
+| --- | --- |
+| 前置条件 | MySQL、Nacos 端口及注册/配置接口可用；四包构建输入和摘要匹配；Learning V003 校验通过 |
+| 注册与 Agent | `RENTWISE_DEFENSE_V04` 中 Profile 8683、Content 8684、Training 8682、Gateway 8680 健康注册，本次四服务 Agent 注册检查通过 |
+| HTTP 边界 | 八城目录通过，京沪比较 200 且六维；未认证用户接口 401；两个内部快照路径均为 404 |
+| 前端与代理 | `/`、`/explore`、`/living`、`/compare`、`/login`、`/dashboard` 的入口 HTML 均为 200；Vite 5178 代理取得八城目录，HTTP 200 |
+| 真实追踪 | 比较请求包含 Gateway → Content 跨进程父子引用，下游 HTTP 200；trace ID 为 `ba197ba6c90e463ebc2652d7691f102d.87.17965356760460001`，既有追踪隐私检查通过 |
+| 正常回收 | stop 返回 0，状态为 `stopped / owned processes closed`，监督进程及 OAP、四服务、Vite 共七个 PID 已退出 |
+| 回收边界 | 18690、11800、12800、18080、8680、8682、8683、8684、5178 全部释放；Nacos 组实例收敛为零；组配置仍返回 200；MySQL PID 7048、Nacos PID 3052 持续运行 |
+
+本次验证页面入口 HTML 和代理响应。浏览器人工交互、真机及生产环境沿用原有待办，本轮没有重复学习闭环专项测试。Codex 子进程中的 Java loopback 限制仍存在，独立 PowerShell 的真实成功记录已覆盖答辩启动和正常回收目标。
+
+外层资料目录 `05_临时文件/RentWise-defense/20261206-133735/` 保留以下三份脱敏记录。已按本机环境中的数据库密码、JWT 与内部密钥进行值扫描，通过检查。
+
+| 记录 | SHA-256 |
+| --- | --- |
+| `ready-evidence.json`，停止前保存 | `1b671d15d9ed3833342673107a38e3d94eecce4d53725d18355d596b112e4524` |
+| `evidence.json`，启动器停止后的最终记录 | `34b1d1f5d57e20294cef8dd670e03bb7a4c119604f2c03ebc96cfc1b97dda244` |
+| `cleanup-evidence.json`，进程、端口及注册回收 | `a136040684ce1366ef50e5dbaa8329c90c22704ded95e0a7f4ab140d5290e3de` |
 
 | 现场操作 | 观察结果 |
 | --- | --- |
