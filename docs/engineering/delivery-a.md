@@ -26,3 +26,10 @@
 - A3 提交 `12605c5`。新增 [GitHub Actions 工作流](../../.github/workflows/verify.yml)。使用只读仓库权限，三个官方 Action 固定到已核对的发行提交。CI 在 Ubuntu 上运行 Git 差异检查、[配置保护检查](../../tools/check_delivery_config.py)、初始化器与启动器定向测试、Java 17 Maven verify 以及 Node 22 的锁定安装、TypeScript 和生产构建。
 - 本机在全新临时源码目录以 Java 17 成功构建四模块，101 项中 85 项通过、16 项按已有外部 MySQL 条件跳过。首轮 Windows 调用留下空的 Backend 02 测试变量，隔离库保护按预期拒绝；改在干净子进程真正移除变量后，全量默认 verify 成功，未削弱保护规则。
 - 独立前端目录用锁文件 `npm ci` 后执行 `npm run build` 成功（本机 Node 26）。工作流 YAML、触发方式、只读权限、Action SHA 和配置检查的拒绝样例已在本地核对。未推送、未运行 GitHub 托管任务；本地结果不代表远端 CI 已绿。
+
+## A5 · 本地容器部署
+
+- A4 提交 `e227344`。同一份 [Compose 配置](../../compose.yaml)运行独立 MySQL、Nacos、四服务和同源前端；[追踪覆盖文件](../../compose.tracing.yaml)增加 OAP/UI 与四个 Agent。初次安装复用 A2 SQL，应用账号按库授权，管理端与前端只向宿主机回环发布。生成的私密环境文件未纳入 Git。
+- Docker Desktop Linux Engine 29.10.1 / Compose 5.8.1 实际解析两套配置。五个普通应用镜像（四服务、前端）及四个带 Agent 的服务镜像均构建成功，Maven 四包和 Linux Vue 生产构建完成。MySQL、Nacos、SkyWalking 的固定版本镜像可拉取。
+- 独立项目 `rw-a5-20261206b` 创建网络、卷和容器后，MySQL、Nacos 长时间停在 Created，PID = 0，无启动时间、进程日志或具体 Engine 错误。无卷、无网络的独立 Python 对照容器也未运行。原因未确定，不能据可用内存推定故障根因。
+- `down --timeout 8` 返回 0，本轮八个容器、对照容器及项目网络已回收。两个专用命名卷保留；MySQL 未曾运行，未取得卷内已写业务数据的证据。完整容器健康、服务发现、HTTP、重启后数据和可选 OAP 链路仍待运行验收。

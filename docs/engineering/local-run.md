@@ -17,6 +17,7 @@ cd RentWise
 | [宿主机完整业务](#portable) | 加 Python 3、JDK 17、Maven、MySQL 8 及客户端 | 使用[新建三库](#全新三库)，静态实例地址、Gateway JWT、真实学习及比较 |
 | [宿主机技术展示](#portable) | 另需本机 Nacos、SkyWalking OAP/UI 和 Java Agent | 持续运行四服务，启用服务发现、Config、Sentinel 和追踪 |
 | [复现 Foundation 验收](#foundation) | 加 Python 3、MySQL 客户端、独占隔离库、SkyWalking 工具包 | 同组四实例、JWT、配置、限流、真实学习事实及跨进程 trace 的验收记录 |
+| [容器化本地运行](#compose-local) | Docker Engine / Desktop Linux 容器、Compose v2 或兼容版本 | 独立 MySQL、Nacos、四服务与前端，追踪可选 |
 | [现场持续答辩](#defense) | 已准备好本地包装器、匹配的四包和工具链的 Windows 答辩机 | Vue、四服务和 SkyWalking UI/OAP 持续运行，便于现场操作 |
 
 <a name="static-preview"></a>
@@ -65,16 +66,13 @@ MySQL DDL 不能跨三个库回滚。失败时保留已创建的库以便检查�
 
 ### 通用本机启动器
 
-在仓库根目录运行。准备 JDK 17、Maven、Python 3、可执行的 MySQL 客户端及与锁文件兼容的 Node.js。使用上文新库后缀。首次安装前端依赖并构建四个独立的 Spring Boot JAR：
+在仓库根目录运行。准备 JDK 17、Maven、Python 3、可执行的 MySQL 客户端及与锁文件兼容的 Node.js。使用上文新库后缀。先配置本次运行环境，再安装前端依赖并构建四包。
+
+首次将[参数模板](../../config/local.env.example)复制到仓库根的 `.env`（已有文件时保留）。设置 `RW_DB_SUFFIX=demo`、三个业务库各自的数据库用户名与密码、`JWT_SECRET`（随机值，至少 32 UTF-8 字节）、`INTERNAL_API_KEY`（独立随机值）。模板为 UTF-8 的 `KEY=value`，进程环境可覆盖。宿主机初始化器不创建 MySQL 应用账号。使用已获授权的本机开发账号，或请本机数据库管理员为新库创建专用账号。Learning 与 Profile 分别需要在自己的库上具备 SELECT、INSERT、UPDATE、DELETE，Content 账号仅需在自己的库上具备 SELECT。指定使用其他凭据的账号时须先授予对应权限。若 mysql 未在 PATH，设置 `RW_MYSQL_CLIENT` 为其可执行文件。若自定义 `RW_RUN_DIR`，须在 build 前设置；如已更改，应在新位置重新 build。不要发布填好的文件或启动日志。
 
 ```powershell
 npm --prefix frontend ci
 python -B tools/local_run.py build
-```
-
-首次将[参数模板](../../config/local.env.example)复制到仓库根的 `.env`（已有文件时保留）。设置 `RW_DB_SUFFIX=demo`、三个业务库各自的数据库用户名与密码、`JWT_SECRET`（随机值，至少 32 UTF-8 字节）、`INTERNAL_API_KEY`（独立随机值）。模板为 UTF-8 的 `KEY=value`，进程环境可覆盖。使用各自库的应用账号，仅授予业务查询与必要的写权限；首次建库账号与业务账号可以分开。若 mysql 未在 PATH，设置 `RW_MYSQL_CLIENT` 为其可执行文件。不要发布填好的文件或启动日志。
-
-```powershell
 python -B tools/local_run.py start
 python -B tools/local_run.py status
 # 看到 ready 后打开 http://127.0.0.1:5179
@@ -224,9 +222,51 @@ $env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source -Parent) -
 | 在 [SkyWalking UI](http://127.0.0.1:18080/) 选择覆盖现场请求的时间窗，查看比较与画像 trace | 分别检查 Gateway → Content 和 Gateway → Learning → Profile 的跨进程父子引用与耗时 |
 | 用已留存的限流/熔断证据讲解目录单实例 20 QPS 配置与 429、画像快速拒绝及恢复 | [Sentinel 规格及验收](backend-06-sentinel.md)、[Outbox 与恢复](backend-03-failure-recovery.md) |
 
+<a name="compose-local"></a>
+
+## Docker Compose 本地部署
+
+准备支持 Compose、BuildKit 及 Linux 容器的 Docker 环境与 Python 3。首次拉取基础镜像、Maven 和 npm 依赖需要网络，Maven 构建和多 JVM 同时运行需要足够内存。从仓库根目录运行以下命令。首次只在一个**新项目**执行，下列默认项目名为 `rentwise-local`；若已有同名项目，应选择不同的 `-p 项目名` 并在所有后续命令中保持一致。
+
+```powershell
+python -B deploy/compose/create-env.py
+docker compose --env-file deploy/compose/.env config -q
+docker compose --env-file deploy/compose/.env up -d --build --wait
+docker compose --env-file deploy/compose/.env ps -a
+```
+
+生成器只在首次创建私密文件，已有文件不会覆盖。将 `deploy/compose/.env` 与其数据卷配套保管，勿提交、打印展开后的 Compose 配置或共享原始容器环境。空 MySQL 卷首次启动时使用与宿主机相同的三库基线及 Compare 增量，应用只获得自己库的运行权限。已有卷不重播初始化脚本。Nacos 使用独立卷、开启鉴权；应用通过容器网桥地址注册。Gateway 保留 JWT、配置订阅及 Sentinel。
+
+从[前端入口](http://127.0.0.1:18081/)进入，Nginx 同源代理 `/api/` 到 Gateway；[Nacos 控制台](http://127.0.0.1:18880/)使用此部署生成的账户凭据。默认仅向回环发布这两个入口。数据库、内部服务、Nacos 客户端口和 Gateway 不单独映射给宿主机。无地图服务配置时保留城市目录。
+
+```powershell
+# 检查公开目录，再检查匿名访问受保护接口返回 401
+curl.exe -fsS http://127.0.0.1:18081/api/content/cities
+curl.exe -so NUL -w "%{http_code}" http://127.0.0.1:18081/api/users/me
+# 正常停止并移除本项目容器/网络，保留命名数据卷
+docker compose --env-file deploy/compose/.env down
+```
+
+可选追踪通过[覆盖文件](../../compose.tracing.yaml)启用 OAP、UI 及四个 Agent。若从普通模式切换，先正常停止同一项目，再使用完整文件组合启动和停止。UI 在 [127.0.0.1:18082](http://127.0.0.1:18082/)；OAP 不对宿主机发布接收端口，演示使用内存存储。更多资源和验收边界见[批次 A 记录](delivery-a.md)。
+
+```powershell
+docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing.yaml up -d --build --wait
+docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing.yaml ps -a
+docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing.yaml down
+```
+
+若初始化失败，保留原卷和日志检查首个失败服务；不要运行 `down -v`，不要改成 Hibernate update。可以保留故障项目并使用另一个独立项目名复现。构建失败时先区分镜像源不可达、依赖下载失败和编译错误。`config -q` 通过仅表明配置可以解析。
+
 ## 端口速查
 
-| 监听 / 入口（本机） | 静态预览 | 普通开发 | Foundation | 持续答辩 |
+新入口的默认宿主机端口如下。Compose 各容器之间使用容器名称和内部端口，表中只列向宿主机发布的端口。
+
+| 新入口 | 前端 | Gateway | Learning / Profile / Content | 管理入口 |
+|---|---:|---:|---|---|
+| 本机启动器 | 5179 | 8780 | 8782 / 8783 / 8784 | business 无。demo 使用本机 Nacos、SkyWalking UI 18080、OAP 11800 / 12800 |
+| Compose | 18081 | 经前端同源代理 | 不发布 | Nacos 18880、可选 SkyWalking UI 18082 |
+
+| 监听 / 入口（本机） | 静态预览 | 手动按服务启动 | Foundation | 原机持续答辩 |
 | --- | --- | --- | --- | --- |
 | Vue | 4173 | 5173 | — | 5178 |
 | Gateway | — | 8080 | 8680 | 8680 |

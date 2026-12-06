@@ -1,0 +1,47 @@
+x-observed: &observed
+  build: {target: observed}
+  depends_on: {oap: {condition: service_healthy}}
+services:
+  oap:
+    image: apache/skywalking-oap-server:10.1.0
+    environment:
+      SW_STORAGE: h2
+      SW_CORE_PERSISTENT_PERIOD: 3
+      SW_PROMQL: "-"
+      SW_LOGQL: "-"
+      SW_RECEIVER_AWS_FIREHOSE: "-"
+      JAVA_OPTS: -Xms256m -Xmx768m
+    networks: [stack]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/12800;
+          body='{"query":"{ __typename }"}';
+          printf 'POST /graphql HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s' "$${#body}" "$$body" >&3;
+          grep -q '"__typename"' <&3
+      interval: 15s
+      timeout: 8s
+      retries: 15
+      start_period: 30s
+  skywalking-ui:
+    image: apache/skywalking-ui:10.1.0
+    environment:
+      SW_OAP_ADDRESS: http://oap:12800
+    depends_on: {oap: {condition: service_healthy}}
+    ports: ["127.0.0.1:${RW_SKYWALKING_PORT:-18082}:8080"]
+    networks: [stack]
+  profile:
+    <<: *observed
+    image: ${COMPOSE_PROJECT_NAME}-profile:v0.4-tracing
+  content:
+    <<: *observed
+    image: ${COMPOSE_PROJECT_NAME}-content:v0.4-tracing
+  learning:
+    <<: *observed
+    image: ${COMPOSE_PROJECT_NAME}-learning:v0.4-tracing
+  gateway:
+    <<: *observed
+    image: ${COMPOSE_PROJECT_NAME}-gateway:v0.4-tracing
