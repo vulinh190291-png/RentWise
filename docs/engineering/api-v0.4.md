@@ -1,12 +1,26 @@
 # 当前 v0.4 API 说明
 
-> Version: 0.4.8（Backend 06 可选稳定性响应）
+> Version: 0.4.9（增加学习历史只读查询）
 > Status: Draft
 > Implementation: Partial
-> Baseline: feat/backend-06-sentinel，继承 dd7fdfa；原学习验收基线52212db保留于历史报告
+> Baseline: feat/product-business-enhancement，基于 17ad74c；原学习验收基线52212db保留于历史报告
 > Owner: TBD
-> Updated: 2026-12-02（Backend 06 实现；历史验收日期保留）
+> Updated: 2026-12-06（批次 B2）
 > Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；Backend 03 本地验收规格、Backend 04 Gateway 代码及定向测试
+
+## 我的学习历史
+
+以下三个 GET 使用现有 JWT 和 `ApiResponse`。用户 ID 只取自已认证主体。列表、计数和详情都限定当前用户；查询参数不接受 `userId`。
+
+| 路径 | 返回的 data 与约束 |
+|---|---|
+| `/api/learning/history` | `{page,size,total,items}`。页码从 0 开始，最大 10000；每页默认 10，可取 1–50。可同时筛选 `source`（DIAGNOSIS、TRAINING、ASSESSMENT）、五主题枚举 `topic`、`correct`（true/false）。按 answeredAt 降序、再按 id 降序。错题复习使用 correct=false。 |
+| `/api/learning/history/{id}` | `{record,selectedClarify,currentCase}`。record 与列表单行一致。其他用户记录与不存在的记录均为 404。 |
+| `/api/learning/history/stats` | `{total,correct,incorrect}`。全量个人答题事实计数，每条事实一次，不随列表筛选、不计算主题掌握度。无记录时均为 0。 |
+
+每行包含 `id,source,topic,difficulty,correct,answeredAt,caseId,sessionId`。答题时刻来自保存的 Instant；训练可无会话 ID。历史选择优先读取原答题记录。旧训练记录只在同一用户、答案 ID 和案例 ID 找到一致的原始提交时返回选择，其余缺失返回 null。数据库未保存题目快照。`currentCase` 只展示当前启用案例的条款、题干、解析与核对建议（clauseText、question、explanation、followUpQuestion），案例缺失或停用时为 null。阅读错题不写答题事实、画像或计划。
+
+无匹配记录或请求超出数据末页时 items 为空；非法分页、非法枚举、重复或未知参数返回 400，未认证返回 401。HTTP 筛选和归属断言通过 [H2 / MockMvc 测试](../../learning-service/src/test/java/com/rentwise/integration/LearningHistoryTest.java)，无需远程 Profile。实现见 [LearningHistory](../../learning-service/src/main/java/com/rentwise/training/history/LearningHistory.java)。
 
 ## Backend 06 启用后的响应
 
