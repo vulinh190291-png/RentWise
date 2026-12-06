@@ -89,6 +89,18 @@ python -B tools/local_run.py stop
 
 若 Java 在受限执行环境中报告 loopback 错误，先看失败阶段和日志，再从独立本机终端使用上述命令。启动器只管理自己的子进程，不按端口回收未知 PID，不删除数据库。[本批次验证边界](delivery-a.md)
 
+<a name="final-host-check"></a>
+
+**复用已有构建做停启验收。** 若从 Codex 启动的新 PowerShell 仍报 Java loopback，应改在操作者自己的 PowerShell 中启动，沿用完全相同的 `RW_RUN_DIR`、`RW_DB_SUFFIX` 和端口配置。先用 `status` 确认本次运行的 `ready / serving`、五个受管理监听及对应隔离库，再在空业务记录上跑一次首页、Compare、注册登录、十题诊断、一次训练、五题测评和画像查询。记录答题事实 ID、两个 FINISHED 会话、学习/计划/画像版本与五主题画像的摘要。正常 `stop` 后核对进程及端口释放，再从相同目录 `start`；须取得新的 ready 运行编号，复查原摘要一致后正常停止。重启后的比对只读，不再注册或答题。
+
+本次 Windows 普通业务模式已在操作者的 PowerShell 达到 ready。真实 Edge 学习闭环完成并正常停止；停机后的只读计数为诊断 10 条、训练 1 条、测评 5 条、完成会话 2 个、画像主题 5 个。三个版本均为 16。详细运行编号和摘要见[交付记录](delivery-a.md)。
+
+在这台已准备的验收机上，可从仓库根目录执行下面的临时命令。它使用外层验收资料、本机 Playwright/Edge 和私有配置，不随仓库分发。首次写入前核对进程、实际 JDBC 库和空业务记录。已经产生测试记录时，不重复写入；只有原始浏览器证据、正常停止证据及停机后的只读摘要均通过校验，才执行剩余的重启复核。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "../../05_临时文件/phase03-delivery-a6/final-accept.ps1"
+```
+
 ### 手动按服务启动（原开发环境）
 
 准备 JDK 17、Maven、已运行的 MySQL 8 和可供四个实例注册的 Nacos。各终端由本机安全环境提供以下值，凭据仅放在对应服务进程的环境中。

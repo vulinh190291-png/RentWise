@@ -115,7 +115,7 @@ async function main() {
  for(let i=0;i<10;i++){await click('需要进一步澄清');await take(/\/api\/diagnosis\/\d+\/answers$/,()=>click('提交答案'));if(i<9)await click('下一题')}
  const d=await take(/\/api\/diagnosis\/\d+\/finish$/,()=>click('完成诊断')); assert.equal(d.data.syncStatus,'SYNCED');await page.getByText('学习诊断已完成',{exact:true}).waitFor();ok('10 diagnosis answers and finish');
  await take(/\/api\/training\/next$/,()=>page.goto(base+'/training'));await click('需要进一步澄清');
- const training=await take(/\/api\/training\/answers$/,()=>click('提交答案'));assert.equal(training.data.syncStatus,'SYNCED');assert.ok(training.data.answer.answerId);ok('1 training answer; synchronized feedback');
+ const trainingResponse=await take(/\/api\/training\/answers$/,()=>click('提交答案'));assert.equal(trainingResponse.data.syncStatus,'SYNCED');assert.ok(trainingResponse.data.answer.answerId);ok('1 training answer; synchronized feedback');
  await page.goto(base+'/assessment');await click('开始五题测评');
  for(let i=0;i<5;i++){await click('需要进一步澄清');if(i<4)await click('下一题')}
  const assessed=await take(/\/api\/assessment\/\d+\/finish$/,()=>click('提交全部答案'));
