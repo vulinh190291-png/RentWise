@@ -152,7 +152,7 @@ def collector(oap, directory, system):
              "SW_PROMQL": "-", "SW_LOGQL": "-", "SW_RECEIVER_AWS_FIREHOSE": "-",
              "SW_CORE_PERSISTENT_PERIOD": "3"}))
         ready("oap", 12800, process, directory)
-        yield
+        yield process
 
 
 def run(args):

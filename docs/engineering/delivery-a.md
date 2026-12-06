@@ -14,3 +14,9 @@
 - 以现行实体及 V002/V003 约束建模，使用既有公开案例和学习卡。未导出账号、口令散列、答题事实或画像。Learning 与 Profile 之间保留服务边界，Content 的三条外键保留。
 - MySQL 8 新隔离库后缀 `delivery_a_20261206_ask2dk`，Learning/Profile/Content 表数（含各自版本表）为 11/3/5。实测 0 用户、10 题、5 卡，画像为空，Content 八城六指标、12 来源、15 观察值。重复使用该后缀退出 1，没有写入。初始化器四项定向单测通过。
 - 初始化与已有库升级分开；JPA 启动及业务读写验收在 A3/A6 记录。
+
+## A3 · 可配置宿主机启动
+
+- A1 提交 `5a0b386`，A2 提交 `dd518dd`。另用两份生产 JAR 中的 Hibernate 和实际映射实体，向 A2 两库建立只读 JDBC 会话，Learning（10 个实体）与 Profile（2 个实体）均完成 validate。该检查不监听 HTTP。
+- `local_run.py build` 复用隔离构建并验证四包摘要，未占用原有 Content 进程打开的 JAR。普通模式预检通过，标准启动在 Profile 的 Windows Java loopback 处失败，未进入 ready，status 如实返回失败。五个预定端口均释放，原 MySQL 及独立 Content 进程保留。
+- 启动器 5 项定向测试通过，包括普通/展示配置、端口/库名校验、跨进程互斥和 stop 仅回收本次五个夹具子进程。真实 Java 服务正常停机及技术模式在新启动器上的联合运行仍待验证。历史答辩与 Foundation 证据保留在[运行指南](local-run.md)，不并入本次实测。

@@ -1,6 +1,6 @@
 # RentWise 本地运行指南
 
-> Version 1.0 · Status: Implemented（运行说明） · Implementation: Partial（四种模式的实测范围见各节）
+> Version 1.1 · Status: Implemented（运行说明） · Implementation: Partial（各模式实测范围见交付记录）
 > Project v0.4 · 答辩启动器修订基线 bf405d4 · Owner: RentWise 项目维护者 · Updated 2026-12-06
 > 来源：四模块配置、前端锁文件、Foundation 启动器、现有验收记录和答辩机本地包装脚本。本文按源码核对命令。
 
@@ -14,7 +14,8 @@ cd RentWise
 | 目的 | 所需资源 | 能看到的结果 |
 | --- | --- | --- |
 | [预览公开页面](#static-preview) | Node.js、npm | 首页、Explore 八城目录与故事、Living 十二篇专题 |
-| [运行完整业务](#full-stack) | 加 JDK 17、Maven、MySQL 8、三库和 Nacos | Compare 真实查询、注册登录、诊断、训练、测评与画像 |
+| [宿主机完整业务](#portable) | 加 Python 3、JDK 17、Maven、MySQL 8 及客户端 | 使用[新建三库](#全新三库)，静态实例地址、Gateway JWT、真实学习及比较 |
+| [宿主机技术展示](#portable) | 另需本机 Nacos、SkyWalking OAP/UI 和 Java Agent | 持续运行四服务，启用服务发现、Config、Sentinel 和追踪 |
 | [复现 Foundation 验收](#foundation) | 加 Python 3、MySQL 客户端、独占隔离库、SkyWalking 工具包 | 同组四实例、JWT、配置、限流、真实学习事实及跨进程 trace 的验收记录 |
 | [现场持续答辩](#defense) | 已准备好本地包装器、匹配的四包和工具链的 Windows 答辩机 | Vue、四服务和 SkyWalking UI/OAP 持续运行，便于现场操作 |
 
@@ -59,6 +60,34 @@ MySQL DDL 不能跨三个库回滚。失败时保留已创建的库以便检查�
 | `rentwise_content_v04` | 单独初始化 Compare 四表及种子。只在授权的开发 MySQL 实例按脚本指定库名执行，核对八城、六指标、九条定性值，并按 Compare 规格单独预检和应用三城两项数值增量 | [Content 独立初始化 SQL](../../sql/compare-v0.1.sql) · [Compare 规格](../design/compare-v0.1.md) |
 
 可在已准备的 Learning 开发库中**只读**核对 `SELECT MAX(version) FROM rentwise_schema_history;` 为 3，以及 `SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible;` 为 10。Profile 的默认 JPA 设置为 `update`，下面的公共配置必须在启动前显式改为 `validate`。
+
+<a name="portable"></a>
+
+### 通用本机启动器
+
+在仓库根目录运行。准备 JDK 17、Maven、Python 3、可执行的 MySQL 客户端及与锁文件兼容的 Node.js。使用上文新库后缀。首次安装前端依赖并构建四个独立的 Spring Boot JAR：
+
+```powershell
+npm --prefix frontend ci
+python -B tools/local_run.py build
+```
+
+首次将[参数模板](../../config/local.env.example)复制到仓库根的 `.env`（已有文件时保留）。设置 `RW_DB_SUFFIX=demo`、三个业务库各自的数据库用户名与密码、`JWT_SECRET`（随机值，至少 32 UTF-8 字节）、`INTERNAL_API_KEY`（独立随机值）。模板为 UTF-8 的 `KEY=value`，进程环境可覆盖。使用各自库的应用账号，仅授予业务查询与必要的写权限；首次建库账号与业务账号可以分开。若 mysql 未在 PATH，设置 `RW_MYSQL_CLIENT` 为其可执行文件。不要发布填好的文件或启动日志。
+
+```powershell
+python -B tools/local_run.py start
+python -B tools/local_run.py status
+# 看到 ready 后打开 http://127.0.0.1:5179
+python -B tools/local_run.py stop
+```
+
+普通模式的 Gateway 8780 仍使用 `lb://` 路由，通过 Spring Cloud 的本机实例列表找到 Learning 8782、Content 8784。Learning 使用 fixed 地址连接 Profile 8783。四服务均监听回环，保留 JWT、内部密钥及数据库归属，不需要 Nacos、SkyWalking 或 Sentinel 才能运行。启动器先检查端口、数据库和构建产物，并以页面、代理目录与受保护接口探针判定就绪。初次输出 starting 表示启动已受理。日志位置与失败阶段由 `status` 给出。可设 `RW_RUN_DIR` 指向私有目录；构建、启动和停止须使用同一位置。
+
+技术模式先准备本机 Nacos 及兼容的本地命名/配置接口，指定空闲组 `RW_NACOS_GROUP`；用 `RW_SKYWALKING_KIT` 指向含 `apache-skywalking-apm-bin/`（10.1.0）与 `skywalking-agent/`（9.6.0）的目录。执行 `python -B tools/local_run.py start --mode demo`，同样用 `status`、`stop` 管理。该模式启用 Nacos Discovery/Config、Learning discovery、Sentinel 和四个 Agent。默认管理入口为[本机 Nacos 2.x 控制台](http://127.0.0.1:8848/nacos/)及[SkyWalking UI](http://127.0.0.1:18080/)。就绪探针不替代 Foundation 的真实追踪验收。
+
+若 Java 在受限执行环境中报告 loopback 错误，先看失败阶段和日志，再从独立本机终端使用上述命令。启动器只管理自己的子进程，不按端口回收未知 PID，不删除数据库。[本批次验证边界](delivery-a.md)
+
+### 手动按服务启动（原开发环境）
 
 准备 JDK 17、Maven、已运行的 MySQL 8 和可供四个实例注册的 Nacos。各终端由本机安全环境提供以下值，凭据仅放在对应服务进程的环境中。
 

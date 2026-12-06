@@ -1,0 +1,121 @@
+"""Isolated tests for config, port preflight, and ownership of the local launcher."""
+import os
+import threading
+import time
+from contextlib import ExitStack, contextmanager
+from unittest.mock import patch
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import local_run as run
+
+class LocalRunTest(unittest.TestCase):
+    def setUp(self):
+        self.c = {"RW_DB_SUFFIX":"delivery", "DB_PASSWORD":"fixture-learning", "PROFILE_DB_PASSWORD":"fixture-profile",
+                  "CONTENT_DB_PASSWORD":"fixture-content", "INTERNAL_API_KEY":"fixture-internal", "JWT_SECRET":"j" * 32,
+                  **{k + "_USERNAME":"fixture" for k, _ in run.DB_KEYS.values()}}
+        self.ports = run.configured_ports(self.c)
+
+    def test_business_uses_existing_routes_and_separates_secrets(self):
+        p, _ = run.role_config(self.c, "profile", self.ports, False)
+        g, args = run.role_config(self.c, "gateway", self.ports, False)
+        learn, _ = run.role_config(self.c, "learning", self.ports, False)
+        self.assertIn("/rentwise_profile_test_delivery?", p["PROFILE_DB_URL"])
+        self.assertNotIn("DB_PASSWORD", p)
+        self.assertNotIn("JWT_SECRET", p)
+        self.assertNotIn("INTERNAL_API_KEY", g)
+        self.assertEqual(g["NACOS_ENABLED"], "false")
+        self.assertEqual(learn["PROFILE_CLIENT_MODE"], "fixed")
+        self.assertIn(f"instances.training-service[0].uri=http://127.0.0.1:{self.ports['learning']}", args[1])
+
+    def test_demo_discovery_and_config(self):
+        g, args = run.role_config(self.c, "gateway", self.ports, True)
+        l, _ = run.role_config(self.c, "learning", self.ports, True)
+        self.assertEqual(args, [])
+        self.assertEqual(g["NACOS_CONFIG_ENABLED"], "true")
+        self.assertEqual(l["SENTINEL_ENABLED"], "true")
+        self.assertEqual(l["PROFILE_CLIENT_MODE"], "discovery")
+
+    def test_invalid_schema_and_ports_fail_closed(self):
+        with self.assertRaises(RuntimeError):
+            run.db_settings({"RW_DB_SUFFIX":"legacy/schema"})
+        with self.assertRaises(RuntimeError):
+            run.configured_ports({"RW_CONTENT_PORT":str(self.ports["gateway"])})
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            with self.assertRaises(RuntimeError):
+                run.require_port_free(listener.getsockname()[1])
+
+    def test_separate_process_lock_and_offline_stop(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            cmd = [sys.executable, "-B", "-c",
+                   "from pathlib import Path; import sys,local_run as r;"
+                   "\nwith r.ownership(Path(sys.argv[1])) as acquired: print(int(acquired))", tmp]
+            with run.ownership(home) as acquired:
+                self.assertTrue(acquired)
+                self.assertEqual(subprocess.check_output(cmd, cwd=Path(run.__file__).parent, text=True).strip(), "0")
+            self.assertEqual(subprocess.check_output(cmd, cwd=Path(run.__file__).parent, text=True).strip(), "1")
+            # Historic PIDs are evidence only. No signal, terminate or kill by PID on stop.
+            run.write_state(home, {"run":"historic", "supervisorPid":os.getpid(), "status":"ready"})
+            self.assertEqual(run.control("stop", "business", {"RW_RUN_DIR":tmp}), 1)
+            self.assertFalse((home / "historic/stop.request").exists())
+
+    def test_supervisor_stops_only_its_owned_children(self):
+        # Real child process handles, fixture readiness; no Java, database or network.
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            home = Path(tmp)
+            c = {**self.c, "RW_RUN_DIR":tmp}
+            spawn = subprocess.Popen
+            def sleeper():
+                return spawn([sys.executable, "-c", "import time; time.sleep(60)"])
+            unrelated = sleeper()
+            stack.callback(unrelated.wait)
+            stack.callback(unrelated.terminate)
+            owned = []
+            @contextmanager
+            def fixture_java(name, args, directory, env, extra):
+                (directory / (name + ".log")).write_bytes(b"Started Fixture in 1 seconds")
+                proc = sleeper()
+                owned.append(proc)
+                try:
+                    yield proc
+                finally:
+                    proc.terminate()
+                    proc.wait(timeout=5)
+            def fixture_front(*args, **kwargs):
+                self.assertEqual(args[0][0], "node")
+                proc = sleeper()
+                owned.append(proc)
+                return proc
+            def page(url):
+                if url.endswith("/api/content/cities"):
+                    return 200, b"[1,2,3,4,5,6,7,8]"
+                return (401, b"") if url.endswith("/api/users/me") else (200, b"/src/main.ts")
+            stack.enter_context(patch.object(run, "check", return_value={k:k for k in run.NAMES}))
+            stack.enter_context(patch.object(run.sky, "java", side_effect=fixture_java))
+            stack.enter_context(patch.object(run.probes, "call", side_effect=page))
+            stack.enter_context(patch.object(run.subprocess, "Popen", side_effect=fixture_front))
+            thread = threading.Thread(target=run.supervise, args=(c, "business", "fixture", home))
+            thread.start()
+            try:
+                deadline = time.monotonic() + 10
+                while run.state(home).get("status") != "ready" and thread.is_alive() and time.monotonic() < deadline:
+                    time.sleep(.05)
+                self.assertEqual(run.state(home)["status"], "ready")
+                self.assertEqual(run.control("stop", "business", c), 0)
+                self.assertEqual(len(owned), 5)
+                self.assertTrue(all(p.poll() is not None for p in owned))
+                self.assertIsNone(unrelated.poll())
+                self.assertEqual(run.state(home)["status"], "stopped")
+            finally:
+                (home / "fixture/stop.request").touch()
+                thread.join(8)
+
+if __name__ == "__main__":
+    unittest.main()
