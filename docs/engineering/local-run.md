@@ -1,7 +1,7 @@
 # RentWise 本地运行指南
 
 > Version 1.0 · Status: Implemented（运行说明） · Implementation: Partial（四种模式的实测范围见各节）
-> Project v0.4 · Baseline d4ce3ec · Owner: RentWise 项目维护者 · Updated 2026-12-04
+> Project v0.4 · 答辩启动器修订基线 bf405d4 · Owner: RentWise 项目维护者 · Updated 2026-12-06
 > 来源：四模块配置、前端锁文件、Foundation 启动器、现有验收记录和答辩机本地包装脚本。本文按源码核对命令。
 
 首次获取源码时，在 PowerShell 中执行以下两条命令。已有工作副本可直接在仓库根目录选择一种模式。
@@ -116,7 +116,7 @@ python -B tools/backend_foundation.py
 
 ## 4. 本机持续答辩
 
-**只适用于已有包装器和验收资源的 Windows 答辩机。** 在 d4ce3ec 的已跟踪文件中，`tools/defense.ps1` 与 `tools/defense.py` 均不存在。核对时两者在维护者原工作区为未跟踪文件。普通克隆者可使用上面的完整开发或 Foundation 模式。
+**适用于配齐验收资源的 Windows 答辩机。** 仓库提供 [PowerShell 入口](../../tools/defense.ps1) 和 [Python 监督进程](../../tools/defense.py)。首次克隆的开发环境可使用上面的普通开发或 Foundation 模式。
 
 本地包装器固定读取原 Foundation 构建目录与临时 SkyWalking 工具包，按外层项目资料目录保存状态，需要原工作区目录结构、已安装的前端依赖、隔离库及全部凭据。四包须通过当前源码及 SHA-256 核对。脚本启动前还检查独立组中无已有实例、隔离库空闲、端口可用。答辩启动器可从进程或 Windows 用户环境读取指定数据库、JWT 与内部密钥。
 
@@ -127,9 +127,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/defense.ps1 status
 powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/defense.ps1 stop
 ```
 
-`start` 返回监督进程 PID。等 `status` 显示 **ready** 再开始现场演示。它检查四实例和 Agent、公开目录/比较、401/404、前端文档和代理。若显示 `running-smoke-failed`，进程仍可持续运行，但预检后的冒烟未完成。若为 `degraded`，查看退出的子进程。正常 stop 会回收本轮 Vue、四服务、OAP/UI，保留既有 MySQL、Nacos 和答辩组配置。
+`start` 等待本次监督进程登记 PID。等 `status` 显示 **ready** 再开始演示。冒烟检查同组四个健康实例及 Agent、公开目录与城市比较、未认证的 401，以及 Gateway 对内部快照路径和其 `/api` 前缀形式的 404。内部接口仅断言 HTTP 状态，允许空正文。前端检查六个 Vue 路由的入口 HTML、通过 Vite 代理取得的八城目录，并从 OAP 核对本次实例的京沪比较请求确有 Gateway 到 Content 的跨进程父子引用。页面点击仍由现场演示验证。
 
-最近核对的本机状态文件记录于 2026-12-03。该次京沪比较返回 200 和六维，探针对内部路径取得预期 404 后，在读取 JSON 时失败，记录 `running-smoke-failed`。之后的前端文档与代理步骤未执行。本文档更新没有重新探测服务。答辩现场以当次 `status` 和实际点击为准。
+`running-smoke-failed` 表示进程在线但冒烟失败，`degraded` 表示子进程已退出。监督进程已经离线且历史记录仍显示运行时，`status` 显示 `offline`，同时保留上次状态。`stop` 向监督进程发出退出请求，通过已持有的子进程句柄回收 Vite、四服务和 OAP，UI 监听线程随监督进程关闭。已有 MySQL、Nacos 和答辩组配置继续由原环境管理。
+
+2026-12-03 的历史记录显示京沪比较返回 200 和六维，内部路径返回预期 404 后，旧探针调用 JSON 解析器失败，后续前端及代理检查未执行。2026-12-06 的定向夹具覆盖两个内部路径的空正文 404、文本 404 和意外的 200、401、500，共十项通过。
+
+2026-12-06 本机运行 `20261206-122744` 的脱敏结果为 `failed / preflight`。四个 JAR 及其构建输入校验通过，Learning 库为 V003，MySQL 3306 可连接。Nacos 8848 和 9848 均未监听。监督进程已退出，子进程记录为空；执行 `stop` 后 MySQL 仍为原 PID，答辩端口均未监听。六个页面入口、Vite 代理、服务注册、跨进程追踪及在线服务的正常回收仍待 Nacos 就绪后按上方三个命令实测。脱敏状态可在外层资料目录的 `05_临时文件/RentWise-defense/<本次运行时间>/evidence.json` 核对。
 
 | 现场操作 | 观察结果 |
 | --- | --- |
