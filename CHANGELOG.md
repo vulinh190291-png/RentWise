@@ -1,3 +1,9 @@
+## v0.4 批次 A · 本地工程交付（未发布）
+
+- 新安装可在独立 MySQL 上建立 Learning V003、Profile 和 Content，使用公开学习案例、八城资料及三城两项居民收支。新库入口拒绝接管已有库，原版本升级仍走维护窗口。
+- 新增宿主机普通与技术展示模式、最小 GitHub Actions 配置及本地 Compose 入口。Compose 使用独立数据卷，默认保持管理端和应用入口在回环地址，SkyWalking 按需启用。
+- 本次不更改四业务页面、认证、学习算法及 Outbox 契约。操作见[本地运行指南](docs/engineering/local-run.md)，本地通过项、阻塞与待验项分别见[交付记录](docs/engineering/delivery-a.md)。未发布远端 Release。
+
 ## 开发者运行指南与入口 · 2026-12-04
 
 - 将四种运行方式集中到[本地运行指南](docs/engineering/local-run.md)，列出数据库基线、端口、就绪信号和退出方式。全新三库的统一初始化仍待验证，本机答辩包装器独立于仓库内的 Foundation 脚本。

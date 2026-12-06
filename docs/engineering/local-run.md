@@ -43,7 +43,11 @@ npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort
 在仓库根目录使用 Python 3 和 MySQL 客户端，连接自己的 MySQL 8.0.16 或以上实例。为初始化进程通过安全环境提供 `MYSQL_PWD` 和具有创建新库权限的 `MYSQL_USER`，不要将密码写入命令或 Git。可通过 `MYSQL_BIN` 指定客户端可执行文件，通过 `MYSQL_HOST`、`MYSQL_TCP_PORT` 覆盖 127.0.0.1:3306。
 
 ```powershell
-python -B tools/init_databases.py --suffix demo
+# 若终端尚未提供建库凭据，可通过提示框输入。密码不会进入命令历史。
+$admin = Get-Credential -Message '用于创建全新隔离库的本机 MySQL 账号'
+$env:MYSQL_USER = $admin.UserName
+$env:MYSQL_PWD = $admin.GetNetworkCredential().Password
+try { python -B tools/init_databases.py --suffix demo } finally { Remove-Item Env:MYSQL_PWD }
 ```
 
 命令只创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`；三者任一已存在即拒绝写入。成功时学习库为 V003，包含五个主题各两道诊断题及五张学习卡，不含账号、作答或计划。Profile 为空并含 checkpoint 表。Content 含八城六维、9 条定性资料及 6 条已核验居民收支。脚本核对版本、表内容及数量。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
@@ -68,7 +72,7 @@ MySQL DDL 不能跨三个库回滚。失败时保留已创建的库以便检查�
 
 在仓库根目录运行。准备 JDK 17、Maven、Python 3、可执行的 MySQL 客户端及与锁文件兼容的 Node.js。使用上文新库后缀。先配置本次运行环境，再安装前端依赖并构建四包。
 
-首次将[参数模板](../../config/local.env.example)复制到仓库根的 `.env`（已有文件时保留）。设置 `RW_DB_SUFFIX=demo`、三个业务库各自的数据库用户名与密码、`JWT_SECRET`（随机值，至少 32 UTF-8 字节）、`INTERNAL_API_KEY`（独立随机值）。模板为 UTF-8 的 `KEY=value`，进程环境可覆盖。宿主机初始化器不创建 MySQL 应用账号。使用已获授权的本机开发账号，或请本机数据库管理员为新库创建专用账号。Learning 与 Profile 分别需要在自己的库上具备 SELECT、INSERT、UPDATE、DELETE，Content 账号仅需在自己的库上具备 SELECT。指定使用其他凭据的账号时须先授予对应权限。若 mysql 未在 PATH，设置 `RW_MYSQL_CLIENT` 为其可执行文件。若自定义 `RW_RUN_DIR`，须在 build 前设置；如已更改，应在新位置重新 build。不要发布填好的文件或启动日志。
+首次执行 `if (!(Test-Path .env)) { Copy-Item config/local.env.example .env }`，保留已有配置。编辑根目录 `.env`，字段见[参数模板](../../config/local.env.example)。设置 `RW_DB_SUFFIX=demo`、三个业务库各自的数据库用户名与密码、`JWT_SECRET`（随机值，至少 32 UTF-8 字节）、`INTERNAL_API_KEY`（独立随机值）。模板为 UTF-8 的 `KEY=value`，进程环境可覆盖。宿主机初始化器不创建 MySQL 应用账号。使用已获授权的本机开发账号，或请本机数据库管理员为新库创建专用账号。Learning 与 Profile 分别需要在自己的库上具备 SELECT、INSERT、UPDATE、DELETE，Content 账号仅需在自己的库上具备 SELECT。指定使用其他凭据的账号时须先授予对应权限。若 mysql 未在 PATH，设置 `RW_MYSQL_CLIENT` 为其可执行文件。若自定义 `RW_RUN_DIR`，须在 build 前设置；如已更改，应在新位置重新 build。不要发布填好的文件或启动日志。
 
 ```powershell
 npm --prefix frontend ci
@@ -229,7 +233,7 @@ $env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source -Parent) -
 准备支持 Compose、BuildKit 及 Linux 容器的 Docker 环境与 Python 3。首次拉取基础镜像、Maven 和 npm 依赖需要网络，Maven 构建和多 JVM 同时运行需要足够内存。从仓库根目录运行以下命令。首次只在一个**新项目**执行，下列默认项目名为 `rentwise-local`；若已有同名项目，应选择不同的 `-p 项目名` 并在所有后续命令中保持一致。
 
 ```powershell
-python -B deploy/compose/create-env.py
+if (!(Test-Path deploy/compose/.env)) { python -B deploy/compose/create-env.py }
 docker compose --env-file deploy/compose/.env config -q
 docker compose --env-file deploy/compose/.env up -d --build --wait
 docker compose --env-file deploy/compose/.env ps -a
@@ -254,6 +258,15 @@ docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing
 docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing.yaml ps -a
 docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing.yaml down
 ```
+
+**一次完整业务冒烟（会写入测试记录）。** 仅对刚启动的独立 Compose 项目执行。设置 `RW_COMPOSE_PROJECT` 为启动命令实际使用的项目名。需要已有 Playwright 和可启动的 Chromium 浏览器；项目本身无需增加依赖。如果 Playwright 安装在其他位置，用 `PLAYWRIGHT_MODULE` 指向该模块。Windows 默认 Edge，可用 `PLAYWRIGHT_CHANNEL` 指定已安装的浏览器。没有浏览器自动化工具时，可在前端依次点击首页 Compare、学习入口、注册、登录、诊断、训练和阶段测评，在 My RentWise 查看画像。
+
+```powershell
+$env:RW_COMPOSE_PROJECT = 'rentwise-local'  # 自定义 -p 时改为实际项目名
+node frontend/tests/delivery-compose.cjs
+```
+
+[冒烟脚本](../../frontend/tests/delivery-compose.cjs)只在本机项目身份、健康状态、回环映射、三个实际 JDBC 库名以及零业务记录全部符合时注册一个专用账号。它检查首页到 Compare 的真实数据、十题诊断、一次训练、五题测评和五主题画像，并查询数据库。失败后保留记录，不要清表重试。成功时保存终端输出的 SHA-256；使用同一项目正常 `down` 后再 `up -d --wait`，然后运行 `node frontend/tests/delivery-compose.cjs --verify-retained <刚才的SHA256>`。此模式只读对照同一账号的事实 ID、会话、版本和画像，无需再次登录或答题。
 
 若初始化失败，保留原卷和日志检查首个失败服务；不要运行 `down -v`，不要改成 Hibernate update。可以保留故障项目并使用另一个独立项目名复现。构建失败时先区分镜像源不可达、依赖下载失败和编译错误。`config -q` 通过仅表明配置可以解析。
 
