@@ -20,3 +20,9 @@
 - A1 提交 `5a0b386`，A2 提交 `dd518dd`。另用两份生产 JAR 中的 Hibernate 和实际映射实体，向 A2 两库建立只读 JDBC 会话，Learning（10 个实体）与 Profile（2 个实体）均完成 validate。该检查不监听 HTTP。
 - `local_run.py build` 复用隔离构建并验证四包摘要，未占用原有 Content 进程打开的 JAR。普通模式预检通过，标准启动在 Profile 的 Windows Java loopback 处失败，未进入 ready，status 如实返回失败。五个预定端口均释放，原 MySQL 及独立 Content 进程保留。
 - 启动器 5 项定向测试通过，包括普通/展示配置、端口/库名校验、跨进程互斥和 stop 仅回收本次五个夹具子进程。真实 Java 服务正常停机及技术模式在新启动器上的联合运行仍待验证。历史答辩与 Foundation 证据保留在[运行指南](local-run.md)，不并入本次实测。
+
+## A4 · 基础 CI
+
+- A3 提交 `12605c5`。新增 [GitHub Actions 工作流](../../.github/workflows/verify.yml)。使用只读仓库权限，三个官方 Action 固定到已核对的发行提交。CI 在 Ubuntu 上运行 Git 差异检查、[配置保护检查](../../tools/check_delivery_config.py)、初始化器与启动器定向测试、Java 17 Maven verify 以及 Node 22 的锁定安装、TypeScript 和生产构建。
+- 本机在全新临时源码目录以 Java 17 成功构建四模块，101 项中 85 项通过、16 项按已有外部 MySQL 条件跳过。首轮 Windows 调用留下空的 Backend 02 测试变量，隔离库保护按预期拒绝；改在干净子进程真正移除变量后，全量默认 verify 成功，未削弱保护规则。
+- 独立前端目录用锁文件 `npm ci` 后执行 `npm run build` 成功（本机 Node 26）。工作流 YAML、触发方式、只读权限、Action SHA 和配置检查的拒绝样例已在本地核对。未推送、未运行 GitHub 托管任务；本地结果不代表远端 CI 已绿。
