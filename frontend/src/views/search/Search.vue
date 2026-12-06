@@ -32,7 +32,7 @@ onBeforeUnmount(() => controller.abort())
     <p v-if="state === 'failed'" role="status">城市档案加载失败。其余内容仍可检索。 <button class="site-button" @click="load">重新加载</button></p>
     <p aria-live="polite" aria-atomic="true">{{state === 'loading' ? '正在读取城市档案…' : '找到 ' + results.length + ' 条内容'}}</p>
     <p v-if="!results.length && state !== 'loading'">没有匹配内容，可以更换关键词或清除筛选。</p>
-    <ul aria-label="检索结果"><li v-for="item in results" :key="item.category + ':' + item.title">
+    <ul aria-label="检索结果"><li v-for="item in results" :key="item.path + (item.category === 'Learn' ? '#' + item.title : '')">
       <small>{{item.category}} · {{item.tags[0]}}</small>
       <h2><RouterLink v-if="item.category !== 'Learn'" :to="item.path">{{item.title}}</RouterLink><template v-else>{{item.title}}</template></h2>
       <p>{{item.summary}}</p>

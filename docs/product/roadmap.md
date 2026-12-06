@@ -11,6 +11,8 @@
 
 ## 当前优先级与状态口径
 
+批次 B 本地实施收尾。五主题各六道候选已录入独立种子，30 道均未启用；批准启用仍需人工审核。[候选审稿](learn-cases.md) · [内容维护与公共检索](../README.md#维护内容与公开检索)。My RentWise 已支持私有历史与只读错题，Learning 在真实 MySQL/JWT 环境核对了两个账号的分页、筛选、详情与归属。32,000 条合成事实的查询测量未显示需要部署候选索引，保留 V003。[API 与测量](../engineering/api-v0.4.md#我的学习历史)。Compare 的个人预算仅在前端本地计算，见[预算口径](../design/compare-v0.1.md)。本次完成 B0–B6 的限定范围；不代表 Phase 03/04 整体签收。
+
 批次 B 从本地 `17ad74c` 开始。批次 A 的宿主机真实学习闭环与重启保留已通过，Docker Engine 和托管 CI 仍独立待验。本轮恢复 Phase 03 的五主题训练候选与内容维护，并限定实施 Phase 04 的个人只读历史、错题阅读、公共内容检索与查询测量。Compare 仅增加本地个人预算。候选稿需人工审核，维持原十道诊断题和测评规则。不建设 CMS、缓存或新的总体路线。
 
 2026-12-06，批次 A 在不扩展业务内容的前提下补齐本地工程交付。范围为独立新库、可配置启动、基础 CI 和本地 Compose；各项的实际运行证据与发布前限制见[交付检查点](../engineering/delivery-a.md)。远端 CI、生产安全、备份恢复及发布签收仍独立验收，不因此进入下一批次。
@@ -19,7 +21,7 @@
 
 2026-12-06，诊断与测评已在本地分支接入 Backend 03 完成结果提示，原请求重放和桌面、移动模拟视口的浏览器夹具验证通过。真实浏览器与后端联调、人工体验仍待验。[恢复契约与本轮验收](../engineering/backend-03-failure-recovery.md#诊断与测评的完成结果提示2026-12-06)
 
-2026-12-03，用户确认技术答辩准备优先，当前业务开发及 Phase 03 内容扩充冻结。沿用现有 Foundation 能力整理持续运行环境与证据，答辩后恢复内容建设需另行确认。操作入口见[本机持续答辩说明](../engineering/local-run.md#defense)，五阶段路线和历史验收记录继续有效。
+历史状态（2026-12-03）：当时确认技术答辩准备优先，当前业务开发及 Phase 03 内容扩充冻结。沿用现有 Foundation 能力整理持续运行环境与证据，答辩后恢复内容建设需另行确认。操作入口见[本机持续答辩说明](../engineering/local-run.md#defense)，五阶段路线和历史验收记录继续有效。
 
 **内容阶段进度（答辩冻结前）：Phase 03 内容与数据体系建设。** Explore 首批八城档案已各自关联一篇居住故事，Phase 03-C Living 的三个栏目各四篇。两批内容均已进入开发集成基线 d4ce3ec（含 PR #31）。其余业务内容范围、Compare 指标口径及维护责任待确认，前端人工点击与真机验收继续保留。[Explore 内容规格](explore/city-sources.md) · [Living 规格与逐图授权](../design/living-v0.1.md)
 
@@ -53,7 +55,7 @@ Backend 01退出证据：真实正常学习链路、双实例分配、单实例�
 | --- | --- | --- | --- | --- | --- |
 | Phase 01 | 四大核心业务 MVP 与基础架构 | MVP主体已落地，已有局部真实验收；正式阶段签收待确认，不是生产完成 | 四业务边界、内容来源、学习契约及独立数据归属明确 | 四业务核心路径可用；MVP证据和例外清楚；未实现/未验证项进入待办，不伪造完整内容或可比数据 | [Explore集成](../design/explore-integrated-validation.md)、[Living](../design/living-v0.1.md)、[Compare](../design/compare-v0.1.md)、[学习API](../engineering/api-v0.4.md)、[当前架构](../architecture/current/v0.4.md) |
 | Phase 02 | 前端产品完善：Integration v0.1–v0.4、全站视觉交互验收 | 实现已合入b1fc3dd；**冻结功能扩展、保留人工验收待办**；其余v0.4待定义 | Phase 01可用业务及真实数据契约；保留学习规则、素材许可和公共布局 | v0.3集成项已完成；v0.4-A/B/C按已授权范围验收，其余范围先确认再实施；四业务/个人空间导航、登录返回、响应式、键盘、动效和异常状态验收；用户全站视觉与人工交互签收，真机结果和遗留项明确 | [Integration唯一规格](../design/integration-v0.1.md)、[Homepage](../design/homepage-v0.1.md)、[首页验收](../design/homepage-v0.1-validation.md)；v0.3实施与验收已保留于同一规格 |
-| Phase 03 | 四业务内容与真实数据体系建设 | **进行中，已授权 Learn 原创候选题与内容维护**。Explore 首批八城档案、住宅样本与八篇故事及 Living 三栏目十二篇已进入开发集成基线 d4ce3ec；Compare 在九条定性资料基础上完成三城两项居民收支 | Explore、Living 本轮内容范围已确认；其余业务的内容范围及维护责任待明确 | 各业务约定的首批内容范围完成评审；摄影许可可追溯；Compare所选指标有来源、时期、单位、口径；缺失/不可比正常表达；建立更新责任和复核规则 | [城市与摄影来源](explore/city-sources.md)、[素材记录](../design/assets-attribution.md)、[Living](../design/living-v0.1.md)、[Compare数据契约](../design/compare-v0.1.md) |
+| Phase 03 | 四业务内容与真实数据体系建设 | **进行中，30 道 Learn 候选待审；已提供离线内容校验**。Explore 首批八城档案、住宅样本与八篇故事及 Living 三栏目十二篇已进入开发集成基线 d4ce3ec；Compare 在九条定性资料基础上完成三城两项居民收支 | Explore、Living 本轮内容范围已确认；其余业务的内容范围及维护责任待明确 | 各业务约定的首批内容范围完成评审；摄影许可可追溯；Compare所选指标有来源、时期、单位、口径；缺失/不可比正常表达；建立更新责任和复核规则 | [城市与摄影来源](explore/city-sources.md)、[素材记录](../design/assets-attribution.md)、[Living](../design/living-v0.1.md)、[Compare数据契约](../design/compare-v0.1.md) |
 | Phase 04 | Java后端业务深化：学习历史、内容检索、Redis、SQL优化、服务稳定性 | Backend 01 本地验收完成，Backend 02本地持久化与并发正确性验收完成，Backend 03 本地最终一致性与故障恢复验收完成；[Backend 04](../engineering/backend-04-security-config.md) 本地阶段验收完成；[Backend 05](../engineering/backend-05-observability.md) 本地真实追踪验收完成；[Backend 06](../engineering/backend-06-sentinel.md) 本地稳定性专项已通过，Foundation 联合业务与跨进程追踪本地验收完成 | Backend 01依用户授权先行；批次 B 已授权个人学习历史、公共内容检索与查询实测，其余业务深化另行确认 | 学习历史/检索的约定契约及真实数据链路通过；Redis用途、失效与降级经过验证；SQL优化有前后测量依据；故障、重试、超时与数据一致性达到约定标准 | [Backend 01本地验收](../engineering/backend-01-service-discovery.md)、[Backend 02](../engineering/backend-02-business-consistency.md)、[Backend 03](../engineering/backend-03-failure-recovery.md)、[API入口](../engineering/api-v0.4.md)、[架构](../architecture/current/v0.4.md)、[画像边界](../engineering/profile-502-investigation.md)、[Compare](../design/compare-v0.1.md)；其他专项方案尚待制定 |
 | Phase 05 | Linux、Docker、生产部署与项目交付 | 已开展本地可复现交付子项，生产验收未完成 | 前述阶段交付清楚；目标环境、授权、密钥管理、数据备份及发布责任明确 | Linux/Docker部署可复现；生产配置、健康检查、备份恢复与回滚有证据；地图许可/版权/代理安全完成发布审查；部署、运行及交付资料齐备并经确认 | [本地运行指南](../engineering/local-run.md)、[本地地图代理边界](../engineering/amap-local-proxy.md)、[地图发布待办](../design/explore-integrated-validation.md)、[外部资料清单](../external-imports.md)；生产方案待制定 |
 
@@ -65,8 +67,8 @@ Phase 04中的Redis是后续路线方向；缓存对象、TTL、失效策略及�
 | --- | --- | --- |
 | Explore | 八城目录、真实地图本地接入、本地内容分支八城各一篇故事与逐图授权；首页精选北京、上海、苏州 | 世界地图及更多城市未实现；窄容器原生版权文字问题暂停排查，仍待官方确认；生产授权和代理安全未验收 |
 | Living | 三类各四篇专题，分类与独立阅读，Phase 03-C 本地内容建设完成 | 初版居住好物示例仍使用已标注摄影占位；不是Living Picks商品热点或推荐算法 |
-| Compare | 独立content-service和四表内容库、双城六维与可比性状态、真实本机联调记录 | 三城九条定性资料及六条居民收支观察值已落地。其他五城收支与八城通勤数值待核验；真机与生产验收待完成 |
-| Learn | 认证、诊断、画像、训练、测评及真实闭环记录 | 无完整公开学习历史列表；My RentWise回执刷新/退出清空；未初始化与部分画像缺失共用404 |
+| Compare | 独立content-service和四表内容库、双城六维与可比性状态、真实本机联调与本地个人预算工具 | 三城九条定性资料及六条居民收支观察值已落地。其他五城收支与八城通勤数值待核验；真机与生产验收待完成 |
+| Learn | 认证、诊断、画像、训练、测评，个人只读历史与错题复习 | 没有历史题目快照，未留存的原始选择不推算；临时回执刷新/退出清空；未初始化与部分画像缺失共用404 |
 | 公共体验 | 编辑式首页、统一公共布局、My RentWise和专注学习体验；v0.3跨业务实现及既有验收已集成 | v0.4-A/B/C已随PR #21合入b1fc3dd，冻结扩展，其余范围未批准；人工/真机/生产验收不能由夹具测试代替；C已消除原>500kB分块警告；首屏摄影与生产性能仍需独立验收 |
 
 ## 历史长期构想与候选事项

@@ -3,6 +3,10 @@ import {computed,reactive} from 'vue'
 import {budgetFields,calculateBudget,emptyBudget} from '../../data/budget'
 const values=reactive(emptyBudget())
 const result=computed(()=>calculateBudget(values))
+const invalidLabel=computed(()=>{
+  const r=result.value
+  return r.kind==='invalid'?budgetFields.find(([key])=>key===r.field)?.[1]:undefined
+})
 const number=new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const yuan=(fen:number)=>number.format(fen/100)+' 元'
 const ratio=(n:number|null)=>n===null?'无可计算比例':n.toLocaleString('zh-CN',{maximumFractionDigits:1})+'%'
@@ -19,7 +23,7 @@ const ratio=(n:number|null)=>n===null?'无可计算比例':n.toLocaleString('zh-
     </label>
   </div>
   <div aria-live="polite" aria-atomic="true">
-    <p v-if="result.kind==='invalid'">{{budgetFields.find(([key])=>key===result.field)?.[1]}}请输入非负金额，整数最多十位，最多两位小数。</p>
+    <p v-if="result.kind==='invalid'">{{invalidLabel}}请输入非负金额，整数最多十位，最多两位小数。</p>
     <p v-else-if="result.kind==='incomplete'">填写收入和四项月度费用后可查看预算。</p>
     <template v-else>
       <dl class="totals">

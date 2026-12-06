@@ -10,8 +10,8 @@ RentWise 帮助年轻租房者和准备迁居的人认识城市、比较生活�
 | --- | --- | --- |
 | **Explore** | 八座城市各有一份档案和一篇居住故事。地图与目录共享选择，地图不可用时仍可阅读。 | [八城内容与摄影](docs/product/explore/city-sources.md) |
 | **Living** | 居住空间、生活方式、居住好物三个栏目，各有四篇专题，共十二篇。 | [专题目录与来源](docs/design/living-v0.1.md) |
-| **Compare** | 在八城中选两城，按六个维度并列阅读。北京、上海、苏州有九条定性资料和六条 2025 年居民收支观察值，其余缺失或不可比项单独标明。 | [比较规则与数据范围](docs/design/compare-v0.1.md) |
-| **Learn** | 登录后完成十题诊断，查看五主题画像，再做薄弱项训练和五题阶段测评。My RentWise 承接个人学习状态。 | [学习接口与恢复状态](docs/engineering/api-v0.4.md) |
+| **Compare** | 在八城中选两城，按六个维度并列阅读。北京、上海、苏州有九条定性资料和六条 2025 年居民收支观察值，其余缺失或不可比项单独标明。可另用自己的金额计算月度与入住预算。 | [比较规则与数据范围](docs/design/compare-v0.1.md) |
+| **Learn** | 登录后完成十题诊断，查看五主题画像，再做薄弱项训练和五题阶段测评。My RentWise 支持查看个人答题历史和只读错题复习。 | [学习接口与恢复状态](docs/engineering/api-v0.4.md) |
 
 <a name="技术栈"></a><a name="前端"></a><a name="后端"></a>
 
@@ -94,7 +94,7 @@ Foundation 本地联合验收记录了诊断、训练、测评各 10、1、5 条
 
 ## 当前进度与已知限制
 
-v0.4 已集成首批八城故事、Living 十二篇和 Backend Foundation。批次 A 补齐本地安装与交付工具，验证边界见[交付记录](docs/engineering/delivery-a.md)。Compare 仅有三城两项居民收支完成数值入库，Redis、Seata、RocketMQ 均未接入。高德地图的窄屏版权显示与生产授权、全站人工与真机验收、生产部署仍待确认。[阶段与退出条件](docs/product/roadmap.md) · [地图发布边界](docs/design/explore-integrated-validation.md)
+v0.4 已集成首批八城故事、Living 十二篇和 Backend Foundation。本地批次 B 提供公共知识检索、内容校验和 30 道停用待审训练案例。批次 A 补齐本地安装与交付工具，验证边界见[交付记录](docs/engineering/delivery-a.md)。Compare 仅有三城两项居民收支完成数值入库，Redis、Seata、RocketMQ 均未接入。高德地图的窄屏版权显示与生产授权、全站人工与真机验收、生产部署仍待确认。[阶段与退出条件](docs/product/roadmap.md) · [地图发布边界](docs/design/explore-integrated-validation.md)
 
 <a name="主要-api"></a><a name="项目文档"></a><a name="权威资料"></a>
 

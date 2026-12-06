@@ -50,7 +50,9 @@ $env:MYSQL_PWD = $admin.GetNetworkCredential().Password
 try { python -B tools/init_databases.py --suffix demo } finally { Remove-Item Env:MYSQL_PWD }
 ```
 
-命令只创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`；三者任一已存在即拒绝写入。成功时学习库为 V003，包含五个主题各两道诊断题及五张学习卡，不含账号、作答或计划。Profile 为空并含 checkpoint 表。Content 含八城六维、9 条定性资料及 6 条已核验居民收支。脚本核对版本、表内容及数量。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
+命令只创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`；三者任一已存在即拒绝写入。成功时学习库为 V003，包含五个主题各两道启用诊断题、五张学习卡，以及[批次 B1 的 30 道停用候选](../product/learn-cases.md)，不含账号、作答或计划。Profile 为空并含 checkpoint 表。Content 含八城六维、9 条定性资料及 6 条已核验居民收支。脚本核对版本、表内容及数量。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
+
+Learn 的 B1 是候选内容修订，不是新的 DDL 版本。种子只接受隔离学习库，导入后 30 道仍不可用于正常作答；已有安装不会被启动器自动写入。
 
 MySQL DDL 不能跨三个库回滚。失败时保留已创建的库以便检查，修正原因后选择未使用的后缀，不要对半成品手工补写或删除已有卷。运行应用时使用各自数据库的账号，JPA 设为 `validate`。
 

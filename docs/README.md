@@ -63,7 +63,7 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 | Explore | [城市档案](../frontend/public/data/explore-cities.json)使用唯一城市 ID。[故事](../frontend/src/data/cityStories.ts)复用该 ID，注明段落来源索引，`-1` 仅代表编辑观察。同步[来源清单](product/explore/city-sources.md)。 |
 | Living | 在[专题集合](../frontend/src/data/living.ts)或其导入的内容集中填写唯一 slug、栏目、简介、正文、建议和来源。用于两业务的图片先确认逐图作者、原作、许可、修改说明和本地文件；缺少授权时使用现有文字占位。若增加跨业务编辑关联，核对两个端点都已存在。 |
 | Compare | 按[指标规格](design/compare-v0.1.md)记录来源原文及核验日期，先确认单位、时期、范围、统计对象和方法。修改[公开种子](../sql/fresh/content.sql)或增加独立增量；将新格式纳入[内容检查](../tools/check_content.py)。不得用未审核值补齐缺失项。隔离库导入及真实 API 核对独立执行。 |
-| Learn | 使用[候选与审核说明](product/learn-cases.md)，核对主题、难度、题号和启用状态。结构校验成功不代表案例已经获批。 |
+| Learn | 使用[候选与审核说明](product/learn-cases.md)，核对主题、难度、题号和启用状态。结构校验成功不代表案例已经获批。B1 固定 1001–1030 作为该批次的审稿清单；下批增题应新增有版本的种子，接入初始化与校验，保留原批次基线。 |
 
 公共入口 `/search` 从城市档案、故事和专题中读取标题、简介及分类标签。[统一索引](../frontend/src/data/publicSearch.ts)另含五个公开学习主题的编辑简介，入口沿用现有登录保护。不将题目答案、个人学习记录或画像加入公开索引。新增内容后检查检索结果数量、链接及实际阅读页；[浏览器定向用例](../frontend/tests/public-search.mjs)覆盖正常访问、未登录跳转和档案加载失败重试。
 

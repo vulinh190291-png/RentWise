@@ -83,7 +83,7 @@ try {
   assert.throws(()=>keys([cityStories[0],cityStories[0]],'id','cityStories'),/duplicate/)
   assert.throws(()=>photo({...cityStories[0].image,author:''},'fixture'),/author/)
   assert.throws(()=>photo({...cityStories[0].image,src:'/images/missing-example.jpg'},'fixture'),/missing/)
-  assert.throws(()=>article({...livingArticles[0],imageId:'unknown'},livingCategories,livingPhoto),/reference/)
+  assert.throws(()=>article({...livingArticles[0],cover:undefined,imageId:'unknown'},livingCategories,livingPhoto),/reference/)
   assert.throws(()=>story({...cityStories[0],sections:[{title:'x',text:'y',source:99}]},cityIds),/source index/)
   console.log('PASS catalogue:',cities.length,'profiles,',stories.size,'stories,',articles.size,'Living articles, attribution metadata, related reading, search targets, 5 invalid fixtures')
 } finally { await server.close() }

@@ -22,6 +22,28 @@
 
 无匹配记录或请求超出数据末页时 items 为空；非法分页、非法枚举、重复或未知参数返回 400，未认证返回 401。HTTP 筛选和归属断言通过 [H2 / MockMvc 测试](../../learning-service/src/test/java/com/rentwise/integration/LearningHistoryTest.java)，无需远程 Profile。实现见 [LearningHistory](../../learning-service/src/main/java/com/rentwise/training/history/LearningHistory.java)。
 
+### 本机真实历史查询验收
+
+2026-12-06 使用当前源码独立构建的 Learning JAR 和 B1 新建的隔离 MySQL 三库。受限执行进程的 Java 回环监听失败，随后在操作者本机 PowerShell 使用[真实 HTTP 脚本](../../tools/verify_history_http.py)通过。该次直连本轮独占的 Learning 随机端口，沿用真实注册、登录、JWT 和 JPA validate；关闭验收实例的后台 Worker 和远程 Profile。未重跑 Gateway、画像写入或 Foundation 验收。
+
+以两个新账号和真实诊断接口生成两条事实（一对一错）。验证本账号分页、组合筛选、详情、错题统计、另一账号空列表，实际收到 400（无效参数）、401（未登录）、404（跨账号详情）。复习前后答题条数未增加。运行结束已回收验收进程。另由只读 SQL 确认库内 2 个账号、2 条事实，归属 1 个作答人，1 对、1 错。原始选择缺失等旧数据分支由 H2 夹具覆盖；浏览器在 390/1440px 下用 API 夹具检查加载、失败重试、筛选、详情与分页。
+
+### 历史查询的 MySQL 测量（批次 B6）
+
+2026-12-06 在 MySQL 8.0.46 的新建隔离库使用 32,000 条合成事实（64 个用户各 500 条）。[复现脚本](../../tools/measure_history.py)只连接回环 MySQL，按当前 answer_record 定义建表。设置与[三库初始化](local-run.md)相同的 MySQL 客户端及环境凭据后运行 `python -B tools/measure_history.py`。每次新建专用测试库；只保留合成记录以供核查，不读取已有用户数据。
+
+同一张表、同一数据、同一 SQL 和绑定条件，以 `(user_id, answered_at DESC, id DESC)` 实验索引的不可见/可见状态做对照，不加索引提示。每组先预热一次，再取五次 EXPLAIN ANALYZE 根节点结束时间的中位数（毫秒，不含 HTTP、连接及 JVM 时间）。八种查询在两种条件下的结果摘要相同。
+
+| 查询（用户 7） | 索引不可见 / 可见，ms | 实际访问 |
+|---|---|---|
+| 最近十条 / 跳过 200 取十条 | 1.200 / 1.660；0.917 / 1.560 | 两种条件都按旧索引的用户前缀读取 500 条，再按时间及 ID 排序 |
+| 最近十条错题 | 0.789 / 1.690 | 读取 500 条，筛出 125 条错题再排序 |
+| 仅主题 / 主题、来源和正确性组合 | 0.182 / 0.379；0.342 / 1.030 | 使用原用户、主题、时间索引反向读取；组合查询读该主题 100 条，返回 8 条 |
+| 筛选后总数 / 用户答题统计 | 0.849 / 1.050；2.760 / 1.440 | 前者计 125 条错题；后者计 500 条事实，其中 375 条正确 |
+| 详情按所有者与主键 | 两组均为 EXPLAIN const | 选择 PRIMARY，估计 1 行，仍带 user_id 限制 |
+
+分页在无主题筛选时仍有排序成本。但在这批数据、这个优化器和实际无提示查询下，新增候选索引没有改变执行路径；计时波动不能归因于索引提速。本轮未给业务库增加索引、未更改 Learning V003 历史，也未引入缓存。合成表的实验索引已回收。更长的个人历史、大偏移和生产并发未验证，出现真实慢查询后再按实际分布重测。
+
 ## Backend 06 启用后的响应
 
 公开城市目录 GET 被 Gateway 限流时返回 429，响应含 `Retry-After: 1`、`Cache-Control: no-store` 和 `{ "success": false, "data": null, "message": "City directory request rate exceeded" }`。Learning 的画像 GET 在熔断打开时返回 503、`data=null`；实际下游业务 404 及首次故障 502/504 保留。诊断、测评已提交后因熔断待恢复时返回 503 和既有 PENDING 信封，训练保留 200/PENDING 及答题反馈。开关默认关闭。[规则与证据](backend-06-sentinel.md)
