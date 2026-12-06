@@ -54,7 +54,7 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 
 ## 继续开发
 
-先按 Roadmap 确认阶段范围，再从受影响的页面和路由定位规格、数据或服务。前端人工点击、物理真机、地图版权与生产部署按各自验收记录跟进。[维护规则](../AGENTS.md) · [总体路线](product/roadmap.md) · [前端路由](../frontend/src/router/index.ts)
+[批次 A 本地交付检查点](engineering/delivery-a.md)按里程碑记录验证证据和未验证项。先按 Roadmap 确认阶段范围，再从受影响的页面和路由定位规格、数据或服务。前端人工点击、物理真机、地图版权与生产部署按各自验收记录跟进。[维护规则](../AGENTS.md) · [总体路线](product/roadmap.md) · [前端路由](../frontend/src/router/index.ts)
 
 <a name="homepage-v01-现行首页设计"></a>
 <a name="explore-当前实现与历史阶段"></a>
