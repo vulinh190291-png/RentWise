@@ -1,6 +1,6 @@
 # RentWise Product Roadmap｜唯一总体开发路线
 
-> Version: 1.20（D1 训练内容人工批准）
+> Version: 1.21（D2 全站体验走查）
 > Status: Approved（五阶段框架保留，2026-12-02 确认下一阶段为 Phase 03 内容与数据体系建设）
 > Implementation: Partial（Backend Foundation 本地验收完成，生产部署、全站人工与真机验收待完成）
 > Project: RentWise v0.4 及后续演进
@@ -10,6 +10,8 @@
 > Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01本地阶段收尾与Backend 02明确授权，历史验收保留原日期与环境
 
 ## 当前优先级与状态口径
+
+2026-12-08，D2 完成本地浏览器体验走查与定向修复。公共阅读、真实 Content 比较、高德本机地图与学习 HTTP 夹具分别留证。尚未签收物理设备体验或窄屏地图公开展示。隔离学习服务的实际联调状态和十分钟真机清单以[体验评审](../engineering/release-readiness.md#d2-体验评审)为准。保留原五阶段路线，等待用户体验反馈。
 
 2026-12-08，D1 的 30 道 Learn 案例经项目负责人批准。五处表述微调已纳入正式训练种子。新库训练可选 40 道，其中原 10 道可用于诊断，测评规则未变。已有库须单独安排内容升级，此次不自动写入。见[逐题记录](learn-cases.md)与[升级步骤](../engineering/local-run.md#d1-content-upgrade)。本批准仅涉及 D1。
 
