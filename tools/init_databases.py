@@ -45,6 +45,7 @@ def provision(suffix, execute=mysql):
     files = {role: [(SQL / "fresh" / (name + ".sql")).read_text(encoding="utf-8")]
              for role, name in BASELINES.items()}
     files["content"].append((SQL / "compare-households-2025.sql").read_text(encoding="utf-8"))
+    files["training"].append((SQL / "learning-candidates-b1.sql").read_text(encoding="utf-8"))
     for name in schemas.values():
         execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
     for role, schema in schemas.items():
@@ -54,7 +55,8 @@ def provision(suffix, execute=mysql):
     checks = {
         "training": ("SELECT (SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history),"
                      "COUNT(*),COUNT(DISTINCT topic),(SELECT COUNT(*) FROM learning_card),"
-                     "(SELECT COUNT(*) FROM users) FROM training_case WHERE active AND diagnosis_eligible", "2,3\t10\t5\t5\t0"),
+                     "(SELECT COUNT(*) FROM users),(SELECT COUNT(*) FROM training_case WHERE id BETWEEN 1001 AND 1030 "
+                     "AND NOT active AND NOT diagnosis_eligible) FROM training_case WHERE active AND diagnosis_eligible", "2,3\t10\t5\t5\t0\t30"),
         "profile": ("SELECT (SELECT MAX(version) FROM rentwise_schema_history),"
                     "(SELECT COUNT(*) FROM user_mastery),(SELECT COUNT(*) FROM profile_sync_checkpoint)", "1\t0\t0"),
         "content": ("SELECT (SELECT COUNT(*) FROM city),(SELECT COUNT(*) FROM metric),(SELECT COUNT(*) FROM source),"
@@ -63,7 +65,7 @@ def provision(suffix, execute=mysql):
     for role, (sql, expected) in checks.items():
         if execute(sql, schemas[role]) != expected:
             raise RuntimeError("Unexpected baseline counts or version in " + schemas[role])
-    print("Ready: Learning V003, ten cases / five cards; empty Profile; Content eight cities / fifteen observations.")
+    print("Ready: Learning ten active cases / thirty inactive candidates / five cards; empty Profile; Content eight cities / fifteen observations.")
 
 
 def main():

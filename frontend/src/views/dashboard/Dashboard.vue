@@ -14,6 +14,7 @@ const continueLinks = [
  {key:'living',label:'LIVING / 居住灵感',title:'把生活的细节，留给自己',reason:'从空间、生活方式和已有物件开始阅读。',to:'/living'},
  {key:'compare',label:'COMPARE / 生活图鉴',title:'把两座城，放在一起看',reason:'并列阅读有来源的资料；缺失值不会变成评分。',to:'/compare'},
 ]
+import AnswerHistory from '../../components/learning/AnswerHistory.vue'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
 import {useLearningReceipts} from '../../stores/learningReceipts'
 const receiptStore = useLearningReceipts()
@@ -157,8 +158,9 @@ function goResults() {
    <div v-else role="status"><h3>{{profileNotInitialized ? '尚无学习画像' : profile ? '暂无主题数据' : '学习画像加载失败'}}</h3><p>{{profileError || '当前响应没有可展示的知识主题，请稍后重新读取。'}}</p><el-button v-if="profileNotInitialized" type="primary" @click="goDiagnosis">前往学习诊断</el-button><el-button @click="loadLearningData" :loading="dataLoading">重新加载</el-button></div>
   </section>
   <section v-reveal="2" class="bento next-task"><p class="learning-kicker">04 / NEXT STEP</p><h2>下一步学习建议</h2><el-skeleton v-if="dataLoading" :rows="3" animated/><template v-else-if="recommendation"><p class="task-topic">{{topicNames[recommendation.topic]}}</p><p>{{difficultyNames[recommendation.difficulty]}}难度 · {{recommendation.reason}}</p><el-button type="primary" @click="router.push('/training')">开始自适应训练</el-button></template><template v-else><p v-if="weakestTopic">当前薄弱主题：{{weakestTopic.topicName}}</p><p>{{profileNotInitialized ? '先完成初始诊断，再获取针对性推荐。' : recommendationError || '暂无训练推荐'}}</p><el-button @click="goResults">查看推荐训练详情</el-button></template><div class="assessment-entry"><h3>阶段测评</h3><p>回顾五个知识主题，看看哪些问题还值得再练习。</p><el-button @click="router.push('/assessment')">开始阶段测评</el-button></div></section>
-  <section v-reveal="2" class="bento receipt-panel"><p class="learning-kicker">05 / THIS VISIT</p><h2>本次访问已确认的提交</h2><p class="hint">仅展示本次访问最近20次已确认的提交；刷新或退出后清空，不是完整学习历史。</p><ul v-if="receiptStore.receipts.length" class="receipt-list"><li v-for="receipt in receiptStore.receipts" :key="receipt.kind+receipt.id"><strong>{{receipt.kind}} · {{receipt.count}} 题</strong><span>{{receipt.detail}}</span><small>{{receipt.kind==='训练' ? '答题' : '会话'}}编号 {{receipt.id}}</small></li></ul><p v-else class="receipt-empty">本次访问暂无已确认的提交。既有学习情况请查看服务端能力画像。</p></section>
+  <section v-reveal="2" class="bento receipt-panel"><p class="learning-kicker">05 / THIS VISIT</p><h2>本次访问已确认的提交</h2><p class="hint">仅展示本次访问最近20次已确认的提交；刷新或退出后清空，不是完整学习历史。</p><ul v-if="receiptStore.receipts.length" class="receipt-list"><li v-for="receipt in receiptStore.receipts" :key="receipt.kind+receipt.id"><strong>{{receipt.kind}} · {{receipt.count}} 题</strong><span>{{receipt.detail}}</span><small>{{receipt.kind==='训练' ? '答题' : '会话'}}编号 {{receipt.id}}</small></li></ul><p v-else class="receipt-empty">本次访问暂无已确认的提交。可在下方查看已保存的答题历史。</p></section>
  </div>
+<AnswerHistory v-if="authStore.user" :key="authStore.user.id"/>
 <RelatedReading :items="continueLinks" :photo="explorePhoto" title="继续探索，看看生活的另一面。"/>
 </main>
 </LearningFrame>

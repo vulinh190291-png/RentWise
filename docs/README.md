@@ -54,6 +54,20 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 
 ## 继续开发
 
+### 维护内容与公开检索
+
+从仓库根目录执行 `python -B tools/check_content.py`。使用项目已有的 Python、Node.js 和锁文件中的前端依赖；新检出先执行 `npm --prefix frontend ci`。校验读取仓库数据和本地图片，使用内存中的 SQLite 读取 Compare 种子字面量，不连接业务数据库。诊断信息带有数据集合、标识、图片路径或具体字段。对外部链接只检查地址格式，资料真实性、摄影使用权及统计可比性仍需编辑复核。
+
+| 新增或修改 | 编辑与审查步骤 |
+|---|---|
+| Explore | [城市档案](../frontend/public/data/explore-cities.json)使用唯一城市 ID。[故事](../frontend/src/data/cityStories.ts)复用该 ID，注明段落来源索引，`-1` 仅代表编辑观察。同步[来源清单](product/explore/city-sources.md)。 |
+| Living | 在[专题集合](../frontend/src/data/living.ts)或其导入的内容集中填写唯一 slug、栏目、简介、正文、建议和来源。用于两业务的图片先确认逐图作者、原作、许可、修改说明和本地文件；缺少授权时使用现有文字占位。若增加跨业务编辑关联，核对两个端点都已存在。 |
+| Compare | 按[指标规格](design/compare-v0.1.md)记录来源原文及核验日期，先确认单位、时期、范围、统计对象和方法。修改[公开种子](../sql/fresh/content.sql)或增加独立增量；将新格式纳入[内容检查](../tools/check_content.py)。不得用未审核值补齐缺失项。隔离库导入及真实 API 核对独立执行。 |
+| Learn | 使用[候选与审核说明](product/learn-cases.md)，核对主题、难度、题号和启用状态。结构校验成功不代表案例已经获批。B1 固定 1001–1030 作为该批次的审稿清单；下批增题应新增有版本的种子，接入初始化与校验，保留原批次基线。 |
+
+公共入口 `/search` 从城市档案、故事和专题中读取标题、简介及分类标签。[统一索引](../frontend/src/data/publicSearch.ts)另含五个公开学习主题的编辑简介，入口沿用现有登录保护。不将题目答案、个人学习记录或画像加入公开索引。新增内容后检查检索结果数量、链接及实际阅读页；[浏览器定向用例](../frontend/tests/public-search.mjs)覆盖正常访问、未登录跳转和档案加载失败重试。
+
+
 [批次 A 本地交付检查点](engineering/delivery-a.md)按里程碑记录验证证据和未验证项。先按 Roadmap 确认阶段范围，再从受影响的页面和路由定位规格、数据或服务。前端人工点击、物理真机、地图版权与生产部署按各自验收记录跟进。[维护规则](../AGENTS.md) · [总体路线](product/roadmap.md) · [前端路由](../frontend/src/router/index.ts)
 
 <a name="homepage-v01-现行首页设计"></a>

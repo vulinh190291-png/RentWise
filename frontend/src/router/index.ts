@@ -13,6 +13,7 @@ const router = createRouter({
     history: createWebHistory(),
     scrollBehavior:readingScroll,
     routes: [
+        {path:'/search',name:'content-search',component:()=>import('../views/search/Search.vue')},
         {path:'/compare',name:'compare',component:()=>import('../views/compare/Compare.vue')},
         {path:'/living',name:'living',component:()=>import('../views/living/Living.vue')},
         {path:'/living/:slug',name:'living-article',component:()=>import('../views/living/LivingArticle.vue')},

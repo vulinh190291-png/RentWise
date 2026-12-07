@@ -42,4 +42,6 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
+          python3 -B ../tools/check_content.py
+          node --experimental-strip-types tests/budget.mjs
           npm run build

@@ -44,7 +44,7 @@ async function logout() {
  <button ref="toggle" class="site-menu-toggle site-button" aria-controls="site-menu" :aria-expanded="open" @click="open = !open">{{open ? '关闭菜单' : '菜单'}}</button>
  <div id="site-menu" ref="panel" class="site-menu" :class="{'is-open':open}">
   <nav aria-label="主导航"><RouterLink v-for="item in publicNavigation" :key="item.to" :to="item.to" :aria-current="isSectionActive(route.path,item.to) ? 'page' : undefined">{{item.label}}</RouterLink></nav>
-  <div class="site-account"><template v-if="auth.isAuthenticated"><RouterLink to="/dashboard">我的学习</RouterLink><button class="site-button" @click="logout">退出登录</button></template><template v-else><RouterLink :to="loginLink" :aria-current="route.name==='login' ? 'page' : undefined">登录</RouterLink><RouterLink :to="{path:'/register',query:loginLink.query}">注册 ↗</RouterLink></template></div>
+  <div class="site-account"><RouterLink to="/search">知识检索</RouterLink><template v-if="auth.isAuthenticated"><RouterLink to="/dashboard">我的学习</RouterLink><button class="site-button" @click="logout">退出登录</button></template><template v-else><RouterLink :to="loginLink" :aria-current="route.name==='login' ? 'page' : undefined">登录</RouterLink><RouterLink :to="{path:'/register',query:loginLink.query}">注册 ↗</RouterLink></template></div>
  </div>
 </header>
 </template>

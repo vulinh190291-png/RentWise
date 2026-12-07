@@ -4,7 +4,7 @@ import {livingArticles} from './living'
 export interface ReadingLink {key:string; label:string; title:string; reason:string; to:RouteLocationRaw}
 // Editorial thematic connections, not claims about a city's contemporary housing.
 // Evidence: cityStories sections/observations and living article sections/tips.
-const connections = [
+export const editorialConnections = [
  {city:'beijing',article:'a-moment-outside',reason:'从院落中的室内外关系，延伸到日常户外空间的观察与使用边界。'},
  {city:'shanghai',article:'room-for-everyday',reason:'从里弄的居住空间组织，延伸到自己房间里的日常动线观察。'},
  {city:'suzhou',article:'a-moment-outside',reason:'从宅园与水乡的阅读，延伸到户外空间观察；历史园林不等同普通住宅。'},
@@ -12,13 +12,13 @@ const connections = [
 export const cityLocation = (city:string):RouteLocationRaw => ({path:'/explore',query:{city}})
 export const compareLocation = (city:string):RouteLocationRaw => ({path:'/compare',query:{left:city}})
 export function livingForCity(city:string):ReadingLink[] {
- return connections.filter(c=>c.city===city).flatMap(c=>{
+ return editorialConnections.filter(c=>c.city===city).flatMap(c=>{
   const article=livingArticles.find(a=>a.slug===c.article)
   return article?[{key:c.article,label:'LIVING / 延伸阅读',title:article.title,reason:c.reason,to:'/living/'+article.slug}]:[]
  })
 }
 export function citiesForLiving(slug:string):ReadingLink[] {
- return connections.filter(c=>c.article===slug).flatMap(c=>{
+ return editorialConnections.filter(c=>c.article===slug).flatMap(c=>{
   const story=cityStories.find(s=>s.id===c.city)
   return story?[{key:c.city,label:'EXPLORE / '+story.city,title:story.title,reason:c.reason,to:'/explore/stories/'+story.id}]:[]
  })
