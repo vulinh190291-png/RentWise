@@ -64,6 +64,8 @@ Worker只有画像及推荐计划均恢复才DONE；FAILED保留并需受控重�
 
 API路径、DTO、JWT和X-Internal-Key不变。Learning→Profile支持fixed/discovery；连接/读取超时504，无实例/连接失败及其他上游错误502；GET画像缺失404（仍与部分缺失共用），POST同步404仍为502。不增加HTTP重试，不改变Outbox和事务。配置与验证范围见[Backend 01](backend-01-service-discovery.md)。
 
+<a id="全站api入口与职责2026-11-29"></a>
+
 ## 全站 API 入口与职责
 
 该全站入口首次整理基线459cdd2（历史）。产品方向见[愿景](../product/vision.md)，新增能力顺序见[路线](../product/roadmap.md)。本轮未调用接口；以下内容接口已实现及真实本机验证的证据来自[Compare唯一规格](../design/compare-v0.1.md)，请求/响应字段、比较状态与启动方法仍在该处维护，不复制第二份契约。
