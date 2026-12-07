@@ -1,7 +1,7 @@
 # RentWise 本地运行指南
 
-> Version 1.2 · Status: Implemented（运行说明） · Implementation: Partial（各模式实测范围见交付记录）
-> Project v0.4 · 答辩启动器修订基线 bf405d4 · Owner: RentWise 项目维护者 · Updated 2026-12-07
+> Version 1.3 · Status: Implemented（运行说明） · Implementation: Partial（各模式实测范围见交付记录）
+> Project v0.4 · 答辩启动器修订基线 bf405d4 · Owner: RentWise 项目维护者 · Updated 2026-12-08
 > 来源：四模块配置、前端锁文件、Foundation 启动器、现有验收记录和答辩机本地包装脚本。本文按源码核对命令。
 
 首次获取源码时，在 PowerShell 中执行以下两条命令。已有工作副本可直接在仓库根目录选择一种模式。
@@ -52,11 +52,31 @@ $env:MYSQL_PWD = $admin.GetNetworkCredential().Password
 try { python -B tools/init_databases.py --suffix demo } finally { Remove-Item Env:MYSQL_PWD }
 ```
 
-命令只创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`；三者任一已存在即拒绝写入。成功时学习库为 V003，包含五个主题各两道启用诊断题、五张学习卡，以及[批次 B1 的 30 道停用候选](../product/learn-cases.md)，不含账号、作答或计划。Profile 为空并含 checkpoint 表。Content 含八城六维、9 条定性资料及 6 条已核验居民收支。脚本核对版本、表内容及数量。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
+命令只创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`；三者任一已存在即拒绝写入。成功时学习库为 V003，包含五个主题各两道启用诊断题、五张学习卡，以及[D1 的 30 道仅训练题](../product/learn-cases.md)，不含账号、作答或计划。Profile 为空并含 checkpoint 表。Content 含八城六维、9 条定性资料及 6 条已核验居民收支。脚本核对版本、表内容及数量。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
 
-Learn 的 B1 是候选内容修订，不是新的 DDL 版本。种子只接受隔离学习库，导入后 30 道仍不可用于正常作答；已有安装不会被启动器自动写入。
+D1 为内容修订，Learning 结构仍为 V003。宿主机与 Compose 全新初始化均读取[批准版](../../sql/learning-approved-d1.sql)。原 10 道和新增训练资格的 30 道合计 40 道启用题，只有原 10 道有诊断资格。
 
 MySQL DDL 不能跨三个库回滚。失败时保留已创建的库以便检查，修正原因后选择未使用的后缀，不要对半成品手工补写或删除已有卷。运行应用时使用各自数据库的账号，JPA 设为 `validate`。
+
+<a id="d1-content-upgrade"></a>
+
+### 已有 Learning 库的 D1 内容升级
+
+升级工具面向已装入完整 B1 第 1 版或 D1 第 2 版停用数据的 Learning 库。D1 内容升级与结构迁移分开，已有库不会被普通启动、构建或容器重启自动升级。
+
+先确认 MySQL 连接和目标库名。以下使用隔离库作示例，请在仓库根目录操作，凭据通过本地环境提供。预检不改持久数据，但会短暂锁表以一致地检查内容和引用。使用专用维护账号，先执行预检。
+
+```powershell
+python -B tools/upgrade_learning_cases_d1.py --database rentwise_training_test_demo
+```
+
+计划实际写入时，先停止所有写入目标库的 Learning 实例及相关写者，备份该库并核对恢复方式。维护账号须具备脚本所需的表读写、`LOCK TABLES` 及 `CREATE TEMPORARY TABLES` 权限。维护窗口内显式执行写入。
+
+```powershell
+python -B tools/upgrade_learning_cases_d1.py --database rentwise_training_test_demo --apply
+```
+
+工具只接受 `rentwise_training_v04` 或明确命名的 `rentwise_training_test_*` 库，并核对 V003。成功时报告命中版本（`v1`、`v2` 或 `approved`）及实际更新行数。对完整已知停用稿，写入应为 30 行，对完整批准版重跑应为 0 行。缺行、版本混杂、异常修改或拟覆盖的旧稿已有作答引用时，保留原数据并退出。已全部匹配批准版时重复运行不会改写历史。若预检拒绝，保留备份并查明差异，不要用手工更新或强制选项绕过保护。工具按标准 V003 的两处题目引用检查：答题事实和训练提交记录。如部署方另加了引用表或会改写数据的触发器，应先核对这些扩展。项目实际业务库没有在本次交付中执行升级。
 
 ### 已有安装升级
 

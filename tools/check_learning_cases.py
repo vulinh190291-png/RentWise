@@ -28,10 +28,10 @@ def read_cases(path, table):
     raise ValueError(f"{path}: unterminated seed")
 
 
-def validate(fresh=SQL/"fresh"/"learning.sql", candidates=SQL/"learning-candidates-b1.sql"):
+def validate(fresh=SQL/"fresh"/"learning.sql", approved=SQL/"learning-approved-d1.sql"):
     ids, contexts = {}, {}
     counts = Counter()
-    for draft, (path, table) in enumerate([(fresh, "training_case"), (candidates, "b1_candidates")]):
+    for training_only, path, table in ((False, fresh, "training_case"), (True, approved, "d1_approved")):
         batch = read_cases(path, table)
         for where, (id_, topic, diff, clause, question, answer, eligible, explain, followup, active) in batch:
             if id_ in ids:
@@ -41,18 +41,18 @@ def validate(fresh=SQL/"fresh"/"learning.sql", candidates=SQL/"learning-candidat
                 raise ValueError(f"{where}: duplicate situation (also {contexts[context]})")
             if not context or topic not in TOPICS or diff not in DIFFICULTIES:
                 raise ValueError(f"{where}: empty situation or unknown topic/difficulty")
-            if eligible != (not draft) or active != (not draft):
+            if eligible != (not training_only) or not active:
                 raise ValueError(f"{where}: unexpected eligibility or publication status")
             if any(not s.strip() or len(s) > limit for s, limit in [(clause,1200),(question,500),(explain,1500),(followup,800)]):
                 raise ValueError(f"{where}: empty text or column limit exceeded")
             if type(answer) is not bool or not question.endswith("？"):
                 raise ValueError(f"{where}: missing question or invalid answer")
             ids[id_], contexts[context] = where, where
-            counts[draft, topic] += 1
-        expected = range(1001,1031) if draft else range(1,11)
+            counts[training_only, topic] += 1
+        expected = range(1001,1031) if training_only else range(1,11)
         if {row[0] for _,row in batch} != set(expected):
             raise ValueError(f"{path}: expected stable IDs {expected.start}..{expected.stop-1}")
-        if any(counts[draft,topic] != (6 if draft else 2) for topic in TOPICS):
+        if any(counts[training_only,topic] != (6 if training_only else 2) for topic in TOPICS):
             raise ValueError(f"{path}: unexpected per-topic count")
 
 
@@ -61,4 +61,4 @@ if __name__ == "__main__":
         validate()
     except (ValueError, OSError) as exc:
         sys.exit(str(exc))
-    print("Validated 10 enabled diagnosis cases and 30 inactive editorial candidates across five topics.")
+    print("Validated 10 diagnosis cases and 30 approved training-only cases across five topics.")
