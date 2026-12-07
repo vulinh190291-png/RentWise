@@ -4,8 +4,8 @@ const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'
 const origin=process.env.FRONTEND_URL||'http://127.0.0.1:6192'
 const browser=await chromium.launch({channel:'msedge'})
 try {
- for(const width of [390,1440]){
- const page=await browser.newPage({viewport:{width,height:900}})
+ for(const [width,height] of [[320,568],[390,844],[1440,900]]){
+ const page=await browser.newPage({viewport:{width,height}})
  const calls=[]
  await page.route(url=>url.pathname.startsWith('/api/'),r=>{
    const url=new URL(r.request().url());calls.push([r.request().method(),url.pathname])
@@ -21,6 +21,16 @@ try {
  assert.equal(await box.locator('dd').allTextContents().then(v=>v.join('|')),'3,000.00 元|2,000.00 元|36%|3,900.00 元')
  await inputs.nth(0).fill('0');await box.getByText('-3,000.00 元',{exact:true}).waitFor()
  await inputs.nth(1).fill('-1');await box.locator('input[aria-invalid=true]').waitFor()
+ const invalid=box.getByRole('textbox',{name:'每月房租',exact:true})
+ assert.match(await invalid.getAttribute('aria-describedby')??'',/^budget-error-/)
+ const hint=page.locator('#'+await invalid.getAttribute('aria-describedby'))
+ assert.match(await hint.innerText(),/请输入非负金额/)
+ await invalid.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+ const fieldBox=await invalid.boundingBox(),hintBox=await hint.boundingBox()
+ assert.ok(hintBox.y>=fieldBox.y+fieldBox.height && hintBox.y+hintBox.height<=height,'the correction must be visible beside the focused input')
+ await invalid.fill('1800')
+ assert.equal(await invalid.getAttribute('aria-describedby'),null)
+ assert.equal(await hint.count(),0)
  await box.getByRole('button',{name:'清空预算'}).click()
  await box.getByText('填写收入和四项月度费用后可查看预算。').waitFor()
  assert.equal(await page.locator('nav.dimensions a').count(),6)
@@ -28,5 +38,5 @@ try {
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  await page.close()
  }
- console.log('PASS budget browser fixtures at 390/1440: real local calculation, reset, six dimension links, no budget requests')
+ console.log('PASS budget browser fixtures at 320/390/1440: local calculation, linked inline validation, reset, six dimensions, no budget requests')
 }finally{await browser.close()}
