@@ -5,13 +5,25 @@ import unittest
 from pathlib import Path
 from uuid import uuid4
 
-from check_learning_cases import SQL, TOPICS, validate
+from check_learning_cases import DIFFICULTIES, SQL, TOPICS, read_cases, validate
 from init_databases import mysql, provision, schema_names
 
 
 class CatalogueTest(unittest.TestCase):
     def test_seed(self):
         validate()
+
+    def test_candidate_answers_cannot_be_decided_by_id_parity_topic_or_difficulty(self):
+        rows = [row for _, row in read_cases(SQL / "learning-candidates-b1.sql", "b1_candidates")]
+        # Check for a giveaway in each category without imposing editorial quotas.
+        for group, key, values in (
+            ("ID parity", lambda r: r[0] % 2, (0, 1)),
+            ("topic", lambda r: r[1], TOPICS),
+            ("difficulty", lambda r: r[2], DIFFICULTIES),
+        ):
+            for value in values:
+                with self.subTest(group=group, value=value):
+                    self.assertEqual({r[5] for r in rows if key(r) == value}, {True, False})
 
     def test_malformed_candidate_has_location(self):
         source = (SQL / "learning-candidates-b1.sql").read_text(encoding="utf-8")
