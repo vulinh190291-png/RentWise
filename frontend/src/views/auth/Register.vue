@@ -105,22 +105,26 @@ async function handleRegister() {
           <el-input
               v-model="form.username"
               autocomplete="username"
-              placeholder="请输入用户名（3～32 位）"
+              aria-describedby="register-username-hint"
+              placeholder="请输入用户名"
               size="large"
               :prefix-icon="User"
           />
+          <small id="register-username-hint" class="field-hint">用户名长度为 3～32 位</small>
         </el-form-item>
 
         <el-form-item label="密码" prop="password">
           <el-input
               v-model="form.password"
               autocomplete="new-password"
+              aria-describedby="register-password-hint"
               type="password"
-              placeholder="请输入密码（8～64 位）"
+              placeholder="请输入密码"
               size="large"
               show-password
               :prefix-icon="Lock"
           />
+          <small id="register-password-hint" class="field-hint">密码长度为 8～64 位</small>
         </el-form-item>
 
         <el-form-item label="确认密码" prop="confirmPassword">
@@ -229,6 +233,12 @@ async function handleRegister() {
   width: 100%;
   margin-top: 8px;
 }
+.field-hint {
+  color: var(--rw-muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+  margin-top: .25rem;
+}
 
 .login-link {
   margin-top: 24px;
@@ -238,8 +248,15 @@ async function handleRegister() {
 }
 
 .login-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--rw-ink);
   text-decoration: none;
+}
+
+@media (max-width: 390px) {
+  .register-card { padding-inline: 24px; }
 }
 
 .footer {

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import {onUnmounted,ref} from 'vue'
+import {nextTick,onUnmounted,ref} from 'vue'
 import {readHistory,readStats,readDetail,type HistoryPage,type HistoryStats,type AnswerDetail,type Source} from '../../api/history'
 import type {RiskTopic} from '../../types/api'
 
 const labels:Record<Source,string>={DIAGNOSIS:'诊断',TRAINING:'训练',ASSESSMENT:'测评'}
 const topics:Record<RiskTopic,string>={DEPOSIT_RETURN:'押金返还',EARLY_TERMINATION:'提前退租',REPAIR_RESPONSIBILITY:'维修责任',COST_BEARING:'费用承担',BREACH_LIABILITY:'违约责任'}
 const source=ref(''),topic=ref(''),correct=ref(''),page=ref(0)
+const pageHeading=ref<HTMLHeadingElement>()
 const stats=ref<HistoryStats>(),list=ref<HistoryPage>(),details=ref<AnswerDetail>()
 const expanded=ref(false),active=ref<number>(),listError=ref(false),statsError=ref(false),detailError=ref(false)
 let listReq:AbortController|undefined,detailReq:AbortController|undefined,statsReq:AbortController|undefined
@@ -31,6 +32,11 @@ async function summary(){
   const req=new AbortController();statsReq=req
   try{const result=await readStats(req.signal);if(!req.signal.aborted)stats.value=result}
   catch{if(!req.signal.aborted)statsError.value=true}
+}
+async function changePage(n:number){
+  void load(n)
+  await nextTick()
+  pageHeading.value?.focus()
 }
 async function detail(id:number){
   closeDetail();active.value=id
@@ -59,6 +65,7 @@ onUnmounted(()=>{listReq?.abort();detailReq?.abort();statsReq?.abort()})
       <label>知识主题<select v-model="topic" @change="load()"><option value="">全部主题</option><option v-for="(name,key) in topics" :key="key" :value="key">{{name}}</option></select></label>
       <label>答题结果<select v-model="correct" @change="load()"><option value="">全部结果</option><option value="false">只看错题</option><option value="true">只看答对</option></select></label>
     </div>
+    <h3 ref="pageHeading" class="journal-page-title" tabindex="-1">第 {{page+1}} 页答题记录</h3>
     <p v-if="listError" role="alert">学习记录暂时无法读取。<button @click="load(page)">重试记录</button></p>
     <p v-else-if="!list" role="status">正在读取学习记录…</p>
     <template v-else>
@@ -74,7 +81,7 @@ onUnmounted(()=>{listReq?.abort();detailReq?.abort();statsReq?.abort()})
           <p v-else-if="detailError" role="alert">这条记录的详情暂不可用。<button @click="detail(row.id)">重试详情</button></p><p v-else role="status">正在读取详情…</p>
         </div>
       </li></ul>
-      <nav v-if="list.total>size" aria-label="学习记录分页"><button :disabled="page===0" @click="load(page-1)">上一页</button><span>第 {{page+1}} 页，共 {{Math.ceil(list.total/size)}} 页</span><button :disabled="page>=10000 || (page+1)*size>=list.total" @click="load(page+1)">下一页</button></nav>
+      <nav v-if="list.total>size" aria-label="学习记录分页"><button :disabled="page===0" @click="changePage(page-1)">上一页</button><span>第 {{page+1}} 页，共 {{Math.ceil(list.total/size)}} 页</span><button :disabled="page>=10000 || (page+1)*size>=list.total" @click="changePage(page+1)">下一页</button></nav>
     </template>
   </div>
 </section>
@@ -83,6 +90,7 @@ onUnmounted(()=>{listReq?.abort();detailReq?.abort();statsReq?.abort()})
 <style scoped>
 .history{margin:2rem 0;border-block:1px solid var(--rw-line);padding-block:2rem}
 h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:500;margin:.6rem 0}
+.journal-page-title{width:fit-content;font-size:1rem;margin:1.5rem 0 .5rem;scroll-margin-block-start:5rem}
 p,blockquote{line-height:1.75;overflow-wrap:anywhere}.summary{margin-block:1.5rem}
 button,select{font:inherit;min-height:44px;color:var(--rw-ink);background:var(--rw-surface);border:1px solid var(--rw-line);border-radius:8px;padding:.45rem .8rem}
 button:disabled{opacity:.55}.filters,nav,.fact{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}.filters label{display:grid;gap:.35rem}
