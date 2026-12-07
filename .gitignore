@@ -17,3 +17,9 @@ application-local.yml
 # Local execution/worktrees
 .worktrees/
 .superpowers/
+
+# Local Python/launcher artifacts
+__pycache__/
+*.pyc
+.env.*
+!.env.example

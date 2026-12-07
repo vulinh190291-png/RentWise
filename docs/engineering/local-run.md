@@ -1,7 +1,7 @@
 # RentWise 本地运行指南
 
-> Version 1.0 · Status: Implemented（运行说明） · Implementation: Partial（四种模式的实测范围见各节）
-> Project v0.4 · Baseline d4ce3ec · Owner: RentWise 项目维护者 · Updated 2026-12-04
+> Version 1.1 · Status: Implemented（运行说明） · Implementation: Partial（各模式实测范围见交付记录）
+> Project v0.4 · 答辩启动器修订基线 bf405d4 · Owner: RentWise 项目维护者 · Updated 2026-12-06
 > 来源：四模块配置、前端锁文件、Foundation 启动器、现有验收记录和答辩机本地包装脚本。本文按源码核对命令。
 
 首次获取源码时，在 PowerShell 中执行以下两条命令。已有工作副本可直接在仓库根目录选择一种模式。
@@ -14,8 +14,10 @@ cd RentWise
 | 目的 | 所需资源 | 能看到的结果 |
 | --- | --- | --- |
 | [预览公开页面](#static-preview) | Node.js、npm | 首页、Explore 八城目录与故事、Living 十二篇专题 |
-| [运行完整业务](#full-stack) | 加 JDK 17、Maven、MySQL 8、三库和 Nacos | Compare 真实查询、注册登录、诊断、训练、测评与画像 |
+| [宿主机完整业务](#portable) | 加 Python 3、JDK 17、Maven、MySQL 8 及客户端 | 使用[新建三库](#全新三库)，静态实例地址、Gateway JWT、真实学习及比较 |
+| [宿主机技术展示](#portable) | 另需本机 Nacos、SkyWalking OAP/UI 和 Java Agent | 持续运行四服务，启用服务发现、Config、Sentinel 和追踪 |
 | [复现 Foundation 验收](#foundation) | 加 Python 3、MySQL 客户端、独占隔离库、SkyWalking 工具包 | 同组四实例、JWT、配置、限流、真实学习事实及跨进程 trace 的验收记录 |
+| [容器化本地运行](#compose-local) | Docker Engine / Desktop Linux 容器、Compose v2 或兼容版本 | 独立 MySQL、Nacos、四服务与前端，追踪可选 |
 | [现场持续答辩](#defense) | 已准备好本地包装器、匹配的四包和工具链的 Windows 答辩机 | Vue、四服务和 SkyWalking UI/OAP 持续运行，便于现场操作 |
 
 <a name="static-preview"></a>
@@ -36,15 +38,70 @@ npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 ## 2. 普通完整业务运行
 
-**数据库是全新安装的前置条件。仓库目前缺少已验证的从空库一次建立三库、学习案例与匹配画像结构的入口。** 首次搭建完整业务时，先取得经授权、结构版本匹配的开发基线或脱敏备份，恢复到自己的本机开发库。只有空 MySQL 实例时，先使用静态预览。历史 `sql/init.sql` 和 Hibernate `update` 均不能替代当前版本迁移。
+### 全新三库
+
+在仓库根目录使用 Python 3 和 MySQL 客户端，连接自己的 MySQL 8.0.16 或以上实例。为初始化进程通过安全环境提供 `MYSQL_PWD` 和具有创建新库权限的 `MYSQL_USER`，不要将密码写入命令或 Git。可通过 `MYSQL_BIN` 指定客户端可执行文件，通过 `MYSQL_HOST`、`MYSQL_TCP_PORT` 覆盖 127.0.0.1:3306。
+
+```powershell
+# 若终端尚未提供建库凭据，可通过提示框输入。密码不会进入命令历史。
+$admin = Get-Credential -Message '用于创建全新隔离库的本机 MySQL 账号'
+$env:MYSQL_USER = $admin.UserName
+$env:MYSQL_PWD = $admin.GetNetworkCredential().Password
+try { python -B tools/init_databases.py --suffix demo } finally { Remove-Item Env:MYSQL_PWD }
+```
+
+命令只创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`；三者任一已存在即拒绝写入。成功时学习库为 V003，包含五个主题各两道诊断题及五张学习卡，不含账号、作答或计划。Profile 为空并含 checkpoint 表。Content 含八城六维、9 条定性资料及 6 条已核验居民收支。脚本核对版本、表内容及数量。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
+
+MySQL DDL 不能跨三个库回滚。失败时保留已创建的库以便检查，修正原因后选择未使用的后缀，不要对半成品手工补写或删除已有卷。运行应用时使用各自数据库的账号，JPA 设为 `validate`。
+
+### 已有安装升级
+
+不要对已有库运行全新初始化。保留备份、执行原版本预检、确认恢复演练后按对应迁移升级。历史 `sql/init.sql` 与 Hibernate `update` 均不能替代维护窗口。
 
 | 默认数据库 | 启动前确认 | 依据 |
 | --- | --- | --- |
 | `rentwise_training_v04` | V003、用户事实 revision、Outbox 租约、计划版本、有效案例。现有旧库须在维护窗口完成预检、备份和恢复核验，按适用版本依次升级 V002、V003 | [Backend 02 与 V002](backend-02-business-consistency.md) · [Backend 03 与 V003](backend-03-failure-recovery.md) |
 | `rentwise_profile_v04` | 与新版 Profile 匹配的 mastery、checkpoint 等表。已有数据需与学习库的 revision 边界匹配 | [当前架构](../architecture/current/v0.4.md) |
-| `rentwise_content_v04` | 单独初始化 Compare 四表及种子。只在授权的开发 MySQL 实例按脚本指定库名执行，核对八城、六指标、九条定性值 | [Content 独立初始化 SQL](../../sql/compare-v0.1.sql) · [Compare 规格](../design/compare-v0.1.md) |
+| `rentwise_content_v04` | 单独初始化 Compare 四表及种子。只在授权的开发 MySQL 实例按脚本指定库名执行，核对八城、六指标、九条定性值，并按 Compare 规格单独预检和应用三城两项数值增量 | [Content 独立初始化 SQL](../../sql/compare-v0.1.sql) · [Compare 规格](../design/compare-v0.1.md) |
 
 可在已准备的 Learning 开发库中**只读**核对 `SELECT MAX(version) FROM rentwise_schema_history;` 为 3，以及 `SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible;` 为 10。Profile 的默认 JPA 设置为 `update`，下面的公共配置必须在启动前显式改为 `validate`。
+
+<a name="portable"></a>
+
+### 通用本机启动器
+
+在仓库根目录运行。准备 JDK 17、Maven、Python 3、可执行的 MySQL 客户端及与锁文件兼容的 Node.js。使用上文新库后缀。先配置本次运行环境，再安装前端依赖并构建四包。
+
+首次执行 `if (!(Test-Path .env)) { Copy-Item config/local.env.example .env }`，保留已有配置。编辑根目录 `.env`，字段见[参数模板](../../config/local.env.example)。设置 `RW_DB_SUFFIX=demo`、三个业务库各自的数据库用户名与密码、`JWT_SECRET`（随机值，至少 32 UTF-8 字节）、`INTERNAL_API_KEY`（独立随机值）。模板为 UTF-8 的 `KEY=value`，进程环境可覆盖。宿主机初始化器不创建 MySQL 应用账号。使用已获授权的本机开发账号，或请本机数据库管理员为新库创建专用账号。Learning 与 Profile 分别需要在自己的库上具备 SELECT、INSERT、UPDATE、DELETE，Content 账号仅需在自己的库上具备 SELECT。指定使用其他凭据的账号时须先授予对应权限。若 mysql 未在 PATH，设置 `RW_MYSQL_CLIENT` 为其可执行文件。若自定义 `RW_RUN_DIR`，须在 build 前设置；如已更改，应在新位置重新 build。不要发布填好的文件或启动日志。
+
+```powershell
+npm --prefix frontend ci
+python -B tools/local_run.py build
+python -B tools/local_run.py start
+python -B tools/local_run.py status
+# 看到 ready 后打开 http://127.0.0.1:5179
+python -B tools/local_run.py stop
+```
+
+普通模式的 Gateway 8780 仍使用 `lb://` 路由，通过 Spring Cloud 的本机实例列表找到 Learning 8782、Content 8784。Learning 使用 fixed 地址连接 Profile 8783。四服务均监听回环，保留 JWT、内部密钥及数据库归属，不需要 Nacos、SkyWalking 或 Sentinel 才能运行。启动器先检查端口、数据库和构建产物，并以页面、代理目录与受保护接口探针判定就绪。初次输出 starting 表示启动已受理。日志位置与失败阶段由 `status` 给出。可设 `RW_RUN_DIR` 指向私有目录；构建、启动和停止须使用同一位置。
+
+技术模式先准备本机 Nacos 及兼容的本地命名/配置接口，指定空闲组 `RW_NACOS_GROUP`；用 `RW_SKYWALKING_KIT` 指向含 `apache-skywalking-apm-bin/`（10.1.0）与 `skywalking-agent/`（9.6.0）的目录。执行 `python -B tools/local_run.py start --mode demo`，同样用 `status`、`stop` 管理。该模式启用 Nacos Discovery/Config、Learning discovery、Sentinel 和四个 Agent。默认管理入口为[本机 Nacos 2.x 控制台](http://127.0.0.1:8848/nacos/)及[SkyWalking UI](http://127.0.0.1:18080/)。就绪探针不替代 Foundation 的真实追踪验收。
+
+若 Java 在受限执行环境中报告 loopback 错误，先看失败阶段和日志，再从独立本机终端使用上述命令。启动器只管理自己的子进程，不按端口回收未知 PID，不删除数据库。[本批次验证边界](delivery-a.md)
+
+<a name="final-host-check"></a>
+
+**复用已有构建做停启验收。** 若从 Codex 启动的新 PowerShell 仍报 Java loopback，应改在操作者自己的 PowerShell 中启动，沿用完全相同的 `RW_RUN_DIR`、`RW_DB_SUFFIX` 和端口配置。先用 `status` 确认本次运行的 `ready / serving`、五个受管理监听及对应隔离库，再在空业务记录上跑一次首页、Compare、注册登录、十题诊断、一次训练、五题测评和画像查询。记录答题事实 ID、两个 FINISHED 会话、学习/计划/画像版本与五主题画像的摘要。正常 `stop` 后核对进程及端口释放，再从相同目录 `start`；须取得新的 ready 运行编号，复查原摘要一致后正常停止。重启后的比对只读，不再注册或答题。
+
+本次 Windows 普通业务模式已在操作者的 PowerShell 完成真实 Edge 学习闭环。首次正常停止后、相同三库重启后，两次只读核对均为诊断 10 条、训练 1 条、测评 5 条、完成会话 2 个、画像主题 5 个。三个版本均为 16，两次摘要相同。最终停止释放了全部五个验收端口。详细运行编号和摘要见[交付记录](delivery-a.md)。
+
+以下是本次验收机在仓库根目录使用的临时命令，现已完成，无需重跑。它使用外层验收资料、本机 Playwright/Edge 和私有配置，不随仓库分发。首次写入前核对进程、实际 JDBC 库和空业务记录。对于已有测试记录的库，依原始浏览器证据、正常停止证据及停机后的只读摘要执行重启复核。保留正常 Worker 配置及本次账号已有的 Outbox 任务，无需清空队列。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "../../05_临时文件/phase03-delivery-a6/final-accept.ps1"
+```
+
+### 手动按服务启动（原开发环境）
 
 准备 JDK 17、Maven、已运行的 MySQL 8 和可供四个实例注册的 Nacos。各终端由本机安全环境提供以下值，凭据仅放在对应服务进程的环境中。
 
@@ -116,7 +173,7 @@ python -B tools/backend_foundation.py
 
 ## 4. 本机持续答辩
 
-**只适用于已有包装器和验收资源的 Windows 答辩机。** 在 d4ce3ec 的已跟踪文件中，`tools/defense.ps1` 与 `tools/defense.py` 均不存在。核对时两者在维护者原工作区为未跟踪文件。普通克隆者可使用上面的完整开发或 Foundation 模式。
+**适用于配齐验收资源的 Windows 答辩机。** 仓库提供 [PowerShell 入口](../../tools/defense.ps1) 和 [Python 监督进程](../../tools/defense.py)。首次克隆的开发环境可使用上面的普通开发或 Foundation 模式。
 
 本地包装器固定读取原 Foundation 构建目录与临时 SkyWalking 工具包，按外层项目资料目录保存状态，需要原工作区目录结构、已安装的前端依赖、隔离库及全部凭据。四包须通过当前源码及 SHA-256 核对。脚本启动前还检查独立组中无已有实例、隔离库空闲、端口可用。答辩启动器可从进程或 Windows 用户环境读取指定数据库、JWT 与内部密钥。
 
@@ -127,9 +184,52 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/defense.ps1 status
 powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/defense.ps1 stop
 ```
 
-`start` 返回监督进程 PID。等 `status` 显示 **ready** 再开始现场演示。它检查四实例和 Agent、公开目录/比较、401/404、前端文档和代理。若显示 `running-smoke-failed`，进程仍可持续运行，但预检后的冒烟未完成。若为 `degraded`，查看退出的子进程。正常 stop 会回收本轮 Vue、四服务、OAP/UI，保留既有 MySQL、Nacos 和答辩组配置。
+`start` 等待本次监督进程登记 PID。等 `status` 显示 **ready** 再开始演示。冒烟检查同组四个健康实例及 Agent、公开目录与城市比较、未认证的 401，以及 Gateway 对内部快照路径和其 `/api` 前缀形式的 404。内部接口仅断言 HTTP 状态，允许空正文。前端检查六个 Vue 路由的入口 HTML、通过 Vite 代理取得的八城目录，并从 OAP 核对本次实例的京沪比较请求确有 Gateway 到 Content 的跨进程父子引用。页面点击仍由现场演示验证。
 
-最近核对的本机状态文件记录于 2026-12-03。该次京沪比较返回 200 和六维，探针对内部路径取得预期 404 后，在读取 JSON 时失败，记录 `running-smoke-failed`。之后的前端文档与代理步骤未执行。本文档更新没有重新探测服务。答辩现场以当次 `status` 和实际点击为准。
+`running-smoke-failed` 表示进程在线但冒烟失败，`degraded` 表示子进程已退出。监督进程已经离线且历史记录仍显示运行时，`status` 显示 `offline`，同时保留上次状态。`stop` 向监督进程发出退出请求，通过已持有的子进程句柄回收 Vite、四服务和 OAP，UI 监听线程随监督进程关闭。已有 MySQL、Nacos 和答辩组配置继续由原环境管理。
+
+2026-12-03 的历史记录显示京沪比较返回 200 和六维，内部路径返回预期 404 后，旧探针调用 JSON 解析器失败，后续前端及代理检查未执行。2026-12-06 的定向夹具覆盖两个内部路径的空正文 404、文本 404 和意外的 200、401、500，共十项通过。
+
+2026-12-06 本机运行 `20261206-122744` 的脱敏结果为 `failed / preflight`。四个 JAR 及其构建输入校验通过，Learning 库为 V003，MySQL 3306 可连接。Nacos 8848 和 9848 均未监听。监督进程已退出，子进程记录为空；执行 `stop` 后 MySQL 仍为原 PID，答辩端口均未监听。六个页面入口、Vite 代理、服务注册、跨进程追踪及在线服务的正常回收仍待 Nacos 就绪后按上方三个命令实测。脱敏状态可在外层资料目录的 `05_临时文件/RentWise-defense/<本次运行时间>/evidence.json` 核对。
+
+**答辩机的 Nacos 启动前提（2026-12-06 补查）**。12 月 3 日的 `logs/nacos.log` 记录了 Nacos 3.0.3、Java 17.0.20.1、单机模式和内嵌存储。在现有 Nacos 安装的 `bin` 目录打开独立 PowerShell，核对 `java -version`，然后执行以下命令。第一行只为当前终端设置已安装的 JDK 路径。保留 Nacos 窗口运行，在另一终端使用上方的答辩启动器。
+
+```powershell
+$env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source -Parent) -Parent
+.\startup.cmd -m standalone
+```
+
+12 月 6 日 12:37 的补查在 Nacos 自身启动阶段中止。`ServerMemberManager` 初始化时发生 `Unexpected failure opening I/O selector`，底层异常为 `Unable to establish loopback connection` 和 `Invalid argument: connect`。Java 已退出，已回收本次批处理窗口并确认其控制台宿主退出。配置文件摘要与启动前一致，MySQL 仍由原 PID 监听。8848、9848 均未监听，本次未执行答辩 `start/stop`，未产生新的页面、代理、注册、追踪或正常回收证据。
+
+**Nacos 人工启动后的补验（2026-12-06）**。本轮基线 `6680bba`，运行编号 `20261206-130018`。Nacos 8848、9848 已监听，四服务的实例查询及答辩配置读取均为 HTTP 200，答辩组为空。四包摘要和构建输入、V003 结构等预检通过，随后仅启动了一次答辩监督进程。
+
+- 实际结果为 `failed / OAP startup`。OAP 的 gRPC 端口曾开始监听，REST 就绪检查未通过。原日志 `skywalking-oap-server.log` 记录 Netty `failed to open a new selector`，底层为 `Unable to establish loopback connection` 和 `Invalid argument: connect`。
+- 监督进程 PID 12460 和 OAP PID 8740 已退出。随后执行 `stop` 返回 0，`status` 保留失败阶段并显示 `supervisorRunning=false`。18690、11800、12800、18080、8680、8682、8683、8684、5178 均已释放，答辩组无残留实例。MySQL PID 7048 和 Nacos PID 3052 持续运行。
+- 页面入口、Vite 代理、四服务健康注册、跨进程追踪及达到 `ready` 后的正常回收尚未验证。本轮仅验证启动失败后的回收。原始脱敏 `evidence.json` 保存在外层资料目录的 `05_临时文件/RentWise-defense/20261206-130018/`，本段保留核心证据。
+
+该次失败后改由本机独立 PowerShell 执行上述 `defense.ps1 start`，完成了以下同次运行验收。当前机器上的日常答辩仍采用独立 PowerShell 启动。
+
+**启动与正常停止验收完成（2026-12-06）**。源码基线 `c9637c6`，运行编号 `20261206-133735`，监督进程 PID 22868。从启动到 `ready / serving` 使用同一次运行和经校验的四包，随后由 `stop` 正常回收。
+
+| 核验项 | 实际结果 |
+| --- | --- |
+| 前置条件 | MySQL、Nacos 端口及注册/配置接口可用；四包构建输入和摘要匹配；Learning V003 校验通过 |
+| 注册与 Agent | `RENTWISE_DEFENSE_V04` 中 Profile 8683、Content 8684、Training 8682、Gateway 8680 健康注册，本次四服务 Agent 注册检查通过 |
+| HTTP 边界 | 八城目录通过，京沪比较 200 且六维；未认证用户接口 401；两个内部快照路径均为 404 |
+| 前端与代理 | `/`、`/explore`、`/living`、`/compare`、`/login`、`/dashboard` 的入口 HTML 均为 200；Vite 5178 代理取得八城目录，HTTP 200 |
+| 真实追踪 | 比较请求包含 Gateway → Content 跨进程父子引用，下游 HTTP 200；trace ID 为 `ba197ba6c90e463ebc2652d7691f102d.87.17965356760460001`，既有追踪隐私检查通过 |
+| 正常回收 | stop 返回 0，状态为 `stopped / owned processes closed`，监督进程及 OAP、四服务、Vite 共七个 PID 已退出 |
+| 回收边界 | 18690、11800、12800、18080、8680、8682、8683、8684、5178 全部释放；Nacos 组实例收敛为零；组配置仍返回 200；MySQL PID 7048、Nacos PID 3052 持续运行 |
+
+本次验证页面入口 HTML 和代理响应。浏览器人工交互、真机及生产环境沿用原有待办，本轮没有重复学习闭环专项测试。Codex 子进程中的 Java loopback 限制仍存在，独立 PowerShell 的真实成功记录已覆盖答辩启动和正常回收目标。
+
+外层资料目录 `05_临时文件/RentWise-defense/20261206-133735/` 保留以下三份脱敏记录。已按本机环境中的数据库密码、JWT 与内部密钥进行值扫描，通过检查。
+
+| 记录 | SHA-256 |
+| --- | --- |
+| `ready-evidence.json`，停止前保存 | `1b671d15d9ed3833342673107a38e3d94eecce4d53725d18355d596b112e4524` |
+| `evidence.json`，启动器停止后的最终记录 | `34b1d1f5d57e20294cef8dd670e03bb7a4c119604f2c03ebc96cfc1b97dda244` |
+| `cleanup-evidence.json`，进程、端口及注册回收 | `a136040684ce1366ef50e5dbaa8329c90c22704ded95e0a7f4ab140d5290e3de` |
 
 | 现场操作 | 观察结果 |
 | --- | --- |
@@ -138,9 +238,60 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/defense.ps1 stop
 | 在 [SkyWalking UI](http://127.0.0.1:18080/) 选择覆盖现场请求的时间窗，查看比较与画像 trace | 分别检查 Gateway → Content 和 Gateway → Learning → Profile 的跨进程父子引用与耗时 |
 | 用已留存的限流/熔断证据讲解目录单实例 20 QPS 配置与 429、画像快速拒绝及恢复 | [Sentinel 规格及验收](backend-06-sentinel.md)、[Outbox 与恢复](backend-03-failure-recovery.md) |
 
+<a name="compose-local"></a>
+
+## Docker Compose 本地部署
+
+准备支持 Compose、BuildKit 及 Linux 容器的 Docker 环境与 Python 3。首次拉取基础镜像、Maven 和 npm 依赖需要网络，Maven 构建和多 JVM 同时运行需要足够内存。从仓库根目录运行以下命令。首次只在一个**新项目**执行，下列默认项目名为 `rentwise-local`；若已有同名项目，应选择不同的 `-p 项目名` 并在所有后续命令中保持一致。
+
+```powershell
+if (!(Test-Path deploy/compose/.env)) { python -B deploy/compose/create-env.py }
+docker compose --env-file deploy/compose/.env config -q
+docker compose --env-file deploy/compose/.env up -d --build --wait
+docker compose --env-file deploy/compose/.env ps -a
+```
+
+生成器只在首次创建私密文件，已有文件不会覆盖。将 `deploy/compose/.env` 与其数据卷配套保管，勿提交、打印展开后的 Compose 配置或共享原始容器环境。空 MySQL 卷首次启动时使用与宿主机相同的三库基线及 Compare 增量，应用只获得自己库的运行权限。已有卷不重播初始化脚本。Nacos 使用独立卷、开启鉴权；应用通过容器网桥地址注册。Gateway 保留 JWT、配置订阅及 Sentinel。
+
+从[前端入口](http://127.0.0.1:18081/)进入，Nginx 同源代理 `/api/` 到 Gateway；[Nacos 控制台](http://127.0.0.1:18880/)使用此部署生成的账户凭据。默认仅向回环发布这两个入口。数据库、内部服务、Nacos 客户端口和 Gateway 不单独映射给宿主机。无地图服务配置时保留城市目录。
+
+```powershell
+# 检查公开目录，再检查匿名访问受保护接口返回 401
+curl.exe -fsS http://127.0.0.1:18081/api/content/cities
+curl.exe -so NUL -w "%{http_code}" http://127.0.0.1:18081/api/users/me
+# 正常停止并移除本项目容器/网络，保留命名数据卷
+docker compose --env-file deploy/compose/.env down
+```
+
+可选追踪通过[覆盖文件](../../compose.tracing.yaml)启用 OAP、UI 及四个 Agent。若从普通模式切换，先正常停止同一项目，再使用完整文件组合启动和停止。UI 在 [127.0.0.1:18082](http://127.0.0.1:18082/)；OAP 不对宿主机发布接收端口，演示使用内存存储。更多资源和验收边界见[批次 A 记录](delivery-a.md)。
+
+```powershell
+docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing.yaml up -d --build --wait
+docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing.yaml ps -a
+docker compose --env-file deploy/compose/.env -f compose.yaml -f compose.tracing.yaml down
+```
+
+**一次完整业务冒烟（会写入测试记录）。** 仅对刚启动的独立 Compose 项目执行。设置 `RW_COMPOSE_PROJECT` 为启动命令实际使用的项目名。需要已有 Playwright 和可启动的 Chromium 浏览器；项目本身无需增加依赖。如果 Playwright 安装在其他位置，用 `PLAYWRIGHT_MODULE` 指向该模块。Windows 默认 Edge，可用 `PLAYWRIGHT_CHANNEL` 指定已安装的浏览器。没有浏览器自动化工具时，可在前端依次点击首页 Compare、学习入口、注册、登录、诊断、训练和阶段测评，在 My RentWise 查看画像。
+
+```powershell
+$env:RW_COMPOSE_PROJECT = 'rentwise-local'  # 自定义 -p 时改为实际项目名
+node frontend/tests/delivery-compose.cjs
+```
+
+[冒烟脚本](../../frontend/tests/delivery-compose.cjs)只在本机项目身份、健康状态、回环映射、三个实际 JDBC 库名以及零业务记录全部符合时注册一个专用账号。它检查首页到 Compare 的真实数据、十题诊断、一次训练、五题测评和五主题画像，并查询数据库。失败后保留记录，不要清表重试。成功时保存终端输出的 SHA-256；使用同一项目正常 `down` 后再 `up -d --wait`，然后运行 `node frontend/tests/delivery-compose.cjs --verify-retained <刚才的SHA256>`。此模式只读对照同一账号的事实 ID、会话、版本和画像，无需再次登录或答题。
+
+若初始化失败，保留原卷和日志检查首个失败服务；不要运行 `down -v`，不要改成 Hibernate update。可以保留故障项目并使用另一个独立项目名复现。构建失败时先区分镜像源不可达、依赖下载失败和编译错误。`config -q` 通过仅表明配置可以解析。
+
 ## 端口速查
 
-| 监听 / 入口（本机） | 静态预览 | 普通开发 | Foundation | 持续答辩 |
+新入口的默认宿主机端口如下。Compose 各容器之间使用容器名称和内部端口，表中只列向宿主机发布的端口。
+
+| 新入口 | 前端 | Gateway | Learning / Profile / Content | 管理入口 |
+|---|---:|---:|---|---|
+| 本机启动器 | 5179 | 8780 | 8782 / 8783 / 8784 | business 无。demo 使用本机 Nacos、SkyWalking UI 18080、OAP 11800 / 12800 |
+| Compose | 18081 | 经前端同源代理 | 不发布 | Nacos 18880、可选 SkyWalking UI 18082 |
+
+| 监听 / 入口（本机） | 静态预览 | 手动按服务启动 | Foundation | 原机持续答辩 |
 | --- | --- | --- | --- | --- |
 | Vue | 4173 | 5173 | — | 5178 |
 | Gateway | — | 8080 | 8680 | 8680 |

@@ -15,8 +15,9 @@ import {useLearningReceipts} from '../../stores/learningReceipts'
 import {useAuthStore} from '../../stores/auth'
 const receiptStore = useLearningReceipts()
 const receiptOwner = useAuthStore().token
+import { completionNotice, type CompletionNotice } from '../../api/completion'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
@@ -26,6 +27,7 @@ import {
 } from '../../api/assessment'
 
 import type {
+  AssessmentFinishRequest,
   AssessmentResultResponse,
   CaseView,
   RiskTopic,
@@ -39,6 +41,7 @@ const pageState = ref<PageState>('intro')
 const starting = ref(false)
 const submitting = ref(false)
 const errorMessage = ref('')
+const finishNotice = ref<CompletionNotice | null>(null)
 
 const sessionId = ref<number | null>(null)
 const cases = ref<CaseView[]>([])
@@ -47,6 +50,7 @@ const currentIndex = ref(0)
 // 每道题的选择，null 表示未作答
 const answers = ref<(boolean | null)[]>([])
 
+const finishRequest = shallowRef<{ sessionId: number; payload: AssessmentFinishRequest } | null>(null)
 const completion = ref<AssessmentResultResponse | null>(null)
 
 const topicNames: Record<RiskTopic, string> = {
@@ -131,13 +135,13 @@ async function handleStart() {
 }
 
 function chooseAnswer(value: boolean) {
-  if (submitting.value || pageState.value !== 'answering') return
+  if (finishRequest.value || submitting.value || pageState.value !== 'answering') return
 
   answers.value[currentIndex.value] = value
 }
 
 function handlePrevious() {
-  if (submitting.value || currentIndex.value === 0) return
+  if (finishRequest.value || submitting.value || currentIndex.value === 0) return
 
   currentIndex.value--
   errorMessage.value = ''
@@ -171,24 +175,24 @@ async function handleFinish() {
   errorMessage.value = ''
 
   try {
-    const request = {
-      answers: cases.value.map((item, index) => ({
-        caseId: item.caseId,
-        selectedClarify: answers.value[index] as boolean,
-      })),
+    finishRequest.value ??= {
+      sessionId: sessionId.value,
+      payload: {
+        answers: cases.value.map((item, index) => ({
+          caseId: item.caseId,
+          selectedClarify: answers.value[index] as boolean,
+        })),
+      },
     }
-
-    completion.value = await finishAssessment(
-        sessionId.value,
-        request,
-    )
+    completion.value = await finishAssessment(finishRequest.value.sessionId, finishRequest.value.payload)
+    finishRequest.value = null
 
     receiptStore.record(receiptOwner, {kind:'测评',id:completion.value.sessionId,count:cases.value.length,detail:'服务端已确认完成测评'})
+    finishNotice.value = null
     pageState.value = 'completed'
     ElMessage.success('阶段测评完成，学习画像已更新')
   } catch (error) {
-    errorMessage.value = getErrorMessage(error)
-    ElMessage.error(errorMessage.value)
+    finishNotice.value = completionNotice(error, finishNotice.value?.factsConfirmed)
   } finally {
     submitting.value = false
   }
@@ -298,7 +302,7 @@ async function handleFinish() {
             <el-button
                 :type="currentAnswer === true ? 'primary' : 'default'"
                 :aria-pressed="currentAnswer === true"
-                :disabled="submitting"
+                :disabled="submitting || !!finishRequest"
                 @click="chooseAnswer(true)"
             >
               需要进一步澄清
@@ -307,7 +311,7 @@ async function handleFinish() {
             <el-button
                 :type="currentAnswer === false ? 'primary' : 'default'"
                 :aria-pressed="currentAnswer === false"
-                :disabled="submitting"
+                :disabled="submitting || !!finishRequest"
                 @click="chooseAnswer(false)"
             >
               不需要进一步澄清
@@ -322,9 +326,18 @@ async function handleFinish() {
               :closable="false"
           />
 
+          <el-alert
+              v-if="finishNotice"
+              :title="finishNotice.message"
+              :description="finishNotice.kind === 'rejected' ? undefined : '请留在本页，使用原提交再次确认。'"
+              :type="finishNotice.kind === 'rejected' ? 'error' : 'warning'"
+              :closable="false"
+              show-icon
+          />
+
           <div class="actions">
             <el-button
-                :disabled="currentIndex === 0 || submitting"
+                :disabled="currentIndex === 0 || submitting || !!finishRequest"
                 @click="handlePrevious"
             >
               上一题
@@ -338,7 +351,7 @@ async function handleFinish() {
             >
               {{
                 currentIndex === cases.length - 1
-                    ? '提交全部答案'
+                    ? (finishNotice ? '再次确认结果' : '提交全部答案')
                     : '下一题'
               }}
             </el-button>

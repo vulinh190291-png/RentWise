@@ -22,7 +22,7 @@ Gateway 公开 POST 注册、登录及下表三个 GET 内容查询。其余业�
 
 诊断/测评本地完成事务之后，Profile失败仍502/504、推荐等派生状态异常503，返回success=false，data为 `{factsCommitted:true,syncStatus:"PENDING",recoveryAction:"REPLAY_SAME_REQUEST_OR_RECOVER_OUTBOX"}`，message明确答案已保存及同请求重试。提交前400/404/409仍data=null；不把全部502改成成功。训练保持200+SYNCED/PENDING，未恢复字段为null。
 
-Worker只有画像及推荐计划均恢复才DONE；FAILED保留并需受控重入队，合法完成重放仍可恢复。旧/同版本快照不覆写并返回当前画像200。API兼容不等于前端新增了同步状态UI，当前仍走错误提示，人工体验待验。本机 V003 与新版服务验收已记录于 Backend 03 规格。
+Worker只有画像及推荐计划均恢复才DONE；FAILED保留并需受控重入队，合法完成重放仍可恢复。旧/同版本快照不覆写并返回当前画像200。原 API 保持兼容。诊断与测评已在 c717f36 接入完成结果提示及原请求重放，夹具验收与真实接口的边界见[Backend 03](backend-03-failure-recovery.md#诊断与测评的完成结果提示2026-12-06)。本机 V003 与新版服务验收已记录于 Backend 03 规格。
 
 ## Backend 01通信边界（2026-11-30历史；恢复扩展见上节）
 

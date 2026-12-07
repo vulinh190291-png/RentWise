@@ -10,7 +10,7 @@ RentWise 帮助年轻租房者和准备迁居的人认识城市、比较生活�
 | --- | --- | --- |
 | **Explore** | 八座城市各有一份档案和一篇居住故事。地图与目录共享选择，地图不可用时仍可阅读。 | [八城内容与摄影](docs/product/explore/city-sources.md) |
 | **Living** | 居住空间、生活方式、居住好物三个栏目，各有四篇专题，共十二篇。 | [专题目录与来源](docs/design/living-v0.1.md) |
-| **Compare** | 在八城中选两城，按六个维度并列阅读。已入库的是北京、上海、苏州九条定性资料，页面标明缺失、异期和不可比项。 | [比较规则与数据范围](docs/design/compare-v0.1.md) |
+| **Compare** | 在八城中选两城，按六个维度并列阅读。北京、上海、苏州有九条定性资料和六条 2025 年居民收支观察值，其余缺失或不可比项单独标明。 | [比较规则与数据范围](docs/design/compare-v0.1.md) |
 | **Learn** | 登录后完成十题诊断，查看五主题画像，再做薄弱项训练和五题阶段测评。My RentWise 承接个人学习状态。 | [学习接口与恢复状态](docs/engineering/api-v0.4.md) |
 
 <a name="技术栈"></a><a name="前端"></a><a name="后端"></a>
@@ -24,9 +24,11 @@ RentWise 帮助年轻租房者和准备迁居的人认识城市、比较生活�
 | 想做什么 | 从这里开始 |
 | --- | --- |
 | 第一次看产品 | [前端静态预览](docs/engineering/local-run.md#static-preview)。仅需 Node.js 和 npm，可直接浏览首页、八城故事和 Living 专题。 |
-| 开发或体验真实业务 | [普通完整运行](docs/engineering/local-run.md#full-stack)。Vue 5173 → Gateway 8080，使用已准备好的学习、画像与内容三库。当前缺少**已验证的从空库统一初始化三库的入口**。 |
+| 开发或体验真实业务 | [普通完整运行](docs/engineering/local-run.md#full-stack)。用[初始化器](tools/init_databases.py)创建全新三库，再用本地启动器运行 Vue 5179 → Gateway 8780。普通模式无需 Nacos 或 SkyWalking。 |
 | 复核后端工程证据 | [Foundation 联合验收](docs/engineering/local-run.md#foundation)。仓库内脚本在隔离库上验证真实闭环与跨进程追踪。 |
-| 在原答辩机持续演示 | [本机持续答辩](docs/engineering/local-run.md#defense)。前端 5178、Gateway 8680、SkyWalking UI 18080。启动包装脚本和核验过的资源只在原答辩机上。 |
+| 用容器运行 | [Docker Compose](docs/engineering/local-run.md#compose-local) 运行独立的 MySQL、Nacos、四服务与前端，支持可选追踪。 |
+| 演示服务发现与追踪 | [可配置技术模式](docs/engineering/local-run.md#portable) 使用独立组及自行准备的 SkyWalking 工具包。 |
+| 在原答辩机持续演示 | [本机持续答辩](docs/engineering/local-run.md#defense)。前端 5178、Gateway 8680、SkyWalking UI 18080。保留已验收启动器及其原机资源约定。 |
 
 <a name="工程目录"></a><a name="系统架构"></a>
 
@@ -92,7 +94,7 @@ Foundation 本地联合验收记录了诊断、训练、测评各 10、1、5 条
 
 ## 当前进度与已知限制
 
-v0.4 已集成首批八城故事、Living 十二篇和 Backend Foundation。当前优先准备技术答辩，Phase 03 内容扩充暂停。Compare 的新增统计指标仍在核验，Redis、Seata、RocketMQ 均未接入。高德地图的窄屏版权显示与生产授权、全站人工与真机验收、生产部署仍待确认。[阶段与退出条件](docs/product/roadmap.md) · [地图发布边界](docs/design/explore-integrated-validation.md)
+v0.4 已集成首批八城故事、Living 十二篇和 Backend Foundation。批次 A 补齐本地安装与交付工具，验证边界见[交付记录](docs/engineering/delivery-a.md)。Compare 仅有三城两项居民收支完成数值入库，Redis、Seata、RocketMQ 均未接入。高德地图的窄屏版权显示与生产授权、全站人工与真机验收、生产部署仍待确认。[阶段与退出条件](docs/product/roadmap.md) · [地图发布边界](docs/design/explore-integrated-validation.md)
 
 <a name="主要-api"></a><a name="项目文档"></a><a name="权威资料"></a>
 

@@ -8,15 +8,15 @@
 
 ### 唯一产品依据与当前优先级
 
-RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并学习租房知识。Explore 覆盖八城八篇故事，Living 有三栏目十二篇专题，Compare 提供八城六维结构，Learn 已走通诊断、训练与测评闭环。My RentWise 承接个人学习状态。项目目前优先准备技术答辩，内容扩充已暂停。[页面截图与架构概览](../README.md) · [Product Vision](product/vision.md) · [Product Roadmap](product/roadmap.md)
+RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并学习租房知识。Explore 覆盖八城八篇故事，Living 有三栏目十二篇专题，Compare 提供八城六维结构，Learn 已走通诊断、训练与测评闭环。My RentWise 承接个人学习状态。本地交付工作的验收边界见[批次 A 检查点](engineering/delivery-a.md)，Compare 最新数值范围见[指标规格](design/compare-v0.1.md)。[页面截图与架构概览](../README.md) · [Product Vision](product/vision.md) · [Product Roadmap](product/roadmap.md)
 
 ## 运行项目
 
-从[本地运行指南](engineering/local-run.md)选择一种模式。四种模式分别面向公开内容、业务联调、专项复现和本机演示。
+从[本地运行指南](engineering/local-run.md)选择一种模式。指南覆盖公开内容预览、宿主机业务与技术模式、[Docker Compose](engineering/local-run.md#compose-local)，并保留 Foundation 与原机答辩入口。
 
 [前端静态预览](engineering/local-run.md#static-preview) · [普通完整业务运行](engineering/local-run.md#full-stack) · [Foundation 技术验收](engineering/local-run.md#foundation) · [本机持续答辩](engineering/local-run.md#defense)
 
-普通业务运行需要与当前代码匹配的三库和案例数据。仓库尚缺经过验证的全新三库统一初始化入口。已有学习库的升级条件、备份及检查项分别见 [V002 说明](engineering/backend-02-business-consistency.md)与 [V003 说明](engineering/backend-03-failure-recovery.md)。
+从零搭建先使用[三库初始化器](../tools/init_databases.py)创建新库和公开种子，再按[可配置启动步骤](engineering/local-run.md#portable)运行。已有学习库的升级条件、备份及检查项分别见 [V002 说明](engineering/backend-02-business-consistency.md)与 [V003 说明](engineering/backend-03-failure-recovery.md)。
 
 ## 理解后端
 
@@ -54,7 +54,7 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 
 ## 继续开发
 
-先按 Roadmap 确认阶段范围，再从受影响的页面和路由定位规格、数据或服务。前端人工点击、物理真机、地图版权与生产部署按各自验收记录跟进。[维护规则](../AGENTS.md) · [总体路线](product/roadmap.md) · [前端路由](../frontend/src/router/index.ts)
+[批次 A 本地交付检查点](engineering/delivery-a.md)按里程碑记录验证证据和未验证项。先按 Roadmap 确认阶段范围，再从受影响的页面和路由定位规格、数据或服务。前端人工点击、物理真机、地图版权与生产部署按各自验收记录跟进。[维护规则](../AGENTS.md) · [总体路线](product/roadmap.md) · [前端路由](../frontend/src/router/index.ts)
 
 <a name="homepage-v01-现行首页设计"></a>
 <a name="explore-当前实现与历史阶段"></a>

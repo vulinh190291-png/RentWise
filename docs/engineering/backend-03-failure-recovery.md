@@ -81,8 +81,18 @@ ProfileView与公开UserProfileResponse新增snapshotVersion。独立GET以REPEA
 
 - 训练保留200及SYNCED/PENDING、feedback、requestId；提交后画像/计划失败PENDING，不返回虚构mastery或nextTraining。
 - 同一合法finish/requestId可重放恢复，不追加事实、revision或第二份完成Outbox；异载荷和历史输入未知仍409。Worker耗尽后合法请求仍可恢复派生状态，但原FAILED记录保留供人工处理。
-- 前端可忽略新增字段，非2xx仍走现有错误提示，不会把空画像当成功。本轮无专用“同步中”UI，不重构前端；新提示的人工体验待验。
+- Backend 03 交付时诊断、测评页面沿用通用错误提示。后续前端专项已接入下述恢复提示，人工体验待验。
 - 未诊断/部分画像缺失仍共用404。GET成功不表示历史任务全部DONE。
+
+### 诊断与测评的完成结果提示（2026-12-06）
+
+实现基于 `6147a83`。两页在成功响应的会话 ID 与本次一致且 `syncStatus=SYNCED` 时展示原有完成结果并写入个人空间回执。502、503、504 的错误信封须同时包含 `success=false`、`factsCommitted=true`、`syncStatus=PENDING` 和上述 `recoveryAction`，页面才显示“答案已保存，结果正在同步。”
+
+断网、超时或缺少提交确认的服务错误显示“暂时无法确认提交结果”。若前次响应已确认保存，本次网络中断时仍保留已保存提示。冲突和校验错误显示 HTTP 状态及服务端原因，401 沿用登录返回流程。
+
+“再次确认结果”复用原完成请求。诊断只重放同会话的无请求体 POST；测评保留首次提交的会话、五个答案及顺序，并锁定选项和上一题。同一时间只允许一次完成请求。页面仅在用户点击时确认，成功后进入原结果页。恢复上下文位于当前组件内存，刷新、离开页面或退出登录后结束。
+
+定向浏览器夹具覆盖诊断和测评的首次成功、明确待同步、连接中断、无确认信封的 5xx、同载荷重放、连续点击及 409，并检查 400 和 401。测试比对实际发出的 POST 路径和原始请求体。Edge 桌面 1440×900、手机模拟视口 390×844 通过，既有训练 PENDING 夹具、TypeScript 和生产构建通过。本次未对真实账户执行新提交或故障注入，真实后端依据见本规格既有验收记录。复跑时将 `FRONTEND_URL` 指向本地前端，可设置 `PLAYWRIGHT_MODULE` 及 `UI_SCREENSHOT_DIR`，执行 [完成提示回归](../../frontend/tests/completion-feedback.mjs) 和[学习体验回归](../../frontend/tests/learning-experience.mjs)。
 
 ## V003迁移、预检、备份与恢复
 

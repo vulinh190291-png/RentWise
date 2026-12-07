@@ -1,0 +1,151 @@
+name: rentwise-local
+x-discovery: &discovery
+  NACOS_ENABLED: "true"
+  NACOS_SERVER_ADDR: nacos:8848
+  NACOS_GROUP: RENTWISE_COMPOSE
+  SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
+  SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: ${RW_NACOS_PASSWORD:?generate compose env}
+x-java: &java
+  build:
+    context: .
+    dockerfile: deploy/compose/services.Dockerfile
+    target: service
+  init: true
+  networks: [stack]
+x-dependencies: &deps
+  mysql: {condition: service_healthy}
+  nacos-login: {condition: service_completed_successfully}
+x-health: &health
+  interval: 15s
+  timeout: 6s
+  retries: 12
+  start_period: 40s
+services:
+  mysql:
+    image: mysql:8.0.46
+    environment:
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD: ${RW_MYSQL_ROOT:?generate compose env}
+      RW_TRAINING_PASSWORD: ${RW_TRAINING_PASSWORD:?generate compose env}
+      RW_PROFILE_PASSWORD: ${RW_PROFILE_PASSWORD:?generate compose env}
+      RW_CONTENT_PASSWORD: ${RW_CONTENT_PASSWORD:?generate compose env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./deploy/compose/init-mysql.sh:/docker-entrypoint-initdb.d/10-rentwise.sh:ro
+      - ./sql:/opt/rentwise/sql:ro
+    networks: [stack]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "MYSQL_PWD=$$RW_CONTENT_PASSWORD mysql --protocol=TCP -h127.0.0.1 -urw_content rentwise_content_test_compose --batch --skip-column-names -e 'SELECT COUNT(*) FROM city' | grep -qx 8"]
+  nacos:
+    image: nacos/nacos-server:v3.0.3
+    environment:
+      MODE: standalone
+      NACOS_AUTH_ENABLE: "true"
+      NACOS_AUTH_TOKEN: ${RW_NACOS_TOKEN:?generate compose env}
+      NACOS_AUTH_IDENTITY_KEY: rentwiseServerIdentity
+      NACOS_AUTH_IDENTITY_VALUE: ${RW_NACOS_IDENTITY:?generate compose env}
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      JVM_XMN: 128m
+    volumes: [nacos-data:/home/nacos/data]
+    networks: [stack]
+    ports: ["127.0.0.1:${RW_NACOS_CONSOLE_PORT:-18880}:8080"]
+  nacos-login:
+    image: python:3.12-alpine
+    command: ["python", "-B", "/init/login.py"]
+    volumes: [./deploy/compose/nacos-login.py:/init/login.py:ro]
+    environment:
+      RW_NACOS_PASSWORD: ${RW_NACOS_PASSWORD:?generate compose env}
+    depends_on: [nacos]
+    networks: [stack]
+  profile:
+    image: ${COMPOSE_PROJECT_NAME}-profile:v0.4-local
+    pull_policy: never
+    <<: *java
+    command: ["profile"]
+    depends_on: *deps
+    environment:
+      <<: *discovery
+      PROFILE_BIND_ADDRESS: 0.0.0.0
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      PROFILE_DB_URL: jdbc:mysql://mysql:3306/rentwise_profile_test_compose?serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      PROFILE_DB_USERNAME: rw_profile
+      PROFILE_DB_PASSWORD: ${RW_PROFILE_PASSWORD:?generate compose env}
+      INTERNAL_API_KEY: ${RW_INTERNAL_KEY:?generate compose env}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "bash", "/app/http-status.sh", "8083", "/internal/profiles/0", "401"]
+  content:
+    image: ${COMPOSE_PROJECT_NAME}-content:v0.4-local
+    pull_policy: never
+    <<: *java
+    command: ["content"]
+    depends_on: *deps
+    environment:
+      <<: *discovery
+      CONTENT_DB_URL: jdbc:mysql://mysql:3306/rentwise_content_test_compose?serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      CONTENT_DB_USERNAME: rw_content
+      CONTENT_DB_PASSWORD: ${RW_CONTENT_PASSWORD:?generate compose env}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "bash", "/app/http-status.sh", "8084", "/api/content/cities", "200"]
+  learning:
+    image: ${COMPOSE_PROJECT_NAME}-learning:v0.4-local
+    pull_policy: never
+    <<: *java
+    command: ["learning"]
+    depends_on:
+      <<: *deps
+      profile: {condition: service_healthy}
+    environment:
+      <<: *discovery
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      DB_URL: jdbc:mysql://mysql:3306/rentwise_training_test_compose?serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USERNAME: rw_training
+      DB_PASSWORD: ${RW_TRAINING_PASSWORD:?generate compose env}
+      JWT_SECRET: ${RW_JWT_SECRET:?generate compose env}
+      INTERNAL_API_KEY: ${RW_INTERNAL_KEY:?generate compose env}
+      PROFILE_CLIENT_MODE: discovery
+      SENTINEL_ENABLED: "true"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "bash", "/app/http-status.sh", "8082", "/api/users/me", "401"]
+  gateway:
+    image: ${COMPOSE_PROJECT_NAME}-gateway:v0.4-local
+    pull_policy: never
+    <<: *java
+    command: ["gateway"]
+    depends_on:
+      learning: {condition: service_healthy}
+      content: {condition: service_healthy}
+    environment:
+      <<: *discovery
+      JWT_SECRET: ${RW_JWT_SECRET:?generate compose env}
+      SENTINEL_ENABLED: "true"
+      NACOS_CONFIG_ENABLED: "true"
+      NACOS_CONFIG_USERNAME: nacos
+      NACOS_CONFIG_PASSWORD: ${RW_NACOS_PASSWORD:?generate compose env}
+      CORS_ALLOWED_ORIGINS: http://localhost:${RW_WEB_PORT:-18081},http://127.0.0.1:${RW_WEB_PORT:-18081}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "bash", "/app/http-status.sh", "8080", "/api/content/cities", "200"]
+  frontend:
+    image: ${COMPOSE_PROJECT_NAME}-frontend:v0.4-local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: deploy/compose/web.Dockerfile
+    depends_on:
+      gateway: {condition: service_healthy}
+    networks: [stack]
+    ports: ["127.0.0.1:${RW_WEB_PORT:-18081}:8080"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/content/cities"]
+volumes:
+  mysql-data:
+  nacos-data:
+networks:
+  stack:
+    driver: bridge
