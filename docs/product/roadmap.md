@@ -1,15 +1,17 @@
 # RentWise Product Roadmap｜唯一总体开发路线
 
-> Version: 1.18（批次 B 限定业务深化）
+> Version: 1.19（批次 C 发布候选评审）
 > Status: Approved（五阶段框架保留，2026-12-02 确认下一阶段为 Phase 03 内容与数据体系建设）
 > Implementation: Partial（Backend Foundation 本地验收完成，生产部署、全站人工与真机验收待完成）
 > Project: RentWise v0.4 及后续演进
 > Baseline: feat/phase03-living-content（Living 内容）；35aaff9（含 Explore 八城内容）；Backend Foundation 四服务业务基线 4bfe8d6
 > Owner: 项目负责人（阶段执行与验收负责人待指定）
-> Updated: 2026-12-06
+> Updated: 2026-12-07
 > Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01本地阶段收尾与Backend 02明确授权，历史验收保留原日期与环境
 
 ## 当前优先级与状态口径
+
+2026-12-07 批次 C 完成本地集成审查和三个用户旅程的浏览器评审，保留原五阶段路线。候选版修正目录返回、账号资料临时故障提示及过时摘要；下步为开发分支人工审查、候选案例签审和独立部署验收。[版本范围、遗留项与集成顺序](../engineering/release-readiness.md) · [候选题审稿表](learn-cases.md#c4-逐题审核清单)。本轮不批准生产发布或新的产品专项。
 
 批次 B 本地实施收尾。五主题各六道候选已录入独立种子，30 道均未启用；批准启用仍需人工审核。[候选审稿](learn-cases.md) · [内容维护与公共检索](../README.md#维护内容与公开检索)。My RentWise 已支持私有历史与只读错题，Learning 在真实 MySQL/JWT 环境核对了两个账号的分页、筛选、详情与归属。32,000 条合成事实的查询测量未显示需要部署候选索引，保留 V003。[API 与测量](../engineering/api-v0.4.md#我的学习历史)。Compare 的个人预算仅在前端本地计算，见[预算口径](../design/compare-v0.1.md)。本次完成 B0–B6 的限定范围；不代表 Phase 03/04 整体签收。
 

@@ -1,7 +1,7 @@
 # RentWise 本地运行指南
 
-> Version 1.1 · Status: Implemented（运行说明） · Implementation: Partial（各模式实测范围见交付记录）
-> Project v0.4 · 答辩启动器修订基线 bf405d4 · Owner: RentWise 项目维护者 · Updated 2026-12-06
+> Version 1.2 · Status: Implemented（运行说明） · Implementation: Partial（各模式实测范围见交付记录）
+> Project v0.4 · 答辩启动器修订基线 bf405d4 · Owner: RentWise 项目维护者 · Updated 2026-12-07
 > 来源：四模块配置、前端锁文件、Foundation 启动器、现有验收记录和答辩机本地包装脚本。本文按源码核对命令。
 
 首次获取源码时，在 PowerShell 中执行以下两条命令。已有工作副本可直接在仓库根目录选择一种模式。
@@ -10,6 +10,8 @@
 git clone https://github.com/vulinh190291-png/RentWise.git
 cd RentWise
 ```
+
+**发布候选入口（2026-12-07）。** 本地评审基于 `c870e19` 及其后续 C 分支提交。只有将相应提交纳入远端后，普通克隆才包含这些能力。现有已授权的检出直接使用本目录即可，无需重新克隆。全新安装按[三库基线](#全新三库)创建独立库，再用[通用启动器](#portable)从当前源码构建并用同一运行目录 start/status/stop。仅评审公开页面可用静态预览。原机答辩包装器依赖历史构建目录，会核对 JAR 和源码；历史 JAR 与当前源码不匹配时不要绕过检查，改用通用启动器。查看[各模式验收边界](release-readiness.md)。
 
 | 目的 | 所需资源 | 能看到的结果 |
 | --- | --- | --- |

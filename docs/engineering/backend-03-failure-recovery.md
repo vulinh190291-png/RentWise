@@ -206,8 +206,9 @@ FAILED恢复：排除服务/权限/数据/部署原因，备份审查一个任�
 2. 本机补验使用 Nacos 本地 public 命名空间和独立组 RENTWISE_BACKEND03。以下命令面向 Windows PowerShell。五个前台实例各用一个终端，在每个终端先执行公共部分，并继承原测试环境已有的数据库、JWT 和内部密钥凭据。
 
 ```powershell
-Set-Location 'C:/Users/Administrator/Desktop/projects/RentWise'
-$java = 'D:/Javase/OpenJDK17U/bin/java.exe'
+# 从 RentWise 仓库根目录执行，切到当时存放独立构建的外层资料目录。
+Set-Location -LiteralPath (Resolve-Path ../..)
+$java = (Get-Command java -CommandType Application -ErrorAction Stop).Source  # JDK 17
 $build = '05_临时文件/backend03-package-20261201'
 $profileJar = "$build/profile-service/target/profile-service-0.4.0-SNAPSHOT.jar"
 $learningJar = "$build/learning-service/target/learning-service-0.4.0-SNAPSHOT.jar"

@@ -54,6 +54,8 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 
 ## 继续开发
 
+[v0.4 批次 C 发布候选评审](engineering/release-readiness.md)记录集成范围、用户旅程、修复证据与发布前置条件。
+
 ### 维护内容与公开检索
 
 从仓库根目录执行 `python -B tools/check_content.py`。使用项目已有的 Python、Node.js 和锁文件中的前端依赖；新检出先执行 `npm --prefix frontend ci`。校验读取仓库数据和本地图片，使用内存中的 SQLite 读取 Compare 种子字面量，不连接业务数据库。诊断信息带有数据集合、标识、图片路径或具体字段。对外部链接只检查地址格式，资料真实性、摄影使用权及统计可比性仍需编辑复核。

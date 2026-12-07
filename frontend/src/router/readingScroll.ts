@@ -1,12 +1,14 @@
 import type {Router,RouterScrollBehavior} from 'vue-router'
-const names=new Set(['home','explore','city-story','living','living-article','compare','dashboard'])
+const names=new Set(['home','explore','city-story','living','living-article','compare','dashboard','content-search'])
 const positions=new Map<string,{left:number;top:number}>()
 let generation=0
 export const readingScroll:RouterScrollBehavior=async(to,from,saved)=>{
  const current=++generation
  if(!names.has(String(to.name)))return false
  if(to.path===from.path&&!saved)return false
- const position=saved??positions.get(to.fullPath)
+ // A fresh directory visit starts at its controls. Only Back/Forward has a saved position.
+ const directory = to.name==='content-search'||to.name==='living'
+ const position=saved??(directory?undefined:positions.get(to.fullPath))
  if(!position)return {left:0,top:0}
  // Wait for async content to supply the height; never override subsequent user scrolling.
  return new Promise(resolve=>{

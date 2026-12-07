@@ -1,6 +1,7 @@
 
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { isAxiosError } from 'axios'
 
 import { login as loginApi } from '../api/auth'
 import { getCurrentUser } from '../api/user'
@@ -52,10 +53,12 @@ export const useAuthStore = defineStore('auth', () => {
             return
         }
 
+        const owner = token.value
         try {
-            user.value = await getCurrentUser()
+            const current = await getCurrentUser()
+            if (token.value === owner) user.value = current
         } catch (error) {
-            logout()
+            if (token.value === owner && isAxiosError(error) && error.response?.status === 401) logout()
             throw error
         }
     }
