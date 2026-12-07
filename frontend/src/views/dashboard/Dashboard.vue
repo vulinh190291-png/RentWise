@@ -10,7 +10,7 @@ import RelatedReading from '../../components/content/RelatedReading.vue'
 import {housingStories} from '../../data/housingShowcase'
 const explorePhoto = housingStories.find(item=>item.id==='courtyard')!
 const continueLinks = [
- {key:'explore',label:'EXPLORE / 城市文化',title:'从一座城，读懂一种生活',reason:'八城档案与三城住宅故事，继续观察空间里的日常。',to:'/explore'},
+ {key:'explore',label:'EXPLORE / 城市文化',title:'从一座城，读懂一种生活',reason:'八城档案与八篇居住故事，继续观察空间里的日常。',to:'/explore'},
  {key:'living',label:'LIVING / 居住灵感',title:'把生活的细节，留给自己',reason:'从空间、生活方式和已有物件开始阅读。',to:'/living'},
  {key:'compare',label:'COMPARE / 生活图鉴',title:'把两座城，放在一起看',reason:'并列阅读有来源的资料；缺失值不会变成评分。',to:'/compare'},
 ]
@@ -18,9 +18,8 @@ import AnswerHistory from '../../components/learning/AnswerHistory.vue'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
 import {useLearningReceipts} from '../../stores/learningReceipts'
 const receiptStore = useLearningReceipts()
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { useAuthStore } from '../../stores/auth'
 import { getMyProfile, ProfileNotInitializedError } from '../../api/profile'
 import { getNextTraining } from '../../api/plan'
@@ -37,6 +36,8 @@ const authStore = useAuthStore()
 
 const loading = ref(false)
 const dataLoading = ref(true)
+const accountUnavailable = ref(false)
+const pageHeading = ref<HTMLElement>()
 
 const profile = ref<UserProfileResponse | null>(null)
 const recommendation = ref<NextTrainingResponse | null>(null)
@@ -116,24 +117,31 @@ async function loadLearningData() {
   }
 }
 
-// 页面初始化
-onMounted(async () => {
+async function loadDashboard() {
+  const retryFocus = accountUnavailable.value ? document.activeElement : null
+  if (loading.value) return
   if (!authStore.user) {
     loading.value = true
-
     try {
       await authStore.loadCurrentUser()
     } catch {
-      ElMessage.error('登录状态已失效，请重新登录')
-      await router.replace('/login')
+      // The authenticated HTTP client already redirects a confirmed 401.
+      if (authStore.token) accountUnavailable.value = true
       return
     } finally {
       loading.value = false
     }
   }
-
+  if (!authStore.user) return
+  const restoreFocus = retryFocus?.tagName === 'BUTTON' && (document.activeElement === retryFocus || document.activeElement === document.body)
+  accountUnavailable.value = false
+  if (restoreFocus) {
+    await nextTick()
+    if (document.activeElement === document.body) pageHeading.value?.focus()
+  }
   await loadLearningData()
-})
+}
+onMounted(loadDashboard)
 
 function goDiagnosis() {
   router.push('/diagnosis')
@@ -149,8 +157,13 @@ function goResults() {
 <template>
 <LearningFrame :focus="false">
 <main class="my-space">
- <section class="space-heading"><div><p class="learning-kicker">YOUR PERSONAL SPACE</p><h1>My RentWise</h1><p>欢迎回来，{{authStore.user?.username || '学习者'}}。按自己的节奏，把问题看得更清楚。</p></div><span class="space-note">了解自己，<br>再迈出下一步。</span></section>
- <div class="bento-grid">
+ <section class="space-heading"><div><p class="learning-kicker">YOUR PERSONAL SPACE</p><h1 ref="pageHeading" tabindex="-1">My RentWise</h1><p>欢迎回来，{{authStore.user?.username || '学习者'}}。按自己的节奏，把问题看得更清楚。</p></div><span class="space-note">了解自己，<br>再迈出下一步。</span></section>
+ <section v-if="accountUnavailable" class="bento" aria-labelledby="account-status">
+  <h2 id="account-status">账号资料暂时无法读取</h2>
+  <p role="alert">请检查网络后重试。在确认账号前，个人学习记录不会显示。</p>
+  <el-button :loading="loading" @click="loadDashboard">重试读取账号</el-button>
+ </section>
+ <div v-else class="bento-grid">
   <section v-reveal="0" class="bento stage"><p class="learning-kicker">01 / LEARNING STAGE</p><h2>{{dataLoading ? '正在读取学习状态' : profileNotInitialized ? '从一次诊断开始。' : profile?.topics.length ? '画像已建立，继续练习。' : '等待有效的学习画像。'}}</h2><p>初始诊断 → 能力画像 → 针对训练 → 阶段测评</p><p class="hint">从初始诊断开始，按需进行训练与阶段测评。</p><div class="actions"><el-button type="primary" @click="goDiagnosis">开始学习诊断</el-button><el-button @click="goResults">查看完整学习画像</el-button></div></section>
   <section v-reveal="1" class="bento overview"><p class="learning-kicker">02 / AT A GLANCE</p><template v-if="profile?.topics.length && !dataLoading"><strong class="big-number">{{averageMastery}}<small>%</small></strong><p>当前主题平均掌握度 · 已返回 {{profile.topics.length}} 个主题</p><p class="hint">来自当前画像，不是本次答题正确率。</p></template><p v-else>{{dataLoading ? '读取中…' : '暂无可展示的能力数值'}}</p></section>
   <section v-reveal="2" class="bento profile-panel" :aria-busy="dataLoading || loading"><p class="learning-kicker">03 / YOUR PROFILE</p><h2>知识主题掌握度</h2><el-skeleton v-if="dataLoading || loading" :rows="5" animated/>

@@ -2,8 +2,14 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { loadCities, type ExploreCity } from '../../data/explore'
 import { publicIndex, searchCategories, searchContent, type SearchCategory } from '../../data/publicSearch'
+import { useReadingFilters } from '../../router/readingFilters'
 
 const query = ref(''), category = ref<SearchCategory | '全部'>('全部')
+const saved = useReadingFilters(() => ({keyword: query.value, category: category.value}))
+if (saved) {
+  query.value = saved.keyword
+  category.value = searchCategories.find(c => c === saved.category) ?? '全部'
+}
 const cities = ref<ExploreCity[]>([]), state = ref<'loading' | 'failed' | 'ready'>('loading')
 const field = ref<HTMLInputElement>()
 const entries = computed(() => publicIndex(cities.value))

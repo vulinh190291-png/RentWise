@@ -2,10 +2,13 @@
 import {vReveal} from '../../directives/reveal'
 import {computed,ref} from 'vue'
 import {RouterLink} from 'vue-router'
+import {useReadingFilters} from '../../router/readingFilters'
 import {livingArticles,livingCategories,livingPhoto,type LivingCategory} from '../../data/living'
 import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
 import './living.css'
 const category=ref<LivingCategory|'全部'>('全部')
+const saved=useReadingFilters(()=>({keyword:'',category:category.value}))
+category.value=livingCategories.find(c=>c===saved?.category)??'全部'
 const articles=computed(()=>livingArticles.filter(a=>category.value==='全部'||a.category===category.value))
 const featured=computed(()=>livingArticles.find(a=>a.featured)!)
 const photo=computed(()=>livingPhoto(featured.value))
