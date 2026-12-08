@@ -55,17 +55,29 @@ SELECT c.slug,m.id,m.code,m.name,v.numeric_value,v.text_value,v.period,v.unit,v.
 FROM city c CROSS JOIN metric m
 LEFT JOIN city_metric_value v ON v.city_id=c.id AND v.metric_id=m.id
 LEFT JOIN source s ON s.id=v.source_id
-WHERE c.slug IN ('beijing','shanghai','suzhou') AND m.id IN (3,5)
+WHERE m.id IN (3,5)
 ORDER BY c.slug,m.id;
 ```
 
-[增量 SQL](../../sql/compare-households-2025.sql)按 slug 解析城市，以原 ID 和 code 核验指标。仅接受 `rentwise_content_v04` 和约定前缀的独立 Content 测试库。先检查目标指标、六个位置、来源和其他城市是否有会被重新解释的旧观察值。纯数据变更在同一事务内完成，旧值或来源有异即报错。使用新连接批处理执行，遇错退出回滚，保留报错供核查。不使用 `--force` 或交互式逐行跳过错误。Windows 示例（将 `CONTENT_USER` 替换为自己的账户，密码按提示输入）：
+[首批增量](../../sql/compare-households-2025.sql)确立两项居民指标的完整名称、来源及京沪苏六条记录。[D3 增量](../../sql/compare-households-2025-d3.sql)只新增其他城市已核的 8 条记录。新库入口按基础、首批、D3 顺序执行。已有首批数据的隔离库先运行上面的只读查询，再只执行 D3。每个文件用一个新连接，遇错退出，不加 `--force`。D3 按 slug 和指标 code/ID 定位，以可串行化事务核对来源 ID、URL、观察 ID、城市指标组合及已有值的所有数据字段。完全相同则跳过，冲突则整批失败。没有持久表结构变化，也不会在应用启动时升级既有库。
 
 ```powershell
-cmd /c "mysql --default-character-set=utf8mb4 -u CONTENT_USER -p --database=rentwise_content_v04 < sql\compare-households-2025.sql"
+# 将库名替换为已确认且已具备首批数据的隔离 Content 库。密码在终端提示时输入。
+cmd /c "mysql --default-character-set=utf8mb4 -u CONTENT_USER -p --database=rentwise_content_test_example < sql\compare-households-2025-d3.sql"
 ```
 
-### 本机定向验收 · 2026-12-06
+### D3 隔离验收 · 2026-12-08
+
+| 层次 | 证据 |
+|---|---|
+| 全新 Content 库及增量 | 从空测试库走三文件初始化。八城、六指标、17 个来源、23 条观察（14 条数值、9 条定性）。升级前的城市、指标、12 个来源、15 条观察及版本记录均保持原值。重复执行四表逐行一致 |
+| 写入保护 | [MySQL 定向用例](../../tools/test_compare_d3_mysql.py)覆盖同来源 ID 异 URL、同 URL 异 ID、数值被改、同城同指标异 ID 和同 ID 异指标，五种情形均命中命名 CHECK。测试副本在来源写入后注入异常，验证事务回滚，不留部分来源。仅在新建的隔离 Content 库写入 |
+| 真实 API 与页面 | 18885 的独立 Content 经本机 PowerShell 启动。8 份档案、56 个有向组合、336 个指标项通过。广州/厦门的收入与支出在 1440×900 和 390×844 模拟视口按真实 API 渲染，核对元数据、资料链接、数值条及左右归属。真实缺失保持空值，单边无比较条。脱敏响应矩阵与四张截图在外层资料库 `04_版本交付/D3-Compare/real/` |
+| 规则与构建 | Content 比较规则单测通过。浏览器夹具另验异期、异范围、异方法和缺失时不画直接对比图。内容校验、初始化工具定向检查、TypeScript 和 Vite 生产构建通过。未调整产品页面、个人预算或 API，未运行物理设备、容器及历史后端专项 |
+
+人工复核时可在已配置客户端的本机设 `RW_D3_MYSQL=1` 并运行 `python -B tools/test_compare_d3_mysql.py -v`（会创建并保留测试库）。真实 API 复查使用[只读验收脚本](../../frontend/tests/compare-real.mjs)，`COMPARE_API_BASES` 指向隔离 Content 的回环 origin，`UI_BASE_URL` 指向代理该服务的前端。已有业务库须另行授权与预检，本次未应用。
+
+### 本机定向验收 · 2026-12-06（首批历史记录）
 
 | 检查层 | 实际结果 |
 |---|---|
@@ -80,7 +92,7 @@ cmd /c "mysql --default-character-set=utf8mb4 -u CONTENT_USER -p --database=rent
 
 公开/compare：双城市选择、六维并列阅读、吸顶导航、CSS/IntersectionObserver渐显与Vue切换；尊重reduced-motion。两城不可相同；切换清空旧结果，避免标题与数据错配。加载/失败/重试/缺失值可见。住房摄影和文化故事复用已有授权资源，原Explore/Living数据不迁移。没有总分、排名、预测、商品或推荐算法。
 
-六维呈现：地理文字背景、住房摄影、成本数字区域、交通侧栏信息、就业Bento双栏、文化故事链接。只有NUMBER且COMPARABLE并为非负数时显示meter图表和短暂展开动画；不显示缺失数值，不把定性材料换算成数字。仅基础种子时此处没有数值。应用 2025 居民收支增量后，已审核的三城之间可显示双城数值条。
+六维呈现：地理文字背景、住房摄影、成本数字区域、交通侧栏信息、就业Bento双栏、文化故事链接。只有NUMBER且COMPARABLE并为非负数时显示meter图表和短暂展开动画；不显示缺失数值，不把定性材料换算成数字。仅基础种子时此处没有数值。应用两批 2025 居民收支增量后，只有两侧本项均有同期同口径数值时才显示双城数值条。
 
 新增content-service，Java17/Spring Boot3.5.16，默认8084，Nacos注册名content-service，JdbcTemplate只读查询。Gateway增加更高优先级/api/content/** → lb://content-service；学习/api/**与认证代码不变。前端路由懒加载，无新动画库。
 
@@ -88,7 +100,7 @@ cmd /c "mysql --default-character-set=utf8mb4 -u CONTENT_USER -p --database=rent
 
 [初始化SQL](../../sql/compare-v0.1.sql)仅作用于rentwise_content_v04：city（slug唯一）、metric（code唯一、dimension索引）、source、city_metric_value（city/metric唯一，外键与source索引）。本版每城每指标一个当前观察值，不支持多时期历史选择。INSERT IGNORE用于保留已有行，更新资料须单独审查，不能据重复导入宣称更新成功。
 
-复用八城slug。北京/上海/苏州地理、住房、文化共9条定性摘要，来源来自[既有城市核验记录](../product/explore/city-sources.md)，保留2026-11-14核验日，不宣称本轮重新核验网页。统计时期未明确时写UNSPECIFIED，不将核验日期假作统计时期。住房范围限定具体历史样本，不概括全城。其余五城以及未经审核的指标继续保留缺失。
+复用八城slug。北京/上海/苏州地理、住房、文化共9条定性摘要，来源来自[既有城市核验记录](../product/explore/city-sources.md)，保留2026-11-14核验日，不宣称本轮重新核验网页。统计时期未明确时写UNSPECIFIED，不将核验日期假作统计时期。住房范围限定具体历史样本，不概括全城。其他城市在这些定性维度仍无审核观察。居民收支按上方八城表单独覆盖。
 
 服务按metric匹配并聚合。状态优先级：任一侧无值→MISSING；单位、范围、方法为空或不同→INCOMPARABLE；时期未知→INCOMPARABLE；有效时期不同→DIFFERENT_PERIOD；全部相同→COMPARABLE。对比结论不代表来源精度或城市优劣；指标录入者仍需保证相同口径字符串代表相同定义。
 
