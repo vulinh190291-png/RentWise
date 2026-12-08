@@ -3,10 +3,7 @@ import {computed,reactive} from 'vue'
 import {budgetFields,calculateBudget,emptyBudget} from '../../data/budget'
 const values=reactive(emptyBudget())
 const result=computed(()=>calculateBudget(values))
-const invalidLabel=computed(()=>{
-  const r=result.value
-  return r.kind==='invalid'?budgetFields.find(([key])=>key===r.field)?.[1]:undefined
-})
+const invalidField=computed(()=>result.value.kind==='invalid'?result.value.field:undefined)
 const number=new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const yuan=(fen:number)=>number.format(fen/100)+' 元'
 const ratio=(n:number|null)=>n===null?'无可计算比例':n.toLocaleString('zh-CN',{maximumFractionDigits:1})+'%'
@@ -17,15 +14,18 @@ const ratio=(n:number|null)=>n===null?'无可计算比例':n.toLocaleString('zh-
   <summary>算一算我的居住预算</summary>
   <p>只填写自己的金额，单位为元。每项月度费用分开填写，没有支出可填 0。输入仅用于本页计算，离开后不会保存。</p>
   <div class="inputs">
-    <label v-for="[key,label] in budgetFields" :key="key">{{label}}
-      <input v-model="values[key]" type="text" inputmode="decimal" autocomplete="off"
-             :aria-invalid="result.kind==='invalid' && result.field===key" />
-    </label>
+    <div v-for="[key,label] in budgetFields" :key="key">
+      <label>{{label}}
+        <input v-model="values[key]" type="text" inputmode="decimal" autocomplete="off"
+               :aria-invalid="invalidField===key"
+               :aria-describedby="invalidField===key ? 'budget-error-'+key : undefined" />
+      </label>
+      <p v-if="invalidField===key" :id="'budget-error-'+key" class="field-error" role="status">请输入非负金额，整数最多十位，最多两位小数。</p>
+    </div>
   </div>
   <div aria-live="polite" aria-atomic="true">
-    <p v-if="result.kind==='invalid'">{{invalidLabel}}请输入非负金额，整数最多十位，最多两位小数。</p>
-    <p v-else-if="result.kind==='incomplete'">填写收入和四项月度费用后可查看预算。</p>
-    <template v-else>
+    <p v-if="result.kind==='incomplete'">填写收入和四项月度费用后可查看预算。</p>
+    <template v-else-if="result.kind==='ready'">
       <dl class="totals">
         <div><dt>每月总支出</dt><dd>{{yuan(result.expenses)}}</dd></div>
         <div><dt>每月结余</dt><dd>{{yuan(result.balance)}}</dd></div>
@@ -47,6 +47,7 @@ summary{min-height:44px;align-content:center;font-size:1.2rem;font-weight:600;cu
 p{max-width:54em;line-height:1.8;color:var(--rw-muted)}
 .inputs,.totals{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));margin-block:1.5rem}
 label{display:grid;gap:.4rem}input,button{font:inherit;min-height:44px;padding:.5rem .75rem;color:var(--rw-ink);border:1px solid var(--rw-line);border-radius:8px;background:var(--rw-surface)}input{min-width:0}input[aria-invalid=true]{border-color:#97523a}
+.field-error{margin:.35rem 0 0;color:var(--rw-ink)}
 dd{margin:.4rem 0;font-size:1.25rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 ul{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding:0;list-style:none}
 </style>

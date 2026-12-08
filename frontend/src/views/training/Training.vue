@@ -396,7 +396,7 @@ onMounted(loadTraining)
                 v-if="result.feedback.suggestedQuestion"
                 class="follow-up"
             >
-              <strong>建议向出租方追问：</strong>
+              <strong>建议核对事项</strong>
               <p>{{ result.feedback.suggestedQuestion }}</p>
             </div>
 

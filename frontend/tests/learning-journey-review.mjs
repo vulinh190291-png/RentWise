@@ -53,6 +53,15 @@ await page.route(url=>url.pathname.startsWith('/api/'),async r=>{
 const btn=s=>page.getByRole('button',{name:s,exact:true}),go=s=>btn(s).click()
 await page.goto(origin+'/dashboard');await page.waitForURL(url=>url.pathname==='/login'&&url.searchParams.get('redirect')==='/dashboard')
 await page.getByRole('link',{name:'创建账户',exact:true}).click();await page.waitForURL(url=>url.pathname==='/register')
+await page.setViewportSize({width:320,height:568})
+for(const [label,hint] of [['用户名','用户名长度为 3～32 位'],['密码','密码长度为 8～64 位']]){
+ const input=page.getByLabel(label,{exact:true})
+ assert.equal(await input.evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.textContent),hint)
+ const bounds=await page.getByText(hint,{exact:true}).boundingBox()
+ assert.ok(bounds && bounds.x>=0 && bounds.x+bounds.width<=320)
+}
+assert.ok((await page.getByRole('link',{name:'返回登录'}).boundingBox()).height>=44)
+await page.setViewportSize({width:1440,height:900})
 for(const [label,value] of [['用户名','review_guest'],['密码','fixture-example'],['确认密码','fixture-example']])await page.getByLabel(label,{exact:true}).fill(value)
 await page.locator('button[type=submit]').click();await page.waitForURL(url=>url.pathname==='/login'&&url.searchParams.get('redirect')==='/dashboard')
 await page.locator('#username').fill('review_guest');await page.locator('#password').fill('fixture-example');await page.keyboard.press('Enter')
@@ -64,6 +73,7 @@ for(let i=0;i<10;i++){
 }
 await go('查看学习画像');await page.waitForURL('**/results');await go('开始推荐训练');await page.waitForURL('**/training');await go('需要进一步澄清');await go('提交答案')
 await page.getByText('请先核对交接记录。',{exact:true}).waitFor()
+assert.match(await page.locator('.follow-up').innerText(),/建议核对事项/)
 await page.getByRole('link',{name:'返回个人空间 ↗'}).click()
 await page.setViewportSize({width:390,height:844})
 await go('开始阶段测评');await go('开始五题测评')
