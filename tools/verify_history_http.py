@@ -56,7 +56,7 @@ def run(suffix, jar):
         result=mysql("SELECT DATABASE(),(SELECT COUNT(*) FROM users),(SELECT COUNT(*) FROM diagnosis_session),"
               "(SELECT COUNT(*) FROM answer_record),(SELECT COUNT(*) FROM profile_sync_outbox),"
               "(SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible),"
-              "(SELECT COUNT(*) FROM training_case WHERE id BETWEEN 1001 AND 1030 AND NOT active AND NOT diagnosis_eligible)",schema)
+              "(SELECT COUNT(*) FROM training_case WHERE id BETWEEN 1001 AND 1030 AND active AND NOT diagnosis_eligible)",schema)
         need(result==schema+"\t0\t0\t0\t0\t10\t30","Refusing nonempty or unrecognized database")
     fresh()
     env={k:v for k,v in os.environ.items() if k.upper() in {
