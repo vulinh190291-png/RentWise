@@ -1,5 +1,6 @@
 """Check the rendered deployment model offline. Never reads a private env file or calls the Engine."""
 import json
+import hashlib
 import os
 import subprocess
 import sys
@@ -14,7 +15,7 @@ SECRETS = ("MYSQL_ROOT", "TRAINING_PASSWORD", "PROFILE_PASSWORD", "CONTENT_PASSW
            "JWT_SECRET", "INTERNAL_KEY", "NACOS_PASSWORD", "NACOS_IDENTITY", "NACOS_TOKEN")
 
 
-def rendered(tracing, versioned):
+def rendered(tracing, versioned, overlay=None):
     # Discard inherited Compose overrides. All interpolated inputs use synthetic values.
     env = {k: v for k, v in os.environ.items() if not k.startswith(("RW_", "COMPOSE_"))}
     env.update({"RW_" + k: "check-only-" + k.lower() for k in SECRETS})
@@ -24,6 +25,8 @@ def rendered(tracing, versioned):
     args = ["docker", "compose", "--env-file", os.devnull, "-p", PROJECT, "-f", "compose.yaml"]
     if tracing:
         args += ["-f", "compose.tracing.yaml"]
+    if overlay:
+        args += ["-f", str(overlay)]
     data = subprocess.run(args + ["config", "--format", "json"], env=env, cwd=ROOT,
                           capture_output=True, timeout=30)
     if data.returncode:
@@ -89,10 +92,41 @@ def check_env_creation():
     print("Private env creation and no-overwrite check passed.")
 
 
+def check_restored():
+    script = str(ROOT / "deploy/compose/restored-model.py")
+    with tempfile.TemporaryDirectory() as temp:
+        override = Path(temp) / "restored.json"
+        cmd = [sys.executable, "-B", script, "--output", str(override), "--suffix"]
+        for invalid in ["", "compose", "bad-name", "a" * 33, "demo;SELECT", "a\n"]:
+            assert subprocess.run(cmd + [invalid], capture_output=True).returncode and not override.exists()
+        suffix = "restore_20261208"
+        subprocess.run(cmd + [suffix], capture_output=True, check=True)
+        assert subprocess.run(cmd + [suffix], capture_output=True).returncode, "would overwrite existing overlay"
+        tag = hashlib.sha256(suffix.encode()).hexdigest()[:16]
+        for tracing in (False, True):
+            before = rendered(tracing, True)
+            after = rendered(tracing, True, override)
+            for svc, role, code, prefix in [("learning", "training", "t", ""), ("profile", "profile", "p", "PROFILE_"),
+                                            ("content", "content", "c", "CONTENT_")]:
+                db = f"rentwise_{role}_test_{suffix}"
+                user = f"rw_r_{code}_{tag}"
+                env = after[svc]["environment"]
+                assert env[prefix+"DB_USERNAME"] == user and env[prefix+"DB_URL"].split("?")[0] == "jdbc:mysql://mysql:3306/"+db
+                # Only these two keys per service and the MySQL health command may change.
+                for key in ("DB_USERNAME", "DB_URL"):
+                    env[prefix+key] = before[svc]["environment"][prefix+key]
+            test = after["mysql"]["healthcheck"]["test"]
+            assert test[0] == "CMD-SHELL" and f"-u{user} {db} " in test[1]
+            after["mysql"]["healthcheck"]["test"] = before["mysql"]["healthcheck"]["test"]
+            assert before == after
+    print("Isolated restored DB overlays passed for both modes; default project and volumes unchanged.")
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run without Python optimization; assertions are required.")
     check_env_creation()
+    check_restored()
     for mode in (False, True):
         check(mode, versioned=False)
         check(mode, versioned=True)

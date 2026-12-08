@@ -63,3 +63,30 @@ dc ps -a
 - 没有把数据库、业务服务或 OAP 端口映射到主机。管理控制台也不应经外部反向代理暴露。回环绑定不能防止本机 Docker 管理员或加入同一网络的容器访问内部服务。
 - 经另行授权后，可在同机已有的受管 TLS 入口终止 HTTPS，只将批准域名的站点流量转给 `http://127.0.0.1:18081`。使用准确的域名设置 `RW_WEB_ORIGIN=https://批准的域名`（不附末尾斜杠或通配符），再重建 Gateway 容器。对外只路由前端及同源 API，域名、证书、续期、转发头和边界访问规则须独立验收。本轮未申请证书、改防火墙或开放公网。
 - Nginx 在入口拒绝内部与管理路径。地图本地代理未部署，保留城市目录与故事；`/map-local/` 和 `/_AMapService/` 不提供地图代理。公开展示地图前仍需确认授权与窄屏版权。
+
+## 恢复后切到独立三库
+
+默认配置继续使用 `*_test_compose`。这条可选操作只用于已核验的恢复演练。先关闭外部写入，停止同一项目的前端、Gateway、Learning（含 Worker）、Profile、Content 及其他写者，保留 MySQL。确保停止或保留故障现场满足备份工具的要求。按[三库备份与恢复](database-recovery.md)恢复到**同一 MySQL 实例上原来不存在**的三库，并核对完整恢复清单。不得仅凭三个库名存在继续。
+
+以下 Linux 命令使用上文的 `dc`、`private` 和 `envfile`，示例 `suffix` 必须与成功恢复的后缀一致。先核对项目名称、MySQL 容器 ID 和持久化卷标识。切换期间 Compose 会因健康检查变更重建 MySQL 容器，两套三库所在的原数据卷必须保留。
+
+```bash
+suffix=restore_20261208
+overlay="$private/recovered-$suffix.json"
+python3 -B tools/check_release_data.py --project "$COMPOSE_PROJECT_NAME" --env-file "$envfile" --suffix "$suffix"
+python3 -B deploy/compose/restored-model.py --suffix "$suffix" --output "$overlay"
+rc() { dc -f "$overlay" "$@"; }
+rc config -q
+
+# 明确授权的隔离项目中执行。先确认已经通过恢复内容比对、目标正确、写者已停。
+dc exec -T mysql bash -s -- "$suffix" < deploy/compose/authorize-restored.sh
+rc up -d --no-build --wait
+rc ps -a
+curl -fsS http://127.0.0.1:18081/api/content/cities >/dev/null
+```
+
+脚本仅接受与三库初始化器一致的命名规则，并拒绝默认后缀 `compose`。它检查三个历史版本，在同一项目内为恢复副本建立三个新账号，使用已有的各服务专属密码。每个账号只获恢复副本中**一个库**的原有运行权限。账号名根据后缀生成，执行时会用每个账号实际读取本库并报告授权；不会更改旧账号或扩大其授权范围。账号已存在、版本不符或授权失败时停止。MySQL 账号 DDL 会逐条提交，若部分失败应人工核对三组已建账号的 `SHOW GRANTS`，勿盲目重跑或删除账号。脚本要求此部署 MySQL 的 `partial_revokes=OFF`。无 MySQL 权限时到此停止。
+
+覆盖文件不含凭据。保留原项目名、环境和追踪模式，再用 `rc` 代替 `dc` 做每次停启；三服务连向恢复库，MySQL 健康探针也通过恢复后的 Content 限权账号查询。恢复的是同一卷上的**独立数据库**，原库、旧账号、环境和卷均保留。放开流量前应由获授权人员在恢复副本复核画像、历史、题库、Compare 及 Outbox 等业务数据，监测 Worker 是否产生恢复后的进展。
+
+若尚未接受新写入且已核对前后状态，回切可用 `rc down` 后运行 `dc up -d --no-build --wait`。再次确认旧三库的健康及业务读数。若已接受写入或 Worker 已推进，须先停止写者、保留恢复副本并对账，由维护者决定数据取舍或迁移。直接撤除覆盖文件可能丢失用户对新写入的可见性。备份文件、现用卷、恢复副本均不可随回切删除。

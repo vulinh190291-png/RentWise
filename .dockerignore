@@ -16,7 +16,8 @@
 !frontend/public/**
 !deploy/
 !deploy/compose/
-!deploy/compose/*.sh
+!deploy/compose/run-service.sh
+!deploy/compose/http-status.sh
 !deploy/compose/nginx.conf
 !deploy/compose/agent.config
 **/application-local.yml
