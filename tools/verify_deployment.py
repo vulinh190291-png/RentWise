@@ -111,6 +111,18 @@ def main():
         compose(start,'restart same volumes and images',480)
         cmd(manifest+['verify']+manifest_args,'verify identical image identities')
         cmd(browser+['--verify-retained',found[1]],'read-only retained records',120)
+        apps=['frontend','gateway','learning','profile','content']
+        compose(['stop','-t','30',*apps],'quiesce owned application writers and Worker',180)
+        require(not compose(['ps','--status','running','-q',*apps],'verify stop before backup'),
+                'Application still running; refusing snapshot')
+        dbargs=['--project',project,'--env-file',str(private)]
+        bundle=['--directory',str(path/'backup')]
+        restore_suffix='restore_e7'
+        recovery=[sys.executable,'-B','tools/database_recovery.py']
+        cmd(recovery+['backup','--writers-stopped','--suffix','compose']+dbargs+bundle,'backup all three schemas',420)
+        cmd(recovery+['restore','--suffix',restore_suffix]+dbargs+bundle,'restore into absent schemas and re-read',420)
+        cmd([sys.executable,'-B','tools/check_release_data.py','--suffix',restore_suffix]+dbargs,
+            'restored schema and D1/D3 release gates',90)
     except BaseException:
         # Restricted format: known service names and actual state/health only.
         for line in compose(['ps','-a','--format','{{.Service}} {{.State}} {{.Health}}'],'service state').splitlines():
@@ -121,7 +133,7 @@ def main():
         compose(['down','--timeout','30'],'release only owned containers/network; retain volumes',180)
         require(not docker('ps','-aq','--filter',f'label={LABEL}={project}',phase='owned processes released'),
                 'Owned container remains')
-    print('PASS fresh Linux containers, real browser journey and retained records after restart',flush=True)
+    print('PASS fresh Linux containers, browser journey, restart, three-schema backup and verified restore',flush=True)
 
 
 if __name__=='__main__':
