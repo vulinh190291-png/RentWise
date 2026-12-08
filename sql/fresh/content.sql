@@ -13,7 +13,8 @@ CREATE TABLE rentwise_schema_history (
     applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 -- Same public base rows and foreign keys as compare-v0.1.sql, without its fixed target database.
--- Follow this file with compare-households-2025.sql in the same schema.
+-- Then apply compare-households-2025.sql followed by compare-households-2025-d3.sql
+-- in the same schema; each file runs on a new connection.
 CREATE TABLE city(id BIGINT PRIMARY KEY,slug VARCHAR(64) NOT NULL UNIQUE,name VARCHAR(80) NOT NULL);
 CREATE TABLE metric(id BIGINT PRIMARY KEY,code VARCHAR(64) NOT NULL UNIQUE,name VARCHAR(120) NOT NULL,dimension VARCHAR(40) NOT NULL,kind VARCHAR(20) NOT NULL,INDEX idx_metric_dimension(dimension));
 CREATE TABLE source(id BIGINT PRIMARY KEY,title VARCHAR(255) NOT NULL,url VARCHAR(1000) NOT NULL,checked_at DATE NOT NULL);

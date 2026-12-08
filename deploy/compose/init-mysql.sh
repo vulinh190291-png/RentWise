@@ -16,7 +16,10 @@ for spec in "training learning" "profile profile" "content content"; do
   "${mysql[@]}" -e "CREATE DATABASE \`$db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
   "${mysql[@]}" "$db" < "/opt/rentwise/sql/fresh/$file.sql"
   if [[ $domain == training ]]; then "${mysql[@]}" "$db" < /opt/rentwise/sql/learning-approved-d1.sql; fi
-  if [[ $domain == content ]]; then "${mysql[@]}" "$db" < /opt/rentwise/sql/compare-households-2025.sql; fi
+  if [[ $domain == content ]]; then
+    "${mysql[@]}" "$db" < /opt/rentwise/sql/compare-households-2025.sql
+    "${mysql[@]}" "$db" < /opt/rentwise/sql/compare-households-2025-d3.sql
+  fi
 done
 # The hex-only inputs above are validated before any DDL. No DDL privileges for application users.
 "${mysql[@]}" <<SQL

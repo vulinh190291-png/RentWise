@@ -86,7 +86,7 @@ python -B tools/upgrade_learning_cases_d1.py --database rentwise_training_test_d
 | --- | --- | --- |
 | `rentwise_training_v04` | V003、用户事实 revision、Outbox 租约、计划版本、有效案例。现有旧库须在维护窗口完成预检、备份和恢复核验，按适用版本依次升级 V002、V003 | [Backend 02 与 V002](backend-02-business-consistency.md) · [Backend 03 与 V003](backend-03-failure-recovery.md) |
 | `rentwise_profile_v04` | 与新版 Profile 匹配的 mastery、checkpoint 等表。已有数据需与学习库的 revision 边界匹配 | [当前架构](../architecture/current/v0.4.md) |
-| `rentwise_content_v04` | 单独初始化 Compare 四表及种子。只在授权的开发 MySQL 实例按脚本指定库名执行，核对八城、六指标、九条定性值，并按 Compare 规格单独预检和应用三城两项数值增量 | [Content 独立初始化 SQL](../../sql/compare-v0.1.sql) · [Compare 规格](../design/compare-v0.1.md) |
+| `rentwise_content_v04` | 单独初始化 Compare 四表及种子。只在授权的开发 MySQL 实例按脚本指定库名执行，核对八城、六指标、九条定性值，并按 Compare 规格预检已应用的批次。全新安装按顺序包含京沪苏首批与 D3 增量，共 14 条数值；既有库不自动升级 | [Content 独立初始化 SQL](../../sql/compare-v0.1.sql) · [Compare 规格](../design/compare-v0.1.md) |
 
 可在已准备的 Learning 开发库中**只读**核对 `SELECT MAX(version) FROM rentwise_schema_history;` 为 3，以及 `SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible;` 为 10。Profile 的默认 JPA 设置为 `update`，下面的公共配置必须在启动前显式改为 `validate`。
 
