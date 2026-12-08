@@ -1,0 +1,98 @@
+"""Check the rendered deployment model offline. Never reads a private env file or calls the Engine."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PROJECT = "rw-config-check"
+REVISION = "1" * 40
+APPS = ("frontend", "gateway", "learning", "profile", "content")
+SECRETS = ("MYSQL_ROOT", "TRAINING_PASSWORD", "PROFILE_PASSWORD", "CONTENT_PASSWORD",
+           "JWT_SECRET", "INTERNAL_KEY", "NACOS_PASSWORD", "NACOS_IDENTITY", "NACOS_TOKEN")
+
+
+def rendered(tracing, versioned):
+    # Discard inherited Compose overrides. All interpolated inputs use synthetic values.
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("RW_", "COMPOSE_"))}
+    env.update({"RW_" + k: "check-only-" + k.lower() for k in SECRETS})
+    if versioned:
+        env.update(RW_BUILD_REVISION=REVISION, RW_IMAGE_TAG=REVISION,
+                   RW_WEB_ORIGIN="https://review.invalid")
+    args = ["docker", "compose", "--env-file", os.devnull, "-p", PROJECT, "-f", "compose.yaml"]
+    if tracing:
+        args += ["-f", "compose.tracing.yaml"]
+    data = subprocess.run(args + ["config", "--format", "json"], env=env, cwd=ROOT,
+                          capture_output=True, timeout=30)
+    if data.returncode:
+        raise SystemExit("Compose model could not be resolved; check Docker Compose availability/version.")
+    return json.loads(data.stdout)["services"]
+
+
+def check(tracing, versioned=True):
+    services = rendered(tracing, versioned)
+    allowed = {"frontend": [8080], "nacos": [8080]}
+    if tracing:
+        allowed["skywalking-ui"] = [8080]
+    for name, service in services.items():
+        ports = service.get("ports", [])
+        assert [int(p["target"]) for p in ports] == allowed.get(name, []), name + " published ports"
+        assert all(p["host_ip"] == "127.0.0.1" for p in ports), name + " host address"
+        assert service["logging"]["driver"] == "local", name + " rotated logs"
+    for name in APPS:
+        svc = services[name]
+        observed = tracing and name != "frontend"
+        tag = (REVISION if versioned else ("v0.4" if observed else "v0.4-local")) + ("-tracing" if observed else "")
+        assert svc["image"] == f"{PROJECT}-{name}:{tag}", name + " versioned image"
+        assert svc["build"]["args"]["RW_BUILD_REVISION"] == (REVISION if versioned else "unknown")
+        assert svc["healthcheck"]["test"], name + " healthcheck"
+        assert svc["pull_policy"] == "never", name + " must use the selected application image"
+        if name != "frontend":
+            assert svc["build"]["target"] == ("observed" if tracing else "service")
+            assert svc["environment"]["SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD"] == "check-only-nacos_password"
+        if tracing and name != "frontend":
+            assert svc["depends_on"]["oap"]["condition"] == "service_healthy"
+    assert services["gateway"]["environment"]["CORS_ALLOWED_ORIGINS"] == (
+        "https://review.invalid" if versioned else "http://localhost:18081,http://127.0.0.1:18081")
+    assert services["nacos"]["environment"]["NACOS_AUTH_ENABLE"] == "true"
+    for service, dependency, condition in (
+            ("profile", "mysql", "service_healthy"), ("learning", "profile", "service_healthy"),
+            ("content", "mysql", "service_healthy"), ("gateway", "content", "service_healthy"),
+            ("gateway", "learning", "service_healthy"), ("frontend", "gateway", "service_healthy"),
+            ("profile", "nacos-login", "service_completed_successfully")):
+        assert services[service]["depends_on"][dependency]["condition"] == condition
+    for name, target in (("mysql", "/var/lib/mysql"), ("nacos", "/home/nacos/data")):
+        assert any(v["type"] == "volume" and v["target"] == target for v in services[name]["volumes"])
+    init = (ROOT / "deploy/compose/init-mysql.sh").read_text(encoding="utf-8")
+    grants = [line.replace(chr(92), "") for line in init.splitlines() if line.startswith("GRANT ")]
+    assert len(grants) == 3
+    for name in ("training", "profile", "content"):
+        privileges = "SELECT" if name == "content" else "SELECT,INSERT,UPDATE,DELETE"
+        assert f"GRANT {privileges} ON `rentwise_{name}_test_compose`.* TO 'rw_{name}'@'%';" in grants
+    print(f"{'Tracing' if tracing else 'Base'} model with {'release' if versioned else 'default'} tags passed (static).")
+
+
+def check_env_creation():
+    with tempfile.TemporaryDirectory() as temp:
+        target = Path(temp) / "isolated.env"
+        cmd = [sys.executable, "-B", str(ROOT / "deploy/compose/create-env.py"), "--output", str(target)]
+        first = subprocess.run(cmd, capture_output=True, check=True)
+        before = target.read_bytes()
+        items = dict(line.split("=", 1) for line in before.decode("ascii").splitlines())
+        assert set(items) == {"RW_" + key for key in SECRETS}
+        assert all(value.encode() not in first.stdout + first.stderr for value in items.values())
+        assert os.name != "posix" or target.stat().st_mode & 0o077 == 0
+        again = subprocess.run(cmd, capture_output=True)
+        assert again.returncode and target.read_bytes() == before, "existing secrets overwritten"
+    print("Private env creation and no-overwrite check passed.")
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run without Python optimization; assertions are required.")
+    check_env_creation()
+    for mode in (False, True):
+        check(mode, versioned=False)
+        check(mode, versioned=True)

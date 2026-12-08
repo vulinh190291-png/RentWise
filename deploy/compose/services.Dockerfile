@@ -9,6 +9,8 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -Dmaven.test.skip=true packa
     mkdir /jars && for module in gateway learning profile content; do cp "$module-service"/target/*-SNAPSHOT.jar "/jars/$module.jar"; done
 
 FROM eclipse-temurin:17-jre-jammy AS service
+ARG RW_BUILD_REVISION=unknown
+LABEL org.opencontainers.image.revision="$RW_BUILD_REVISION"
 WORKDIR /app
 COPY --from=build /jars/ /app/
 COPY deploy/compose/run-service.sh deploy/compose/http-status.sh /app/
