@@ -1,13 +1,15 @@
 # RentWise Product Roadmap｜唯一总体开发路线
 
-> Version: 1.23（D3 居民收支扩充）
+> Version: 1.24（Phase 05 隔离部署与恢复）
 > Status: Approved（五阶段框架保留，2026-12-02 确认下一阶段为 Phase 03 内容与数据体系建设）
 > Implementation: Partial（Backend Foundation 本地验收完成，生产部署、全站人工与真机验收待完成）
 > Project: RentWise v0.4 及后续演进
-> Baseline: feat/phase03-living-content（Living 内容）；35aaff9（含 Explore 八城内容）；Backend Foundation 四服务业务基线 4bfe8d6
+> Baseline: `2155016`（#35–37 合并，含 D1、D2、D3）；周期 E 部署改动单独评审
 > Owner: 项目负责人（阶段执行与验收负责人待指定）
 > Updated: 2026-12-08
 > Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01本地阶段收尾与Backend 02明确授权，历史验收保留原日期与环境
+
+2026-12-08，D1–D3 已同步至开发分支和 main。按周期 E 授权推进 Phase 05 的隔离 Linux/Compose 安装、三库恢复、镜像追溯和应用回退。真实 MySQL 恢复及未完成的环境验收按[周期 E 检查点](../engineering/delivery-e.md)登记。公网、生产密钥、地图授权和物理设备仍需另行确认。
 
 ## 当前优先级与状态口径
 

@@ -18,6 +18,8 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 
 从零搭建先使用[三库初始化器](../tools/init_databases.py)创建新库和公开种子，再按[可配置启动步骤](engineering/local-run.md#portable)运行。已有学习库的升级条件、备份及检查项分别见 [V002 说明](engineering/backend-02-business-consistency.md)与 [V003 说明](engineering/backend-03-failure-recovery.md)。
 
+部署维护可直接查看[Linux 安装与停启](engineering/compose-operations.md)、[三库备份与隔离恢复](engineering/database-recovery.md)、[版本校验与回退](engineering/local-run.md#release-rollback)及[周期 E 验收证据](engineering/delivery-e.md)。
+
 ## 理解后端
 
 从 Gateway 的路由跟随一次请求。城市比较走 Content，学习与画像走 Learning（注册名 `training-service`），再由 Learning 调用 Profile。各模块配置、库表归属和可选组件都有对应源码入口。[当前架构](architecture/current/v0.4.md) · [父 POM](../pom.xml) · [Gateway 路由](../gateway-service/src/main/resources/application.yml) · [Learning 调用 Profile 的 RestClient](../learning-service/src/main/java/com/rentwise/profile/service/ProfileClientConfiguration.java)
