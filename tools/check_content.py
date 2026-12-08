@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "sql/fresh/content.sql"
 INCOME = "sql/compare-households-2025.sql"
+D3 = "sql/compare-households-2025-d3.sql"
 
 
 def require(ok, where):
@@ -56,7 +57,7 @@ def values(sql, table, source):
     return rows
 
 
-def check_compare(base, income, cities):
+def check_compare(base, income, cities, extension):
     city_rows = values(base, "city", BASE)
     metric_rows = values(base, "metric", BASE)
     source_rows = values(base, "source", BASE)
@@ -104,19 +105,41 @@ def check_compare(base, income, cities):
         source(id_, title, url, meta["checked"], where)
         require(all(type(v) is int and v >= 0 for v in (cost, earnings)), where + ": numeric values required")
         seen_slugs.add(slug)
-    return len(value_rows), len(household) * 2
+    # D3 contains only audited observations. An absent metric is not stored as zero.
+    extra_meta = dict(re.findall(r"@(\w+)\s*=\s*'([^']*)'", extension))
+    for field in ("period", "unit", "scope", "method"):
+        require(extra_meta.get(field) == meta[field], f"{D3}: @{field} differs from the audited 2025 series")
+    sources = values(extension, "d3_sources", D3)
+    extra_ids = {row[0] for row in sources}
+    for id_, title, url in sources:
+        source(id_, title, url, extra_meta.get("checked"), f"{D3}:source {id_}")
+    observations = values(extension, "d3_observations", D3)
+    used, pairs = set(), set()
+    for slug, code, source_id, amount in observations:
+        where = f"{D3}: {slug}/{code}"
+        require(slug in cities - seen_slugs and code in ("cost", "employment"), where + ": target outside D3")
+        require((slug, code) not in pairs and source_id in extra_ids, where + ": duplicate or unknown source")
+        require(type(amount) is int and amount > 0, where + ": positive annual amount required")
+        obs_id = source_id * 10 + (3 if code == "cost" else 5)
+        require(obs_id not in seen_ids, where + ": duplicate observation ID")
+        seen_ids.add(obs_id)
+        pairs.add((slug, code))
+        used.add(source_id)
+    require(used == extra_ids, D3 + ": unused source")
+    return len(value_rows), len(household) * 2 + len(observations)
 
 
 def main():
     base = (ROOT / BASE).read_text(encoding="utf8")
     income = (ROOT / INCOME).read_text(encoding="utf8")
+    extension = (ROOT / D3).read_text(encoding="utf8")
     cities = {c["id"] for c in json.loads((ROOT / "frontend/public/data/explore-cities.json").read_text(encoding="utf8"))["cities"]}
-    qualitative, numeric = check_compare(base, income, cities)
+    qualitative, numeric = check_compare(base, income, cities, extension)
     # Exercise publication guards without changing the input files.
     for malformed, message in [(re.sub(r"@scope\s*=\s*'[^']*'", "@scope = ''", income), "@scope"),
                                (income.replace("https://tjj.beijing.gov.cn/", "unverified/"), "source ID/title/URL")]:
         try:
-            check_compare(base, malformed, cities)
+            check_compare(base, malformed, cities, extension)
         except ValueError as exc:
             require(message in str(exc), "unexpected diagnostic: " + str(exc))
         else:

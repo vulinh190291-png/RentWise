@@ -45,6 +45,7 @@ def provision(suffix, execute=mysql):
     files = {role: [(SQL / "fresh" / (name + ".sql")).read_text(encoding="utf-8")]
              for role, name in BASELINES.items()}
     files["content"].append((SQL / "compare-households-2025.sql").read_text(encoding="utf-8"))
+    files["content"].append((SQL / "compare-households-2025-d3.sql").read_text(encoding="utf-8"))
     files["training"].append((SQL / "learning-approved-d1.sql").read_text(encoding="utf-8"))
     for name in schemas.values():
         execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
@@ -60,7 +61,7 @@ def provision(suffix, execute=mysql):
         "profile": ("SELECT (SELECT MAX(version) FROM rentwise_schema_history),"
                     "(SELECT COUNT(*) FROM user_mastery),(SELECT COUNT(*) FROM profile_sync_checkpoint)", "1\t0\t0"),
         "content": ("SELECT (SELECT COUNT(*) FROM city),(SELECT COUNT(*) FROM metric),(SELECT COUNT(*) FROM source),"
-                    "COUNT(*),COUNT(numeric_value) FROM city_metric_value", "8\t6\t12\t15\t6"),
+                    "COUNT(*),COUNT(numeric_value) FROM city_metric_value", "8\t6\t17\t23\t14"),
     }
     for role, (sql, expected) in checks.items():
         if execute(sql, schemas[role]) != expected:
