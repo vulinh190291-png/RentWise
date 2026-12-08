@@ -117,7 +117,7 @@ def main():
         compose(['stop','-t','30'],'stop only owned services',180)
         require(not compose(['ps','--status','running','-q'],'verify own services stopped'), 'Service still running')
         compose(start,'restart same volumes and images',480)
-        cmd(manifest+['verify']+manifest_args,'verify identical image identities')
+        cmd(manifest+['verify','--running']+manifest_args,'verify identical images and running application IDs')
         cmd(browser+['--verify-retained',found[1]],'read-only retained records',120)
         apps=['frontend','gateway','learning','profile','content']
         compose(['stop','-t','30',*apps],'quiesce owned application writers and Worker',180)

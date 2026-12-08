@@ -1,5 +1,13 @@
 name: Verify RentWise
-'on': [push, pull_request, workflow_dispatch]
+'on':
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      compose_smoke:
+        description: Run the isolated Linux Compose installation and retention check
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -8,12 +16,15 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      deployment_changed: ${{ steps.scope.outputs.changed }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Check changed lines and runtime configuration
+        id: scope
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
@@ -24,7 +35,14 @@ jobs:
             base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
           fi
           git diff --check "$base" HEAD
+          if git diff --quiet "$base" HEAD -- 'compose*.yaml' deploy/compose sql/fresh 'sql/compare-households*.sql' sql/learning-approved-d1.sql tools/verify_deployment.py frontend/tests/delivery-compose.cjs tools/release_images.py .github/workflows/verify.yml; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
           python3 tools/check_delivery_config.py
+          python3 -B deploy/compose/check-model.py
+          bash deploy/compose/test-restored-grants.sh
           python3 -B -m unittest discover -s tools -p 'test_*.py'
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
@@ -45,3 +63,22 @@ jobs:
           python3 -B ../tools/check_content.py
           node --experimental-strip-types tests/budget.mjs
           npm run build
+
+  compose-smoke:
+    needs: checks
+    if: (github.event_name == 'pull_request' && needs.checks.outputs.deployment_changed == 'true') || (github.event_name == 'workflow_dispatch' && inputs.compose_smoke)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Prepare isolated browser tool
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-e-browser" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/rw-e-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise a fresh Compose project, then check retained data
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/rw-e-browser/node_modules/playwright" python3 -B tools/verify_deployment.py

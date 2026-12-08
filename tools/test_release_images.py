@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import release_images as release
 
@@ -27,6 +28,13 @@ class ImageEvidenceTests(unittest.TestCase):
         self.assertEqual(len(release.identity(self.inspect(external=True), None)['digests']), 1)
         with self.assertRaises(ValueError):
             release.identity(self.inspect(self.sha), None)
+
+    def test_runtime_image_must_match_the_recorded_tag(self):
+        manifest = dict(project='rw', commit=self.sha, tracing=False,
+                        images={ref: {'id': self.image_id} for ref in release.app_refs('rw', self.sha, False)})
+        with patch.object(release, 'command', side_effect=['a' * 64, 'sha256:' + '3' * 64]):
+            with self.assertRaisesRegex(ValueError, 'Running container image differs'):
+                release.check_started(['docker', 'compose'], {}, manifest)
 
     def test_manifest_not_overwritten_and_drift_refused(self):
         with tempfile.TemporaryDirectory() as d:

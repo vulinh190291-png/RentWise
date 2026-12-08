@@ -23,3 +23,7 @@ __pycache__/
 *.pyc
 .env.*
 !.env.example
+
+# Database recovery output is private, including synthetic drills.
+*.rows
+*.sql.gz

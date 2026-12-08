@@ -59,7 +59,18 @@ def matches(path, manifest):
     return json.loads(path.read_text(encoding='utf-8')) == manifest
 
 
-def snapshot(project, env_file, tracing):
+def check_started(args, env, manifest):
+    # Read image IDs only. Never collect the container environment.
+    for app in APPS:
+        container = command(args + ['ps', '--status', 'running', '-q', app], env)
+        if not re.fullmatch(r'[0-9a-f]{12,64}', container):
+            raise ValueError('Expected one running container for ' + app)
+        ref = next(r for r in manifest['images'] if r.startswith(manifest['project'] + '-' + app + ':'))
+        if command(['docker', 'inspect', '--format', '{{.Image}}', container]) != manifest['images'][ref]['id']:
+            raise ValueError('Running container image differs from manifest: ' + app)
+
+
+def snapshot(project, env_file, tracing, running=False):
     if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,62}', project):
         raise ValueError('Specify a stable lowercase Compose project name')
     if not env_file.is_file():
@@ -80,7 +91,10 @@ def snapshot(project, env_file, tracing):
     for ref in sorted(refs):
         images[ref] = identity(command(['docker', 'image', 'inspect', '--format', FORMAT, ref]),
                                sha if ref in apps else None)
-    return {'format': 1, 'commit': sha, 'project': project, 'tracing': tracing, 'images': images}
+    manifest = {'format': 1, 'commit': sha, 'project': project, 'tracing': tracing, 'images': images}
+    if running:
+        check_started(args, env, manifest)
+    return manifest
 
 
 def main():
@@ -90,11 +104,12 @@ def main():
     p.add_argument('--env-file', type=Path, required=True)
     p.add_argument('--manifest', type=Path, required=True)
     p.add_argument('--tracing', action='store_true')
+    p.add_argument('--running', action='store_true', help='Also compare the five running application image IDs')
     args = p.parse_args()
     if args.manifest.resolve().is_relative_to(ROOT):
         p.exit(2, 'Keep release manifests outside the checkout.\n')
     try:
-        m = snapshot(args.project, args.env_file, args.tracing)
+        m = snapshot(args.project, args.env_file, args.tracing, args.running)
         if args.action == 'record':
             save(args.manifest, m)
         elif not matches(args.manifest, m):

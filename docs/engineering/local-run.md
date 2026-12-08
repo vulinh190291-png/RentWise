@@ -361,7 +361,7 @@ python3 -B tools/release_images.py record --project "$COMPOSE_PROJECT_NAME" --en
 python3 -B tools/release_images.py verify --project "$COMPOSE_PROJECT_NAME" --env-file "$envfile" --manifest "$manifest"
 ```
 
-追踪模式全程使用两份 Compose 配置，另准备 `oap`、`skywalking-ui` 镜像，并在清单命令追加 `--tracing`。清单记录每个本地镜像的内容 ID、平台、外部镜像的仓库摘要，并核对五个应用镜像的 Git revision 标签。用受控的镜像仓储或 `docker image save` 保存这些具体镜像，保存完整性摘要和相应提交；不要依赖重新构建同一个标签得到相同字节。环境与 Nacos 配置、数据库备份、密钥和 TLS 材料分开保护和版本管理。
+追踪模式全程使用两份 Compose 配置，另准备 `oap`、`skywalking-ui` 镜像，并在清单命令追加 `--tracing`。清单记录每个本地镜像的内容 ID、平台、外部镜像的仓库摘要，并核对五个应用镜像的 Git revision 标签。用受控的镜像仓储或 `docker image save` 保存这些具体镜像，保存完整性摘要和相应提交；不要依赖重新构建同一个标签得到相同字节。外部镜像建议另存可按原始仓库摘要取回的副本。经典 tar 经 save/load 后不保证保留 RepoDigests，异机恢复须实际核对；缺失摘要时从可信仓库按记录的 digest 取回并重新验证，不能跳过检查。启动后给 verify 追加 `--running`，将五个运行容器的实际镜像 ID 与清单逐项比较。环境与 Nacos 配置、数据库备份、密钥和 TLS 材料分开保护和版本管理。
 
 2. **读库版本并判定兼容。** 首次空卷可先执行 `dc up -d --no-build --pull never --wait mysql`。已有卷先[停写并完成备份](database-recovery.md)，确认能够恢复后再处理升级。对目标库运行下列只读门槛，保留结果。它检查 Learning V003、Profile/Content 基线版本、D1 批准文本指纹与资格，以及 D3 覆盖数量。它不会阻止正常库包含用户事实，也不代替完整结构和业务验证。通过此门槛不能证明任意旧镜像兼容。
 
