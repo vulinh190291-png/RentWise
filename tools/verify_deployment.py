@@ -34,7 +34,15 @@ def run(args, *, env, phase, timeout=45):
         browser_phases = re.findall(r'^PASS ([\w ,;().:>\-]{1,100})\r?$', proc.stdout, re.M)
         if browser_phases:
             print('Last completed browser step:', browser_phases[-1], flush=True)
-        raise RuntimeError(f'{phase} (exit {proc.returncode})')
+        # Report a fixed category when supported by the actual message. No raw upstream responses.
+        known = ((r'no space left on device','disk full'),
+                 (r'(?i)toomanyrequests|429 too many requests','registry rate limit'),
+                 (r'(?i)manifest unknown|no matching manifest','image manifest unavailable'),
+                 (r'(?i)container .* is unhealthy|dependency failed to start','service health or dependency'),
+                 (r'(?i)port is already allocated|address already in use','port conflict'),
+                 (r'(?i)i/o timeout|context deadline exceeded|TLS handshake timeout','network or engine timeout'))
+        category = next((label for pattern,label in known if re.search(pattern,proc.stderr)),None)
+        raise RuntimeError(f'{phase} (exit {proc.returncode})'+(f': {category}' if category else ''))
     return proc.stdout.strip()
 
 
@@ -125,9 +133,12 @@ def main():
             'restored schema and D1/D3 release gates',90)
     except BaseException:
         # Restricted format: known service names and actual state/health only.
-        for line in compose(['ps','-a','--format','{{.Service}} {{.State}} {{.Health}}'],'service state').splitlines():
-            if re.fullmatch(r'[\w-]+ [a-z]+( [a-z()]+)?',line.strip()):
-                print(line.strip(),flush=True)
+        try:
+            for line in compose(['ps','-a','--format','{{.Service}} {{.State}} {{.Health}}'],'service state').splitlines():
+                if re.fullmatch(r'[\w-]+ [a-z]+( [a-z()]+)?',line.strip()):
+                    print(line.strip(),flush=True)
+        except RuntimeError:
+            print('Service state could not be read',flush=True)
         raise
     finally:
         compose(['down','--timeout','30'],'release only owned containers/network; retain volumes',180)
