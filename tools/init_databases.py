@@ -66,7 +66,7 @@ def provision(suffix, execute=mysql):
     for role, (sql, expected) in checks.items():
         if execute(sql, schemas[role]) != expected:
             raise RuntimeError("Unexpected baseline counts or version in " + schemas[role])
-    print("Ready: Learning forty active training cases (ten diagnosis-eligible) / five cards; empty Profile; Content eight cities / fifteen observations.")
+    print("Ready: Learning forty active training cases (ten diagnosis-eligible) / five cards; empty Profile; Content eight cities / 23 observations (14 numeric).")
 
 
 def main():
