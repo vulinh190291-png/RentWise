@@ -14,8 +14,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ('gateway', 'learning', 'profile', 'content', 'frontend')
 DIGEST = r'sha256:[0-9a-f]{64}'
-FORMAT = ('{{println .Id}}{{.Os}}/{{println .Architecture}}'
-          '{{println (json (index .Config.Labels "org.opencontainers.image.revision"))}}{{json .RepoDigests}}')
+FIELDS = '{{println .Id}}{{.Os}}/{{println .Architecture}}'
+DIGESTS = '{{json (index . "RepoDigests")}}'
+APP_FORMAT = FIELDS + ('{{with (index .Config "Labels")}}'
+                       '{{println (json (index . "org.opencontainers.image.revision"))}}'
+                       '{{else}}{{println "null"}}{{end}}') + DIGESTS
+EXTERNAL_FORMAT = FIELDS + '{{println "null"}}' + DIGESTS
 
 
 def command(argv, env=None):
@@ -89,8 +93,14 @@ def snapshot(project, env_file, tracing, running=False):
     validate_refs(refs, apps)
     images = {}
     for ref in sorted(refs):
-        images[ref] = identity(command(['docker', 'image', 'inspect', '--format', FORMAT, ref]),
-                               sha if ref in apps else None)
+        # Registry images can omit Config.Labels entirely. Inspect revision only for our builds.
+        fmt = APP_FORMAT if ref in apps else EXTERNAL_FORMAT
+        try:
+            images[ref] = identity(command(['docker', 'image', 'inspect', '--format', fmt, ref]),
+                                   sha if ref in apps else None)
+        except ValueError as exc:
+            # Do not export docker stderr or any fields from container environments.
+            raise ValueError(f'Image identity rejected ({ref}): {exc}') from None
     manifest = {'format': 1, 'commit': sha, 'project': project, 'tracing': tracing, 'images': images}
     if running:
         check_started(args, env, manifest)

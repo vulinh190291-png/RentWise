@@ -25,6 +25,8 @@ class ImageEvidenceTests(unittest.TestCase):
             release.identity(self.inspect(external=True).replace(self.image_id, 'mysql:8'), None)
 
     def test_external_digest_required(self):
+        self.assertNotIn('.Config', release.EXTERNAL_FORMAT)
+        self.assertIn('org.opencontainers.image.revision', release.APP_FORMAT)
         self.assertEqual(len(release.identity(self.inspect(external=True), None)['digests']), 1)
         with self.assertRaises(ValueError):
             release.identity(self.inspect(self.sha), None)

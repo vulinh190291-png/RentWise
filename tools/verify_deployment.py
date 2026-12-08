@@ -34,6 +34,12 @@ def run(args, *, env, phase, timeout=45):
         browser_phases = re.findall(r'^PASS ([\w ,;().:>\-]{1,100})\r?$', proc.stdout, re.M)
         if browser_phases:
             print('Last completed browser step:', browser_phases[-1], flush=True)
+        if 'image identities' in phase or 'running application IDs' in phase:
+            for kind in ('Unversioned image', 'wrong Git revision label', 'Invalid Linux image identity',
+                         'digest missing or malformed', 'Image identity rejected', 'clean release checkout',
+                         'Running container image differs', 'Drift in checkout'):
+                if kind in proc.stderr:
+                    print('Release check:', kind, flush=True)
         # Report a fixed category when supported by the actual message. No raw upstream responses.
         known = ((r'no space left on device','disk full'),
                  (r'(?i)toomanyrequests|429 too many requests','registry rate limit'),
