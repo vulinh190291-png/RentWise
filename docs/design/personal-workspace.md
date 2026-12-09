@@ -1,6 +1,6 @@
 # My RentWise 个人居住知识空间
 
-v0.4 · 周期 F · Status: Approved（范围） · Implementation: In progress · 2026-12-09。产品依据为[愿景](../product/vision.md)与[统一路线](../product/roadmap.md)。本文是本次实施与验收检查点。
+v0.4 · 周期 F · Status: Approved（范围） · Implementation: Implemented（集成验收单列） · 2026-12-09。产品依据为[愿景](../product/vision.md)与[统一路线](../product/roadmap.md)。本文是本次实施与验收检查点。
 
 | 阶段 | 交付条件 |
 | --- | --- |
@@ -19,4 +19,14 @@ v0.4 · 周期 F · Status: Approved（范围） · Implementation: In progress 
 
 **执行边界。** 每项变更保留实际提交及可复核证据。真实写入仅用于新建隔离库及合成账号。旧演示环境凭据由维护者另行轮换。本分支唯一交付为供人工评审的 PR。Windows Docker、物理设备、地图授权、跨版本生产回退与正式部署沿用独立验收。
 
-**检查点。** F0 已核验基线。当前执行 F1–F6，随后开展 F7 集成、截图与恢复验证。
+## 实施与验收记录
+
+| 范围 | 环境与已取得的证据 |
+| --- | --- |
+| F0 | `0831810` 保留原始范围和验收条件。基线 `fe48938`。 |
+| F1、F6 | Windows 独立 MySQL 8.0.46 完成全新三库初始化、已知 V003 升级、结构漂移及重复执行拒绝。23 表、118 行的合成数据实际恢复至新库，四张个人表各有一行。结构、内容摘要和下一自增值逐表一致。[迁移](../engineering/v004-personal-workspace.md) · [恢复证据](../engineering/database-recovery.md) |
+| F2–F4 | `4078ede` 从公开内容生成服务端允许清单。`dac5126` 通过 Learning 的 5 项 Spring/H2 测试及 Gateway 的 7 项 WebTestClient 测试，覆盖私有接口鉴权、并发去重、关闭偏好与阅读竞争、相反顺序的双城组合。 |
+| F2–F5 页面 | `26ecb5c`、`f3d1181`、`06a73d4`。Edge 接口夹具在 1440×900、390×844 验证访客返回、收藏、偏好、筛选返回、清空确认、503 重试、账号切换和不可用引用。TypeScript 及 Vite 构建通过。[浏览器夹具](../../frontend/tests/personal-workspace.mjs) |
+| F7 真实服务 | [部署验收器](../../tools/verify_deployment.py)创建独立项目并重用同一服务组。浏览器注册两个合成账号，检查归属、首存顺序、最新指标、四表非空及学习数据不变；随后同卷停启、停写备份、新目标恢复、拒绝覆盖。成功的 `compose-smoke` 上传两张实际浏览器截图。具体运行号、结果与截图附于[本分支的评审 PR](https://github.com/vulinh190291-png/RentWise/pulls?q=is%3Apr+head%3Afeat%2Fpersonal-living-workspace)。 |
+
+本地恢复演练、前端夹具与托管端到端为三组独立证据。剩余人工事项包括 PR 审查、物理设备和正式发布前授权。新增文章时，用前端目录重新生成 Learning 内容清单，随文章一起提交；更新方式见 [API 说明](../engineering/api-v0.4.md#我的收藏最近阅读与城市方案)。
