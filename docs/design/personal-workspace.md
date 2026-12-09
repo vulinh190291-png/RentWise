@@ -29,4 +29,6 @@ v0.4 · 周期 F · Status: Approved（范围） · Implementation: Implemented�
 | F2–F5 页面 | `26ecb5c`、`f3d1181`、`06a73d4`。Edge 接口夹具在 1440×900、390×844 验证访客返回、收藏、偏好、筛选返回、清空确认、503 重试、账号切换和不可用引用。TypeScript 及 Vite 构建通过。[浏览器夹具](../../frontend/tests/personal-workspace.mjs) |
 | F7 真实服务 | [部署验收器](../../tools/verify_deployment.py)创建独立项目并重用同一服务组。浏览器注册两个合成账号，检查归属、首存顺序、最新指标、四表非空及学习数据不变；随后同卷停启、停写备份、新目标恢复、拒绝覆盖。成功的 `compose-smoke` 上传两张实际浏览器截图。具体运行号、结果与截图附于[本分支的评审 PR](https://github.com/vulinh190291-png/RentWise/pulls?q=is%3Apr+head%3Afeat%2Fpersonal-living-workspace)。 |
 
+首次[托管 Ubuntu 实测](https://github.com/vulinh190291-png/RentWise/actions/runs/48241494338)通过两账号隔离、保存与恢复方案、学习事实与任务核对、同卷重启、V003 升级、三库恢复及拒绝覆盖。复看当次截图发现，个人记录显示时间比操作早八小时。原有顺序断言没有捕获该问题。新表的时间统一按 UTC 写入与读取，界面按浏览器本地时区显示。真实验收分别对收藏、最近阅读与方案核对 API 时间是否落在请求时间窗口内。最终托管结果和截图见 [PR #39](https://github.com/vulinh190291-png/RentWise/pull/39)。
+
 本地恢复演练、前端夹具与托管端到端为三组独立证据。剩余人工事项包括 PR 审查、物理设备和正式发布前授权。新增文章时，用前端目录重新生成 Learning 内容清单，随文章一起提交；更新方式见 [API 说明](../engineering/api-v0.4.md#我的收藏最近阅读与城市方案)。

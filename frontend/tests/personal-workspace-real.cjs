@@ -12,6 +12,13 @@ module.exports = async function personalJourney({page, base, accessToken, ok}) {
   const living = 'room-to-breathe';
   const pair = {left:'beijing', right:'shanghai'};
   const swap = {left:pair.right, right:pair.left};
+  // The browser runner, service containers and DB run on one host. Instants must survive
+  // different JDBC/session time zones, not merely sort in the right order.
+  function checkInstant(value, since) {
+    const millis=Date.parse(value);
+    assert.ok(Number.isFinite(millis) && millis >= since-2000 && millis <= Date.now()+2000,
+      'personal record time outside its observed request window');
+  }
   async function api(token, method, route, payload, expected = 200) {
     const res = await page.request.fetch(base+'/api/me/'+route, {
       method, data:payload, headers:token ? {Authorization:'Bearer '+token} : {},
@@ -43,7 +50,9 @@ module.exports = async function personalJourney({page, base, accessToken, ok}) {
   await page.setViewportSize({width:1440,height:900});
   assert.equal((await call('GET','reading-preference')).enabled,false);
   await page.goto(base+publicStory);
+  const startedFavorite=Date.now();
   await action('PUT','favorites/'+type,()=>button(article,'收藏本文').click());
+  checkInstant((await call('GET','favorites')).items[0].updatedAt,startedFavorite);
   const repeats=await Promise.all(Array.from({length:4},()=>call('PUT','favorites/'+type)));
   assert.ok(repeats.every(x=>x.saved));
   assert.equal((await call('GET','favorites?type=story&page=0&size=1')).total,1);
@@ -62,8 +71,10 @@ module.exports = async function personalJourney({page, base, accessToken, ok}) {
   const preference=library.getByRole('checkbox',{name:'记录最近阅读'});
   await action('PUT','reading-preference',()=>preference.check());
   const visit=async (ref,route)=>action('PUT','reading-history/'+ref,()=>page.goto(base+route));
+  const startedReading=Date.now();
   await visit(type,publicStory);
   const first=(await call('GET','reading-history')).items[0];
+  checkInstant(first.updatedAt,startedReading);
   await visit('living/'+living,'/living/'+living);
   await visit(type,publicStory);
   const revisited=await call('GET','reading-history');
@@ -81,7 +92,9 @@ module.exports = async function personalJourney({page, base, accessToken, ok}) {
   ok('private reading: default off, opt in, revisit order, filter, delete and opt out');
 
   await page.goto(base+'/compare?left=beijing&right=shanghai');
+  const startedPlan=Date.now();
   const stored=await action('POST','compare-plans',()=>button(page,'保存比较方案').click());
+  checkInstant(stored.savedAt,startedPlan);
   assert.equal(stored.left,pair.left);
   assert.equal(stored.right,pair.right);
   await page.goto(base+'/compare?left=shanghai&right=beijing');
