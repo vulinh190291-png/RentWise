@@ -108,6 +108,24 @@ class GatewayPolicyTest {
     }
 
     @Test
+    void personalRoutesRequireAuthenticationAndHaveScopedWritePreflight() {
+        for (String path : List.of("/api/me/favorites", "/api/me/reading-history",
+                "/api/me/compare-plans", "/api/me/reading-preference")) {
+            client.get().uri(path).exchange().expectStatus().isUnauthorized()
+                    .expectHeader().valueEquals(HttpHeaders.CACHE_CONTROL, "no-store");
+            client.get().uri(path).headers(h -> h.setBearerAuth(token(key, Instant.now().plusSeconds(60))))
+                    .exchange().expectStatus().isOk().expectHeader().valueEquals("Retained-Bearer", "true")
+                    .expectHeader().valueEquals(HttpHeaders.CACHE_CONTROL, "no-store");
+        }
+        for (String method : List.of("PUT", "DELETE")) {
+            client.options().uri("/api/me/favorites/story/beijing").header("Origin", ORIGIN)
+                    .header("Access-Control-Request-Method", method).exchange().expectStatus().isOk();
+            client.options().uri("/api/content/cities").header("Origin", ORIGIN)
+                    .header("Access-Control-Request-Method", method).exchange().expectStatus().isForbidden();
+        }
+    }
+
+    @Test
     void cachePolicyRefreshRetainsLastValidValueAndHonoursResponseBoundaries() {
         var cache = new CityDirectoryCache(0);
         var subscription = new DirectoryConfigSubscription(cache, "localhost", "", "test", "", "");
