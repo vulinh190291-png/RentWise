@@ -8,8 +8,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+
+import static java.time.ZoneOffset.UTC;
 
 @Service
 @Transactional(readOnly = true)
@@ -24,9 +27,11 @@ public class PersonalWorkspace {
     record Article(String type, String contentId, Instant updatedAt) {}
     record Comparison(long id, String left, String right, Instant savedAt) {}
 
+    // V004 DATETIME(6) stores UTC wall time. Bind and read LocalDateTime to keep JDBC
+    // and database session time zones out of the conversion to the API's Instant.
     private static final RowMapper<Comparison> COMPARISON = (rs, i) -> new Comparison(
             rs.getLong("id"), rs.getString("left_slug"), rs.getString("right_slug"),
-            rs.getTimestamp("saved_at").toInstant());
+            rs.getObject("saved_at", LocalDateTime.class).toInstant(UTC));
 
     private final JdbcTemplate db;
     private final PersonalCatalog catalog;
@@ -59,7 +64,7 @@ public class PersonalWorkspace {
         List<Article> rows = db.query("SELECT content_type,content_id,updated_at" + where
                         + " ORDER BY updated_at DESC,id DESC LIMIT ? OFFSET ?",
                 (rs, i) -> new Article(rs.getString("content_type"), rs.getString("content_id"),
-                        rs.getTimestamp("updated_at").toInstant()), args.toArray());
+                        rs.getObject("updated_at", LocalDateTime.class).toInstant(UTC)), args.toArray());
         return new Page<>(rows, page, size, total);
     }
 
@@ -78,8 +83,8 @@ public class PersonalWorkspace {
         catalog.requireArticle(type, id);
         lockUser(user);
         if (!contains(user, Articles.FAVORITES, type, id)) {
-            db.update("INSERT INTO personal_favorite(user_id,content_type,content_id,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP(6))",
-                    user, type, id);
+            db.update("INSERT INTO personal_favorite(user_id,content_type,content_id,updated_at) VALUES (?,?,?,?)",
+                    user, type, id, LocalDateTime.now(UTC));
         }
     }
 
@@ -109,8 +114,9 @@ public class PersonalWorkspace {
         catalog.requireArticle(type, id);
         lockUser(user);
         if (!readingEnabled(user)) return false;
-        db.update("INSERT INTO personal_reading(user_id,content_type,content_id,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP(6)) "
-                        + "ON DUPLICATE KEY UPDATE updated_at=CURRENT_TIMESTAMP(6)", user, type, id);
+        var visitTime = LocalDateTime.now(UTC);
+        db.update("INSERT INTO personal_reading(user_id,content_type,content_id,updated_at) VALUES (?,?,?,?) "
+                        + "ON DUPLICATE KEY UPDATE updated_at=?", user, type, id, visitTime, visitTime);
         return true;
     }
 
@@ -136,8 +142,8 @@ public class PersonalWorkspace {
         String select = "SELECT id,left_slug,right_slug,saved_at FROM personal_compare WHERE user_id=? AND pair_key=?";
         var existing = db.query(select, COMPARISON, user, key);
         if (!existing.isEmpty()) return existing.get(0);
-        db.update("INSERT INTO personal_compare(user_id,left_slug,right_slug,pair_key,saved_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP(6))",
-                user, left, right, key);
+        db.update("INSERT INTO personal_compare(user_id,left_slug,right_slug,pair_key,saved_at) VALUES (?,?,?,?,?)",
+                user, left, right, key, LocalDateTime.now(UTC));
         return db.queryForObject(select, COMPARISON, user, key);
     }
 

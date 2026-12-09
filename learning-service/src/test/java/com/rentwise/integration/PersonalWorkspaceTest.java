@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -17,6 +18,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -29,9 +33,12 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:personal;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE")
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:personal;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
+        "spring.datasource.hikari.connection-init-sql=SET TIME ZONE '+08:00'"
+})
 @ActiveProfiles("test")
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PersonalWorkspaceTest {
     private static final String F = "/api/me/favorites";
@@ -174,6 +181,36 @@ class PersonalWorkspaceTest {
         call(a, get(P)).andExpect(jsonPath("$.data.enabled").value(false));
         call(a, put(R + LIVING)).andExpect(jsonPath("$.data.recorded").value(false));
         call(a, get(R)).andExpect(jsonPath("$.data.total").value(earlierVisit ? 1 : 0));
+    }
+
+    @Test void privateTimesAreStoredAndReturnedInUtcAcrossSessionZones() throws Exception {
+        var account = user();
+        var start = Instant.now().minusMillis(1);
+        var plan = "{\"left\":\"shanghai\",\"right\":\"beijing\"}";
+        call(account, put(F + STORY)).andExpect(status().isOk());
+        call(account, json(put(P), "{\"enabled\":true}")).andExpect(status().isOk());
+        call(account, put(R + STORY)).andExpect(status().isOk());
+        call(account, json(post(C), plan)).andExpect(status().isOk());
+        var end = Instant.now().plusMillis(1);
+        var known = Instant.parse("2026-01-12T00:15:25.123456Z");
+        for (var pair : List.of(List.of("personal_favorite", "updated_at"), List.of("personal_reading", "updated_at"),
+                List.of("personal_compare", "saved_at"))) {
+            String table = pair.get(0), column = pair.get(1);
+            var stored = db.queryForObject("SELECT " + column + " FROM " + table + " WHERE user_id=?",
+                    LocalDateTime.class, account.getId());
+            assertThat(stored.toInstant(ZoneOffset.UTC)).as(table).isBetween(start, end);
+            db.update("UPDATE " + table + " SET " + column + "=? WHERE user_id=?",
+                    LocalDateTime.ofInstant(known, ZoneOffset.UTC), account.getId());
+        }
+        call(account, put(F + STORY)).andExpect(status().isOk());
+        call(account, get(F)).andExpect(jsonPath("$.data.items[0].updatedAt").value(known.toString()));
+        call(account, get(R)).andExpect(jsonPath("$.data.items[0].updatedAt").value(known.toString()));
+        call(account, json(post(C), plan)).andExpect(jsonPath("$.data.savedAt").value(known.toString()));
+        call(account, get(C)).andExpect(jsonPath("$.data.items[0].savedAt").value(known.toString()));
+        call(account, put(R + STORY)).andExpect(status().isOk());
+        String body = call(account, get(R)).andReturn().getResponse().getContentAsString();
+        var revisit = Instant.parse(mapper.readTree(body).at("/data/items/0/updatedAt").textValue());
+        assertThat(revisit).isBetween(start, Instant.now().plusMillis(1));
     }
 
     private List<String> race(Callable<ResultActions> first, Callable<ResultActions> second) throws Exception {
