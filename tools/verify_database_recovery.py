@@ -1,7 +1,10 @@
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import secrets
+import tempfile
 from database_recovery import Client, archive_dir, backup, layout, restore
 from init_databases import provision, schema_names
 
@@ -30,7 +33,11 @@ def main():
         INSERT INTO training_plan VALUES(1,1,'DEPOSIT_RETURN','EASY',NOW(6),2);
         INSERT INTO profile_sync_outbox VALUES(1,1,'DONE',1,NOW(6),NOW(6),NOW(6),NULL,NULL,NULL);
         INSERT INTO learning_fact_revision VALUES(1,2);
-        COMMIT; ALTER TABLE answer_record AUTO_INCREMENT=10;
+        INSERT INTO personal_favorite VALUES (1,1,'story','beijing',NOW(6));
+        INSERT INTO personal_reading VALUES (1,1,'living','life-by-the-window',NOW(6));
+        INSERT INTO personal_preference VALUES (1,TRUE);
+        INSERT INTO personal_compare VALUES (1,1,'suzhou','beijing','beijing:suzhou',NOW(6));
+        COMMIT; ALTER TABLE answer_record AUTO_INCREMENT=10; ALTER TABLE personal_reading AUTO_INCREMENT=11;
     """, names["training"])
     db.query("""
         START TRANSACTION;
@@ -39,6 +46,23 @@ def main():
         COMMIT;
     """, names["profile"])
     stored = backup(db, names, path)
+    # A checksum-valid member with the wrong number of fields must fail before target DDL.
+    with tempfile.TemporaryDirectory(dir=path.parent) as sub:
+        bad = Path(sub)
+        key = sorted(stored["tables"])[0]
+        mf = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+        data = b"[]\n"
+        mf["tables"][key].update(rows=1, sha256=hashlib.sha256(data).hexdigest())
+        (bad / (key + ".rows")).write_bytes(data)
+        (bad / "manifest.json").write_text(json.dumps(mf), encoding="utf-8")
+        try:
+            restore(db, targets, bad)
+        except ValueError as exc:
+            if "invalid backup row width" not in str(exc):
+                raise
+        else:
+            raise RuntimeError("restore accepted a truncated row")
+    # Restoring to the same three absent targets also proves the refusal created none of them.
     restored = restore(db, targets, path)
     assert stored == restored
     try:

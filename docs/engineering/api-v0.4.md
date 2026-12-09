@@ -1,12 +1,28 @@
 # 当前 v0.4 API 说明
 
-> Version: 0.4.10（发布候选接口清点）
+> Version: 0.4.11（加入 My RentWise 私有 API）
 > Status: Draft
 > Implementation: Partial
 > Baseline: feat/product-business-enhancement，基于 17ad74c；原学习验收基线52212db保留于历史报告
 > Owner: TBD
-> Updated: 2026-12-07（批次 C 源码核对）
+> Updated: 2026-12-09
 > Source: 原学习Controller/DTO/SecurityConfig与历史回归；Compare规格、Backend 01契约及Backend 02本地实现、数据库定向与既有单/双实例真实HTTP证据；Backend 03 本地验收规格、Backend 04 Gateway 代码及定向测试
+
+## 我的收藏、最近阅读与城市方案
+
+以下路径均以 `/api/me` 开头，使用 Bearer JWT 和现有 `ApiResponse`。Gateway 与 Learning 各自鉴权，响应禁止缓存。用户身份取自认证上下文。列表返回 `{items,page,size,total}`，默认第 0 页、每页 10 条，页码上限 10000，每页 1–50 条，按时间降序、ID 降序稳定排序。
+
+| 方法与相对路径 | 用途与 data |
+| --- | --- |
+| GET `/favorites`、GET `/reading-history` | 可按 `type=story` 或 `type=living` 筛选。行包含 `type,contentId,updatedAt`。 |
+| GET、PUT、DELETE `/favorites/{type}/{contentId}` | 查询、设为收藏、取消收藏，返回 `{saved}`。重复收藏保留首次时间。 |
+| GET、PUT `/reading-preference` | 读取或设置 `{enabled}`。默认 false，关闭后已有记录仍可单删或清空。 |
+| PUT `/reading-history/{type}/{contentId}` | 服务端在写入事务中核对偏好；关闭返回 `{recorded:false}`，开启时记录或更新最近打开时间并返回 `{recorded:true}`。 |
+| DELETE `/reading-history/{type}/{contentId}`、DELETE `/reading-history` | 删除当前账号的一条或全部最近阅读。页面清空前要求二次确认。 |
+| GET、POST `/compare-plans` | 分页读取，或提交 `{left,right}`。每项含 `id,left,right,savedAt`，同一对城市保留首次方向。 |
+| DELETE `/compare-plans/{id}` | 仅删除本人方案。重复删除与删除不属于自己的 ID 响应一致。 |
+
+无效内容、相同或未知城市、非法分页与多余身份参数返回 400。缺失或失效令牌返回 401，临时服务故障应保留登录状态。内容失效后仍可删除本人已有记录。新增内容时在 `frontend` 下运行 `node tests/check-content.mjs --write-personal-catalog`，随后以 `python -B tools/check_content.py` 在仓库根目录核对提交中的生成清单。[控制器](../../learning-service/src/main/java/com/rentwise/personal/PersonalController.java) · [使用与验收](../design/personal-workspace.md)
 
 ## 我的学习历史
 

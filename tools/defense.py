@@ -92,15 +92,15 @@ def check(report):
     report["schemas"] = {"learning": lab.LEARNING, "profile": lab.PROFILE, "content": "rentwise_content_v04"}
     # Existing isolated Foundation schemas only, with no other writers or outstanding work.
     lab.preflight()
-    lab.require(lab.sql(lab.LEARNING, "SELECT MAX(version) FROM rentwise_schema_history") == "3",
-                "Learning schema must be V003")
+    lab.require(lab.sql(lab.LEARNING, "SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history") == "2,3,4",
+                "Learning requires completed V004")
     lab.require(lab.sql(lab.LEARNING, "SELECT COUNT(*) FROM information_schema.columns WHERE "
                 "table_schema=DATABASE() AND table_name='training_plan' AND column_name='profile_revision'") == "1",
                 "Missing plan revision")
     lab.require(lab.sql(lab.PROFILE, "SELECT COUNT(*) FROM information_schema.columns WHERE "
                 "table_schema=DATABASE() AND table_name='profile_sync_checkpoint' AND column_name='last_answer_id'") == "1",
                 "Missing Profile checkpoint")
-    report["learningSchemaVersion"] = 3
+    report["learningSchemaVersion"] = 4
     for port in (11800, 12800, 18080, FRONT_PORT):
         with socket.socket() as connection:
             connection.bind(("127.0.0.1", port))

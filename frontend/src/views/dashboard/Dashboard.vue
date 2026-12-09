@@ -14,6 +14,7 @@ const continueLinks = [
  {key:'living',label:'LIVING / 居住灵感',title:'把生活的细节，留给自己',reason:'从空间、生活方式和已有物件开始阅读。',to:'/living'},
  {key:'compare',label:'COMPARE / 生活图鉴',title:'把两座城，放在一起看',reason:'并列阅读有来源的资料；缺失值不会变成评分。',to:'/compare'},
 ]
+import PersonalLibrary from '../../components/workspace/PersonalLibrary.vue'
 import AnswerHistory from '../../components/learning/AnswerHistory.vue'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
 import {useLearningReceipts} from '../../stores/learningReceipts'
@@ -174,6 +175,7 @@ function goResults() {
   <section v-reveal="2" class="bento receipt-panel"><p class="learning-kicker">05 / THIS VISIT</p><h2>本次访问已确认的提交</h2><p class="hint">仅展示本次访问最近20次已确认的提交；刷新或退出后清空，不是完整学习历史。</p><ul v-if="receiptStore.receipts.length" class="receipt-list"><li v-for="receipt in receiptStore.receipts" :key="receipt.kind+receipt.id"><strong>{{receipt.kind}} · {{receipt.count}} 题</strong><span>{{receipt.detail}}</span><small>{{receipt.kind==='训练' ? '答题' : '会话'}}编号 {{receipt.id}}</small></li></ul><p v-else class="receipt-empty">本次访问暂无已确认的提交。可在下方查看已保存的答题历史。</p></section>
  </div>
 <AnswerHistory v-if="authStore.user" :key="authStore.user.id"/>
+<PersonalLibrary v-if="authStore.user && authStore.token && !accountUnavailable" :key="authStore.token"/>
 <RelatedReading :items="continueLinks" :photo="explorePhoto" title="继续探索，看看生活的另一面。"/>
 </main>
 </LearningFrame>

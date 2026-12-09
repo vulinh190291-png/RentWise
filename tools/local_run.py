@@ -168,8 +168,8 @@ def check(c, ports, demo):
     for port in ports.values():
         require_port_free(port)
     mysql_check(c, "learning", schemas["learning"], dbport,
-                "SELECT MAX(version),(SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible) "
-                "FROM rentwise_schema_history", "3\t10")
+                "SELECT GROUP_CONCAT(version ORDER BY version),(SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible) "
+                "FROM rentwise_schema_history", "2,3,4\t10")
     mysql_check(c, "profile", schemas["profile"], dbport,
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
                 "AND table_name IN ('user_mastery','profile_sync_checkpoint')", "2")
