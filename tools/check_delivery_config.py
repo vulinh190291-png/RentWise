@@ -15,6 +15,8 @@ KEY = re.compile(rb"-----BEGIN (?:[A-Z0-9 ]* )?PRIVATE KEY-----")
 def violations(name, data):
     path = Path(name)
     issues = []
+    if path.suffix.lower() == ".rows" or path.name.lower().endswith(".sql.gz"):
+        issues.append("private database archive")
     if ((path.name == ".env" or path.name.startswith(".env.") or path.suffix == ".env")
             and not path.name.endswith(".example")) or path.suffix.lower() in {".p12", ".pfx", ".jks"}:
         issues.append("private configuration artifact")

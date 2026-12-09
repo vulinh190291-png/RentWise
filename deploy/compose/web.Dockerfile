@@ -6,5 +6,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM nginx:1.28-alpine
+ARG RW_BUILD_REVISION=unknown
+LABEL org.opencontainers.image.revision="$RW_BUILD_REVISION"
 COPY deploy/compose/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /web/dist/ /usr/share/nginx/html/

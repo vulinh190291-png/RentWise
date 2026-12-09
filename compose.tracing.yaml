@@ -1,8 +1,12 @@
+x-tracing-logging: &tracing-logging
+  driver: local
+  options: {max-size: "10m", max-file: "3"}
 x-observed: &observed
   build: {target: observed}
   depends_on: {oap: {condition: service_healthy}}
 services:
   oap:
+    logging: *tracing-logging
     image: apache/skywalking-oap-server:10.1.0
     environment:
       SW_STORAGE: h2
@@ -27,6 +31,7 @@ services:
       retries: 15
       start_period: 30s
   skywalking-ui:
+    logging: *tracing-logging
     image: apache/skywalking-ui:10.1.0
     environment:
       SW_OAP_ADDRESS: http://oap:12800
@@ -35,13 +40,13 @@ services:
     networks: [stack]
   profile:
     <<: *observed
-    image: ${COMPOSE_PROJECT_NAME}-profile:v0.4-tracing
+    image: ${COMPOSE_PROJECT_NAME}-profile:${RW_IMAGE_TAG:-v0.4}-tracing
   content:
     <<: *observed
-    image: ${COMPOSE_PROJECT_NAME}-content:v0.4-tracing
+    image: ${COMPOSE_PROJECT_NAME}-content:${RW_IMAGE_TAG:-v0.4}-tracing
   learning:
     <<: *observed
-    image: ${COMPOSE_PROJECT_NAME}-learning:v0.4-tracing
+    image: ${COMPOSE_PROJECT_NAME}-learning:${RW_IMAGE_TAG:-v0.4}-tracing
   gateway:
     <<: *observed
-    image: ${COMPOSE_PROJECT_NAME}-gateway:v0.4-tracing
+    image: ${COMPOSE_PROJECT_NAME}-gateway:${RW_IMAGE_TAG:-v0.4}-tracing

@@ -16,7 +16,7 @@ function docker(args, description) {
   return result.stdout.replace(/\r\n/g, '\n').trim();
 }
 function compose(args, description) {
-  return docker(['compose','--env-file','deploy/compose/.env','-f','compose.yaml','-p',project,...args],description);
+  return docker(['compose','--env-file',process.env.RW_VERIFY_ENV_FILE || 'deploy/compose/.env','-f','compose.yaml','-p',project,...args],description);
 }
 function sql(query) {
   return compose(['exec','-T','mysql','sh','-ec',
@@ -33,6 +33,7 @@ function assertFresh() {
   }
   if (sql('SELECT MAX(version) FROM '+training+'.rentwise_schema_history') !== '3')
     throw new Error('Learning V003 not confirmed');
+  assert.equal(sql('SELECT SUM(active),SUM(active AND diagnosis_eligible),SUM(active AND NOT diagnosis_eligible AND id BETWEEN 1001 AND 1030) FROM '+training+'.training_case'),'40\t10\t30','D1 training qualifications differ');
 }
 function preflight() {
   if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(project)) throw new Error('set RW_COMPOSE_PROJECT to a fresh local Compose project name');
@@ -97,6 +98,22 @@ async function main() {
  await page.getByRole('link',{name:/打开城市生活图鉴/}).click();
  await page.locator('#cost .number').first().waitFor();assert.deepEqual(await page.locator('#cost .number').allInnerTexts(),['50667','54765']);
  assert.deepEqual(await page.locator('#employment .number').allInnerTexts(),['89090','91987']);ok('homepage -> Compare, real 2025 values');
+ const slugs=['beijing','shanghai','suzhou','guangzhou','xiamen','lijiang','huangshan','harbin'];
+ let numeric=0, qualitative=0;
+ for (const slug of slugs) {
+   const response=await page.request.get(base+'/api/content/cities/'+slug);
+   assert.equal(response.status(),200);
+   const city=await response.json();assert.equal(city.slug,slug);
+   assert.equal(city.metrics.length,6);
+   for (const metric of city.metrics) {
+     const value=metric.value;
+     if (metric.code==='employment' || metric.code==='cost') {
+       if (metric.code==='cost' && ['huangshan','harbin'].includes(slug)) {assert.equal(value,null);continue}
+       assert.ok(value.numericValue>0 && value.period==='2025全年' && value.sourceUrl);numeric++;
+     } else if (value?.textValue) qualitative++;
+   }
+ }
+ assert.equal(numeric,14);assert.equal(qualitative,9);ok('eight city profiles, 14 numeric and 9 qualitative observations');
  await page.locator('#cost a[href="/dashboard"]').click();await page.waitForURL(url=>url.pathname==='/login');
  await page.getByRole('link',{name:'创建账户',exact:true}).click();await page.waitForURL(url=>url.pathname==='/register');
  const username='delivery_'+Date.now(),password='Trial!'+randomBytes(17).toString('hex');
@@ -122,6 +139,9 @@ async function main() {
  assert.equal(assessed.data.syncStatus,'SYNCED');assert.equal(assessed.data.profile.topics.length,5);await page.getByText('阶段测评完成',{exact:true}).waitFor();ok('5 assessment answers; synchronized five-topic profile');
  const current=await take(/\/api\/profile\/me$/,()=>page.goto(base+'/dashboard'));
  assert.deepEqual(current.data,assessed.data.profile);await page.getByRole('heading',{name:'知识主题掌握度',exact:true}).waitFor();ok('My RentWise reads same five-topic profile');
+ const journal=await take(/\/api\/learning\/history$/,()=>click('查看学习记录与错题'));
+ assert.equal(journal.data.total,16);await page.locator('#answer-journal li').first().waitFor();
+ ok('signed-in learning history renders persisted facts');
 
  const counts=sql('SELECT '+['DIAGNOSIS','TRAINING','ASSESSMENT'].map(s=>"(SELECT COUNT(*) FROM "+training+".answer_record WHERE user_id="+id+" AND source='"+s+"')").join(',')+
    ',(SELECT COUNT(*) FROM '+training+".diagnosis_session WHERE status='FINISHED' AND user_id="+id+'),(SELECT COUNT(*) FROM '+profile+'.user_mastery WHERE user_id='+id+')');

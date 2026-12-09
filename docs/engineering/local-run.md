@@ -266,6 +266,8 @@ $env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source -Parent) -
 
 ## Docker Compose 本地部署
 
+Linux 新环境从[隔离安装与安全边界](compose-operations.md)开始。维护已有卷前先读[三库备份与恢复](database-recovery.md)和[应用版本回退](#release-rollback)。本轮执行状态见[周期 E 检查点](delivery-e.md)。
+
 准备支持 Compose、BuildKit 及 Linux 容器的 Docker 环境与 Python 3。首次拉取基础镜像、Maven 和 npm 依赖需要网络，Maven 构建和多 JVM 同时运行需要足够内存。从仓库根目录运行以下命令。首次只在一个**新项目**执行，下列默认项目名为 `rentwise-local`；若已有同名项目，应选择不同的 `-p 项目名` 并在所有后续命令中保持一致。
 
 ```powershell
@@ -338,3 +340,46 @@ Foundation 与答辩复用同一组本机端口和隔离库，需要分时运行
 | 端口被占或 Java 报 `Unable to establish loopback connection` | 核对端口归属。若受执行环境回环限制，改在本机 PowerShell 运行对应模式的命令。已有服务与测试库连接须先协调 |
 
 [项目入口](../../README.md) · [文档导航](../README.md) · [当前架构](../architecture/current/v0.4.md)
+
+<a name="release-rollback"></a>
+
+## 发布提交、镜像与应用回退
+
+适用于已授权的本机或 Linux 隔离主机。以下步骤按 Bash 编写，使用[安装指南](compose-operations.md)设置的固定项目名、私有 `envfile`、`private` 目录与 `dc` 函数。保留同一组命名卷。每个版本使用干净的独立 Git checkout，先确认选定提交和对应 CI，再导出 `RW_IMAGE_TAG` 和 `RW_BUILD_REVISION` 为这个完整 SHA。工作区、项目名、追踪模式或镜像不匹配时停止。归档的代码、镜像包和清单须来自受信任渠道；单个 JSON 清单本身不提供签名认证。
+
+1. **固定构建并留存产物。** 新安装在空项目构建。维护既有环境前，先在当前可用版本记录上一版本的清单，并保留实际镜像。若已有安装早于版本清单机制，不能追认它可自动回退，应先单独验证其来源、数据库兼容性和可恢复镜像。以下命令不发布镜像。
+
+```bash
+export RW_BUILD_REVISION="$(git rev-parse HEAD)" RW_IMAGE_TAG="$(git rev-parse HEAD)"
+test -z "$(git status --porcelain)"
+dc config -q
+# 首次准备基础镜像。已有环境先核对当前镜像 ID，禁止无意替换 MySQL/Nacos。
+dc pull mysql nacos nacos-login
+dc build gateway learning profile content frontend
+manifest="$private/$RW_BUILD_REVISION.images.json"
+python3 -B tools/release_images.py record --project "$COMPOSE_PROJECT_NAME" --env-file "$envfile" --manifest "$manifest"
+python3 -B tools/release_images.py verify --project "$COMPOSE_PROJECT_NAME" --env-file "$envfile" --manifest "$manifest"
+```
+
+追踪模式全程使用两份 Compose 配置，另准备 `oap`、`skywalking-ui` 镜像，并在清单命令追加 `--tracing`。清单记录每个本地镜像的内容 ID、平台、外部镜像的仓库摘要，并核对五个应用镜像的 Git revision 标签。用受控的镜像仓储或 `docker image save` 保存这些具体镜像，保存完整性摘要和相应提交；不要依赖重新构建同一个标签得到相同字节。外部镜像建议另存可按原始仓库摘要取回的副本。经典 tar 经 save/load 后不保证保留 RepoDigests，异机恢复须实际核对；缺失摘要时从可信仓库按记录的 digest 取回并重新验证，不能跳过检查。启动后给 verify 追加 `--running`，将五个运行容器的实际镜像 ID 与清单逐项比较。环境与 Nacos 配置、数据库备份、密钥和 TLS 材料分开保护和版本管理。
+
+2. **读库版本并判定兼容。** 首次空卷可先执行 `dc up -d --no-build --pull never --wait mysql`。已有卷先[停写并完成备份](database-recovery.md)，确认能够恢复后再处理升级。对目标库运行下列只读门槛，保留结果。它检查 Learning V003、Profile/Content 基线版本、D1 批准文本指纹与资格，以及 D3 覆盖数量。它不会阻止正常库包含用户事实，也不代替完整结构和业务验证。通过此门槛不能证明任意旧镜像兼容。
+
+```bash
+python3 -B tools/check_release_data.py --project "$COMPOSE_PROJECT_NAME" --env-file "$envfile" --suffix compose
+```
+
+若版本不符，不启动新应用、不启用 Hibernate update。既有完整候选 v1/v2 先按 [D1 预检](#d1-content-upgrade) 审核并另行批准升级；只有原十题、部分候选、有未知改动等情况暂停。经确认的 Content 增量按先京沪苏、后 D3 的顺序，各自重新连接并检查冲突。已有卷不得重放建库脚本。升级或切换恢复库需要维护窗口和明确授权。
+
+3. **启动并核对。** 执行 `dc up -d --no-build --pull never --wait`、`dc ps -a`，验证首页、八城目录、匿名受保护 API 的 401、内部入口的 404。使用专用隔离环境才执行会写入测试账号的业务冒烟。出现问题先保留阶段和脱敏证据，停止接收写入。
+4. **应用回退。** 使用仍在保留期的上一个 checkout 和该版本的私有配置，保持相同项目名、卷、端口和模式。对照两个版本的 SQL/内容变更和运维记录，并用恢复副本完成兼容检查；若有未知或破坏性迁移，停止回退。设定旧 SHA，对旧清单运行 `release_images.py verify`。若标签漂移或镜像缺失，从已验证的镜像包恢复，不在回退时重新构建。保留当前 MySQL、Nacos 及其数据卷，经确认后仅重建五个应用容器，再执行前述只读健康检查。不要将未经验证的旧镜像连接到新结构。
+
+```bash
+# 在已核对的旧 checkout 中，dc 使用同一有效项目名、匹配的 env 和原模式。
+dc up -d --no-deps --no-build --pull never --wait --force-recreate profile content
+dc up -d --no-deps --no-build --pull never --wait --force-recreate learning
+dc up -d --no-deps --no-build --pull never --wait --force-recreate gateway frontend
+dc ps -a
+```
+
+同一阶段应以维护窗口隔离流量，避免新旧写者混跑，先停止原入口及写者再切换。数据恢复会改变可见时间点，可能漏掉备份之后的写入；必须另行授权并先恢复到新的隔离目标，经逐表复读后决定切流。回收应用不等于回退数据，本流程不会替换、删除原卷或创建 GitHub Release。
