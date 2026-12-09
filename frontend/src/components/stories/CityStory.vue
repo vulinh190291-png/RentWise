@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import ArticleActions from '../workspace/ArticleActions.vue'
 import SourceList from '../content/SourceList.vue'
 import {vReveal} from '../../directives/reveal'
 import EditorialPhoto from '../home/EditorialPhoto.vue'
@@ -12,7 +13,7 @@ const sections = computed(() => props.story.sections.map(section => ({
 </script>
 <template>
  <article class="story">
-  <header><p class="eyebrow">RENTWISE / 居住文化笔记 · {{story.city}}</p><h1 tabindex="-1" id="story-title">{{story.title}}</h1><p class="deck">{{story.deck}}</p><small>内容样本 · {{story.status === 'Approved' ? '已审定' : 'Draft'}} · 核验 {{story.updated}}</small></header>
+  <header><p class="eyebrow">RENTWISE / 居住文化笔记 · {{story.city}}</p><h1 tabindex="-1" id="story-title">{{story.title}}</h1><p class="deck">{{story.deck}}</p><small>内容样本 · {{story.status === 'Approved' ? '已审定' : 'Draft'}} · 核验 {{story.updated}}</small><ArticleActions :key="story.id" type="story" :content-id="story.id"/></header>
   <EditorialPhoto v-if="story.image" :key="story.id" variant="article" priority
    :class="{portrait: story.image.height > story.image.width}"
    :src="story.image.src" :alt="story.image.alt" :width="story.image.width" :height="story.image.height"
