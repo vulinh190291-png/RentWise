@@ -6,6 +6,7 @@ The generated private environment and named volumes are retained. Never prints r
 """
 from pathlib import Path
 import os
+import json
 import re
 import secrets
 import socket
@@ -58,6 +59,19 @@ def local_socket(host):
 
 def clean_env():
     return {k:v for k,v in os.environ.items() if not k.upper().startswith(('RW_', 'COMPOSE_'))}
+
+
+def check_personal_backup(backup):
+    tables = json.loads((backup/'manifest.json').read_text(encoding='utf-8'))['tables']
+    for table in ('personal_favorite','personal_reading','personal_preference','personal_compare'):
+        require(tables['training.'+table]['rows'] == 1, 'Missing retained synthetic data in '+table)
+
+
+def verify_existing_target_refusal(args, env):
+    result = subprocess.run(args, cwd=ROOT, env=env, capture_output=True, text=True, timeout=90)
+    require(result.returncode == 1 and 'target already exists; refusing before any CREATE' in result.stderr,
+            'Existing restore target did not produce the expected refusal')
+    print('PASS existing restore target refused before creation', flush=True)
 
 
 def ports():
@@ -117,7 +131,9 @@ def main():
         start=['up','-d','--no-build','--wait','--wait-timeout','320']
         compose(start,'initial service health',480)
         cmd(manifest+['record']+manifest_args,'record image identities')
-        output=cmd(browser,'new installation browser journey',240)
+        output=cmd(browser,'new installation and personal workspace browser journeys',300)
+        for step in re.findall(r'^PASS ([\w ,;().:>\-]{1,120})$',output,re.M):
+            print('PASS',step,flush=True)
         found=re.search(r'^For the read-only restart check: --verify-retained ([a-f0-9]{64})$',output,re.M)
         require(found,'Browser did not complete its persisted-record check')
         compose(['stop','-t','30'],'stop only owned services',180)
@@ -130,11 +146,15 @@ def main():
         require(not compose(['ps','--status','running','-q',*apps],'verify stop before backup'),
                 'Application still running; refusing snapshot')
         dbargs=['--project',project,'--env-file',str(private)]
+        cmd([sys.executable,'-B','tools/verify_v004.py']+dbargs,
+            'V003 migration in separate schemas including failure guards',420)
         bundle=['--directory',str(path/'backup')]
         restore_suffix='restore_e7'
         recovery=[sys.executable,'-B','tools/database_recovery.py']
         cmd(recovery+['backup','--writers-stopped','--suffix','compose']+dbargs+bundle,'backup all three schemas',420)
+        check_personal_backup(path/'backup')
         cmd(recovery+['restore','--suffix',restore_suffix]+dbargs+bundle,'restore into absent schemas and re-read',420)
+        verify_existing_target_refusal(recovery+['restore','--suffix',restore_suffix]+dbargs+bundle,env)
         cmd([sys.executable,'-B','tools/check_release_data.py','--suffix',restore_suffix]+dbargs,
             'restored schema and D1/D3 release gates',90)
     except BaseException:
