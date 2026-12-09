@@ -9,11 +9,15 @@ import re
 import subprocess
 import sys
 
-from init_databases import BASELINES, SQL, schema_names
+from init_databases import BASELINES, SQL, V004, schema_names
 
 ROOT = SQL.parent
 UTC = "SET time_zone='+00:00'; SET SESSION information_schema_stats_expiry=0;"
-FORMAT = "rentwise-fresh-v1"
+FORMAT = "rentwise-fresh-v2"
+VERSIONS = {"training": "2,3,4", "profile": "1", "content": "1"}
+# MySQL 8.0.46 SHOW CREATE signatures for the supported 23 tables, with dynamic
+# auto-increment positions stripped by describe(). Check before target DDL.
+LAYOUT_SIGNATURE = "23122c019c04aa3c4d0e1d187987fe337d216d646ba3af0b196f54e0eec8a6f1"
 HEX = re.compile(r"(?:[0-9A-F]{2})*\Z")
 
 
@@ -22,6 +26,8 @@ def layout():
     out = {}
     for role, file in BASELINES.items():
         source = (SQL / "fresh" / (file + ".sql")).read_text(encoding="utf-8")
+        if role == "training":
+            source += "\n" + V004.read_text(encoding="utf-8")
         tables = re.findall(r"^(CREATE TABLE ([a-z][a-z_0-9]*)\s*\(.*?;)$", source, re.M | re.S)
         if not tables or len(tables) != source.count("CREATE TABLE "):
             raise ValueError("unsupported fresh DDL in " + file)
@@ -55,7 +61,9 @@ class Client:
         if proc.returncode:
             # Client diagnostics can contain field values from rejected inserts.
             code = re.search(rb"ERROR (\d+)", proc.stderr)
-            raise ValueError("mysql command failed" + (" (error " + code[1].decode() + ")" if code else ""))
+            guard = re.search(rb"'(ck_v004_(?:target|history|partial|structure|objects|catalogue|d1))'", proc.stderr)
+            detail = " (error " + code[1].decode() + ")" if code else ""
+            raise ValueError("mysql command failed" + detail + (": " + guard[1].decode() if guard else ""))
         return proc.stdout.replace(b"\r\n", b"\n").decode("utf-8").rstrip("\n")
 
     @contextlib.contextmanager
@@ -140,7 +148,7 @@ def snapshot(db, schema, table, stream=None):
             rows += 1
         if proc.wait():
             raise ValueError("failed reading " + table)
-    return {"rows": rows, "sha256": digest.hexdigest(), "ddl": ddl, "next_id": seq}
+    return {"rows": rows, "width": len(cols), "sha256": digest.hexdigest(), "ddl": ddl, "next_id": seq}
 
 
 def private_dir(path):
@@ -162,18 +170,19 @@ def archive_dir(path):
 def backup(db, names, path):
     tables = layout()
     private_dir(path)
-    manifest = {"format": FORMAT, "tables": {}}
+    manifest = {"format": FORMAT, "versions": VERSIONS, "tables": {}}
     for role, ts in tables.items():
         inventory(db, names[role], ts)
     with db.locked(names, tables):
         for role, ts in tables.items():
             versions = db.query("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", names[role])
-            if versions != ("2,3" if role == "training" else "1"):
+            if versions != VERSIONS[role]:
                 raise ValueError("unsupported schema history for " + role)
             for t in ts:
                 key = f"{role}.{t}"
                 with (path / (key + ".rows")).open("xb") as target:
                     manifest["tables"][key] = snapshot(db, names[role], t, target)
+    check_signatures(manifest["tables"])
     # Only a completed, released snapshot receives a manifest.
     (path / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
@@ -208,6 +217,12 @@ def sql_row(row, cols):
     return "(" + ",".join(values) + ")"
 
 
+def check_signatures(tables):
+    text = "\n".join(f"{name}:{tables[name]['ddl']}:{tables[name]['width']}" for name in sorted(tables))
+    if hashlib.sha256(text.encode()).hexdigest() != LAYOUT_SIGNATURE:
+        raise ValueError("incompatible table structure; use matching checkout and MySQL")
+
+
 def restore(db, names, path):
     mf = path / "manifest.json"
     if mf.is_symlink() or not mf.is_file():
@@ -215,8 +230,9 @@ def restore(db, names, path):
     manifest = json.loads(mf.read_text(encoding="utf-8"))
     tables = layout()
     keys = {f"{r}.{t}" for r in tables for t in tables[r]}
-    if manifest["format"] != FORMAT or set(manifest["tables"]) != keys:
+    if manifest.get("format") != FORMAT or manifest.get("versions") != VERSIONS or set(manifest["tables"]) != keys:
         raise ValueError("unsupported or incomplete backup")
+    check_signatures(manifest["tables"])
     # Never adopt an existing schema, including empty or partially restored ones.
     targets = ",".join("'" + n + "'" for n in names.values())
     if db.query("SELECT schema_name FROM information_schema.schemata WHERE schema_name IN (" + targets + ")"):
@@ -225,9 +241,18 @@ def restore(db, names, path):
         m = manifest["tables"][key]
         if m["next_id"] is not None and (type(m["next_id"]) is not int or not 0 < m["next_id"] < 2**64):
             raise ValueError("invalid auto increment")
+        history = []
         for row in checked_rows(path / (key + ".rows"), m):
-            if not isinstance(row, list) or not all(v is None or isinstance(v, str) and HEX.fullmatch(v) for v in row):
+            if not isinstance(row, list) or len(row) != m["width"]:
+                raise ValueError("invalid backup row width: " + key)
+            if not all(v is None or isinstance(v, str) and HEX.fullmatch(v) for v in row):
                 raise ValueError("invalid encoded row")
+            if key.endswith(".rentwise_schema_history"):
+                if len(row) != 3 or row[0] is None:
+                    raise ValueError("invalid archived schema history")
+                history.append(bytes.fromhex(row[0]).decode("ascii"))
+        if key.endswith(".rentwise_schema_history") and ",".join(history) != VERSIONS[key.split(".")[0]]:
+            raise ValueError("archived schema history differs from required versions")
     for role, ts in tables.items():
         schema = names[role]
         db.query("CREATE DATABASE " + ident(schema) + " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")

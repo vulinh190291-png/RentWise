@@ -15,7 +15,10 @@ for spec in "training learning" "profile profile" "content content"; do
   db="rentwise_${domain}_test_compose"
   "${mysql[@]}" -e "CREATE DATABASE \`$db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
   "${mysql[@]}" "$db" < "/opt/rentwise/sql/fresh/$file.sql"
-  if [[ $domain == training ]]; then "${mysql[@]}" "$db" < /opt/rentwise/sql/learning-approved-d1.sql; fi
+  if [[ $domain == training ]]; then
+    "${mysql[@]}" "$db" < /opt/rentwise/sql/learning-approved-d1.sql
+    "${mysql[@]}" --init-command="SET @rw_v004_target='$db'" "$db" < /opt/rentwise/sql/migrations/V004__personal_workspace.sql
+  fi
   if [[ $domain == content ]]; then
     "${mysql[@]}" "$db" < /opt/rentwise/sql/compare-households-2025.sql
     "${mysql[@]}" "$db" < /opt/rentwise/sql/compare-households-2025-d3.sql
