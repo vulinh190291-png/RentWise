@@ -1,6 +1,6 @@
 // Offline editorial checks. Read the same Vue/TypeScript exports as the application.
 import assert from 'node:assert/strict'
-import {readFileSync, statSync, readdirSync} from 'node:fs'
+import {readFileSync, writeFileSync, statSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createServer} from 'vite'
@@ -85,5 +85,14 @@ try {
   assert.throws(()=>photo({...cityStories[0].image,src:'/images/missing-example.jpg'},'fixture'),/missing/)
   assert.throws(()=>article({...livingArticles[0],cover:undefined,imageId:'unknown'},livingCategories,livingPhoto),/reference/)
   assert.throws(()=>story({...cityStories[0],sections:[{title:'x',text:'y',source:99}]},cityIds),/source index/)
+  // Learning only accepts references published in this catalogue. CI checks drift without writing.
+  const resource=join(root,'../learning-service/src/main/resources/personal-catalog.json')
+  const references={story:[...stories].sort(),living:[...articles].sort(),cities:[...cityIds].sort()}
+  if (process.argv.includes('--write-personal-catalog')) {
+    writeFileSync(resource,JSON.stringify(references,null,2)+'\n')
+  } else {
+    assert.deepEqual(JSON.parse(readFileSync(resource,'utf8')),references,
+      'Refresh the Learning resource with node tests/check-content.mjs --write-personal-catalog')
+  }
   console.log('PASS catalogue:',cities.length,'profiles,',stories.size,'stories,',articles.size,'Living articles, attribution metadata, related reading, search targets, 5 invalid fixtures')
 } finally { await server.close() }
