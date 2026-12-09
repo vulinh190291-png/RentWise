@@ -128,8 +128,10 @@ module.exports = async function personalJourney({page, base, accessToken, ok}) {
   const other=(await login.json()).data.accessToken;
   await page.waitForURL(url=>url.pathname==='/dashboard');
   await action('GET','favorites',()=>button(library,'我的收藏').click());
+  await library.getByText('还没有收藏的内容。',{exact:true}).waitFor();
   assert.equal(await library.locator('a[href="'+publicStory+'"]').count(),0);
   for(const route of ['favorites','reading-history','compare-plans']) assert.equal((await api(other,'GET',route)).total,0);
+  assert.equal((await api(other,'GET','reading-preference')).enabled,false);
   await api(other,'DELETE','compare-plans/'+stored.id);
   await api(other,'DELETE','favorites/'+type);
   await api(other,'DELETE','reading-history');

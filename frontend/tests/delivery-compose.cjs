@@ -70,12 +70,14 @@ function retainedFingerprint() {
   const sessions = sql("SELECT id,status FROM "+training+".diagnosis_session WHERE user_id="+userId+" ORDER BY id");
   const versions = sql("SELECT r.revision,p.profile_revision,c.last_answer_id FROM "+training+".learning_fact_revision r JOIN "+training+".training_plan p USING(user_id) JOIN "+profile+".profile_sync_checkpoint c USING(user_id) WHERE r.user_id="+userId);
   const topics = sql("SELECT topic,mastery_score FROM "+profile+".user_mastery WHERE user_id="+userId+" ORDER BY topic");
+  const jobs = sql("SELECT id FROM "+training+".profile_sync_outbox WHERE user_id="+userId+" ORDER BY id");
+  const plans = sql("SELECT id,focus_topic,preferred_difficulty,profile_revision FROM "+training+".training_plan WHERE user_id="+userId+" ORDER BY id");
   assert.equal(facts.split('\n').length,16);
   assert.deepEqual(sessions.split('\n').map(line=>line.split('\t').at(-1)), ['FINISHED','FINISHED']);
   const revisions = versions.split('\t');
   assert.ok(revisions.length===3 && /^[1-9]\d*$/.test(revisions[0]) && new Set(revisions).size===1);
   assert.equal(topics.split('\n').length,5);
-  return createHash('sha256').update([fields,facts,sessions,versions,topics].join('\n---\n')).digest('hex');
+  return createHash('sha256').update([fields,facts,sessions,versions,topics,jobs,plans].join('\n---\n')).digest('hex');
 }
 
 function installationFingerprint() {
