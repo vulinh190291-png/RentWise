@@ -16,9 +16,9 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 
 [前端静态预览](engineering/local-run.md#static-preview) · [普通完整业务运行](engineering/local-run.md#full-stack) · [Foundation 技术验收](engineering/local-run.md#foundation) · [本机持续答辩](engineering/local-run.md#defense)
 
-从零搭建先使用[三库初始化器](../tools/init_databases.py)创建新库和公开种子，再按[可配置启动步骤](engineering/local-run.md#portable)运行。已有学习库的升级条件、备份及检查项分别见 [V002 说明](engineering/backend-02-business-consistency.md)与 [V003 说明](engineering/backend-03-failure-recovery.md)。
+从零搭建先使用[三库初始化器](../tools/init_databases.py)创建新库和公开种子，再按[可配置启动步骤](engineering/local-run.md#portable)运行。已有学习库按版本分别查阅 [V002](engineering/backend-02-business-consistency.md)、[V003](engineering/backend-03-failure-recovery.md) 与 [V004 维护窗口](engineering/local-run.md#learning-v004)。
 
-部署维护可直接查看[Linux 安装与停启](engineering/compose-operations.md)、[三库备份与隔离恢复](engineering/database-recovery.md)、[版本校验与回退](engineering/local-run.md#release-rollback)及[周期 E 验收证据](engineering/delivery-e.md)。
+部署维护可直接查看[Linux 安装与停启](engineering/compose-operations.md)、[三库备份与隔离恢复](engineering/database-recovery.md)、[Learning V004 迁移](engineering/v004-personal-workspace.md)、[版本校验与回退](engineering/local-run.md#release-rollback)及[周期 E 验收证据](engineering/delivery-e.md)。
 
 ## 理解后端
 
@@ -86,7 +86,7 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 | Explore 城市档案与文化故事 | [八城内容与摄影来源](product/explore/city-sources.md) · [地图及城市故事集成](design/explore-integrated-validation.md) | [城市档案](../frontend/public/data/explore-cities.json) · [故事集合](../frontend/src/data/cityStories.ts) |
 | Living 三栏目十二篇专题 | [Living 规格、逐图许可与验收](design/living-v0.1.md) | [专题集合](../frontend/src/data/living.ts) · [Phase 03 文稿](../frontend/src/data/phase03Living.ts) |
 | Compare 双城六维 | [指标契约与真实接口验收](design/compare-v0.1.md) | [页面](../frontend/src/views/compare/Compare.vue) · [独立内容库种子](../sql/compare-v0.1.sql) |
-| Learn 与 My RentWise | [学习与画像 API](engineering/api-v0.4.md) · [个人空间与学习体验](design/integration-v0.1.md) | [个人空间](../frontend/src/views/dashboard/Dashboard.vue) · [学习业务](../learning-service/src/main/java/com/rentwise/training/) |
+| Learn 与 My RentWise | [学习与画像 API](engineering/api-v0.4.md) · [收藏、最近阅读与双城方案](design/personal-workspace.md) · [个人空间与学习体验](design/integration-v0.1.md) | [个人空间](../frontend/src/views/dashboard/Dashboard.vue) · [学习业务](../learning-service/src/main/java/com/rentwise/training/) |
 
 ### 当前、目标与历史
 

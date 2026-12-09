@@ -1,4 +1,9 @@
-## v0.4 周期 E · 隔离工程交付（待合并）
+## v0.4 周期 F · 个人居住知识空间（待评审）
+
+- Explore 与 Living 支持收藏。最近阅读由用户开启，可逐条删除或清空。Compare 支持保存双城组合，重新打开时按首次方向读取最新统计。[使用与验收](docs/design/personal-workspace.md)
+- Learning 升级至 V004，新增四张用户私有表。新库初始化、旧库预检、停启及三库恢复随版本更新。[升级与备份](docs/engineering/local-run.md#learning-v004)
+
+## v0.4 周期 E · 隔离工程交付（PR #38）
 
 - Linux Compose 支持按提交标记应用镜像、离线配置检查、日志轮转、恢复副本切换。
 - 增加受保护的三库备份、新目标恢复及逐表回读，提供发布前数据库、镜像检查和应用回退方式。[实际证据与边界](docs/engineering/delivery-e.md)。

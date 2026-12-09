@@ -52,9 +52,9 @@ $env:MYSQL_PWD = $admin.GetNetworkCredential().Password
 try { python -B tools/init_databases.py --suffix demo } finally { Remove-Item Env:MYSQL_PWD }
 ```
 
-命令只创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`；三者任一已存在即拒绝写入。成功时学习库为 V003，包含五个主题各两道启用诊断题、五张学习卡，以及[D1 的 30 道仅训练题](../product/learn-cases.md)，不含账号、作答或计划。Profile 为空并含 checkpoint 表。Content 含八城六维、9 条定性资料及 6 条已核验居民收支。脚本核对版本、表内容及数量。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
+命令创建 `rentwise_training_test_demo`、`rentwise_profile_test_demo` 和 `rentwise_content_test_demo`，任一库已存在即停止。成功后 Learning 为 V004，含十道诊断题、五张学习卡及 [D1 的 30 道仅训练题](../product/learn-cases.md)，用户与个人空间四表为空。Profile 含空画像与 checkpoint 表。Content 含八城六维、9 条定性资料及 14 条已核验居民收支。[初始化器](../../tools/init_databases.py) · [基线 SQL](../../sql/fresh)
 
-D1 为内容修订，Learning 结构仍为 V003。宿主机与 Compose 全新初始化均读取[批准版](../../sql/learning-approved-d1.sql)。原 10 道和新增训练资格的 30 道合计 40 道启用题，只有原 10 道有诊断资格。
+宿主机与 Compose 从同一份 V003 基础结构装入 [D1 批准版](../../sql/learning-approved-d1.sql)，随后执行同一份 [V004 结构迁移](../../sql/migrations/V004__personal_workspace.sql)。40 道启用题中，只有原十道具备诊断资格。
 
 MySQL DDL 不能跨三个库回滚。失败时保留已创建的库以便检查，修正原因后选择未使用的后缀，不要对半成品手工补写或删除已有卷。运行应用时使用各自数据库的账号，JPA 设为 `validate`。
 
@@ -78,13 +78,21 @@ python -B tools/upgrade_learning_cases_d1.py --database rentwise_training_test_d
 
 工具只接受 `rentwise_training_v04` 或明确命名的 `rentwise_training_test_*` 库，并核对 V003。成功时报告命中版本（`v1`、`v2` 或 `approved`）及实际更新行数。对完整已知停用稿，写入应为 30 行，对完整批准版重跑应为 0 行。缺行、版本混杂、异常修改或拟覆盖的旧稿已有作答引用时，保留原数据并退出。已全部匹配批准版时重复运行不会改写历史。若预检拒绝，保留备份并查明差异，不要用手工更新或强制选项绕过保护。工具按标准 V003 的两处题目引用检查：答题事实和训练提交记录。如部署方另加了引用表或会改写数据的触发器，应先核对这些扩展。项目实际业务库没有在本次交付中执行升级。
 
+<a id="learning-v004"></a>
+
+### 从既有 V003 升级到个人空间
+
+先停用目标库的应用写者与 Worker，用匹配 V003 的旧 checkout 备份三库并在新目标验证恢复。只对已授权的数据库安排维护。完整批准的 D1 题库是 V004 的前置条件，仅有原十题、未知内容或部分建表均需查明再处理。已有卷不会因容器重启而执行迁移。
+
+在仓库根目录先运行 `python -B tools/migrate_personal_workspace.py --database rentwise_training_test_demo`。备份恢复已核验、写者已停止且确认目标后，同一命令追加 `--apply --writers-stopped`。MySQL 建表语句分别提交；遇错保留现场，核对版本记录和已建表。V003 和 V004 备份分别使用对应 checkout 恢复，应用回退前单独验证数据兼容性。[V004 迁移说明](v004-personal-workspace.md) · [三库备份与恢复](database-recovery.md)
+
 ### 已有安装升级
 
 不要对已有库运行全新初始化。保留备份、执行原版本预检、确认恢复演练后按对应迁移升级。历史 `sql/init.sql` 与 Hibernate `update` 均不能替代维护窗口。
 
 | 默认数据库 | 启动前确认 | 依据 |
 | --- | --- | --- |
-| `rentwise_training_v04` | V003、用户事实 revision、Outbox 租约、计划版本、有效案例。现有旧库须在维护窗口完成预检、备份和恢复核验，按适用版本依次升级 V002、V003 | [Backend 02 与 V002](backend-02-business-consistency.md) · [Backend 03 与 V003](backend-03-failure-recovery.md) |
+| `rentwise_training_v04` | 检查学习事实 revision、Outbox 租约、计划版本、D1 题库及 V004 个人空间表。按已有版本进入对应维护窗口 | [V002](backend-02-business-consistency.md) · [V003](backend-03-failure-recovery.md) · [V004](#learning-v004) |
 | `rentwise_profile_v04` | 与新版 Profile 匹配的 mastery、checkpoint 等表。已有数据需与学习库的 revision 边界匹配 | [当前架构](../architecture/current/v0.4.md) |
 | `rentwise_content_v04` | 单独初始化 Compare 四表及种子。只在授权的开发 MySQL 实例按脚本指定库名执行，核对八城、六指标、九条定性值，并按 Compare 规格预检已应用的批次。全新安装按顺序包含京沪苏首批与 D3 增量，共 14 条数值；既有库不自动升级 | [Content 独立初始化 SQL](../../sql/compare-v0.1.sql) · [Compare 规格](../design/compare-v0.1.md) |
 
@@ -336,7 +344,7 @@ Foundation 与答辩复用同一组本机端口和隔离库，需要分时运行
 | 普通开发返回 503，或比较页面没有数据 | 先访问 Gateway 的八城目录，核对 Nacos 分组、注册名、Content 数据库及前端代理。若查询成功而某项标记 MISSING，则该项确无入库资料 |
 | 登录成功但受保护接口 401 | 核对 Gateway、Learning 的 `JWT_SECRET` 是否一致，是否登录到与当前前端代理相同的环境 |
 | 新用户画像 404，或提交后出现 PENDING | 尚无完整画像会返回 404。若返回 PENDING，按契约区分已提交的事实与待同步画像。502/504 查看 Profile 注册、内部密钥、读取超时，启用熔断时 503 可表示快速拒绝。[API 边界](api-v0.4.md) |
-| 启动校验缺表、列或数据版本不匹配 | 停在数据库准备步骤，核对匹配基线、V003 和 Profile 配套结构，保留 validate |
+| 启动校验缺表、列或数据版本不匹配 | 核对 Learning V004 与 D1 题库、Profile 和 Content 配套结构，保留 validate |
 | 端口被占或 Java 报 `Unable to establish loopback connection` | 核对端口归属。若受执行环境回环限制，改在本机 PowerShell 运行对应模式的命令。已有服务与测试库连接须先协调 |
 
 [项目入口](../../README.md) · [文档导航](../README.md) · [当前架构](../architecture/current/v0.4.md)
@@ -363,7 +371,7 @@ python3 -B tools/release_images.py verify --project "$COMPOSE_PROJECT_NAME" --en
 
 追踪模式全程使用两份 Compose 配置，另准备 `oap`、`skywalking-ui` 镜像，并在清单命令追加 `--tracing`。清单记录每个本地镜像的内容 ID、平台、外部镜像的仓库摘要，并核对五个应用镜像的 Git revision 标签。用受控的镜像仓储或 `docker image save` 保存这些具体镜像，保存完整性摘要和相应提交；不要依赖重新构建同一个标签得到相同字节。外部镜像建议另存可按原始仓库摘要取回的副本。经典 tar 经 save/load 后不保证保留 RepoDigests，异机恢复须实际核对；缺失摘要时从可信仓库按记录的 digest 取回并重新验证，不能跳过检查。启动后给 verify 追加 `--running`，将五个运行容器的实际镜像 ID 与清单逐项比较。环境与 Nacos 配置、数据库备份、密钥和 TLS 材料分开保护和版本管理。
 
-2. **读库版本并判定兼容。** 首次空卷可先执行 `dc up -d --no-build --pull never --wait mysql`。已有卷先[停写并完成备份](database-recovery.md)，确认能够恢复后再处理升级。对目标库运行下列只读门槛，保留结果。它检查 Learning V003、Profile/Content 基线版本、D1 批准文本指纹与资格，以及 D3 覆盖数量。它不会阻止正常库包含用户事实，也不代替完整结构和业务验证。通过此门槛不能证明任意旧镜像兼容。
+2. **读库版本并判定兼容。** 首次空卷可先执行 `dc up -d --no-build --pull never --wait mysql`。已有卷先[停写并完成备份](database-recovery.md)，验证恢复后再处理升级。下列只读检查核对 Learning V004、个人空间结构、Profile/Content 基线版本、D1 批准题库及 D3 覆盖数量。正式切换应用版本前还要验证该版本与目标库的业务读写。
 
 ```bash
 python3 -B tools/check_release_data.py --project "$COMPOSE_PROJECT_NAME" --env-file "$envfile" --suffix compose

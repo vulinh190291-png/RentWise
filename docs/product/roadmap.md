@@ -1,15 +1,17 @@
 # RentWise Product Roadmap｜唯一总体开发路线
 
-> Version: 1.24（Phase 05 隔离部署与恢复）
+> Version: 1.25（个人居住知识空间）
 > Status: Approved（五阶段框架保留，2026-12-02 确认下一阶段为 Phase 03 内容与数据体系建设）
 > Implementation: Partial（Backend Foundation 本地验收完成，生产部署、全站人工与真机验收待完成）
 > Project: RentWise v0.4 及后续演进
-> Baseline: `2155016`（#35–37 合并，含 D1、D2、D3）；周期 E 部署改动单独评审
+> Baseline: `fe48938`（周期 E 已集成），周期 F 基于此提交单独评审
 > Owner: 项目负责人（阶段执行与验收负责人待指定）
-> Updated: 2026-12-08
+> Updated: 2026-12-09
 > Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01本地阶段收尾与Backend 02明确授权，历史验收保留原日期与环境
 
 2026-12-08，D1–D3 已同步至开发分支和 main。周期 E 的宿主机隔离 MySQL 恢复及托管 Ubuntu 普通 Compose 安装、浏览器业务闭环、停启和三库恢复均通过，部署 PR 待审。[周期 E 检查点](../engineering/delivery-e.md)保留成功、失败及回滚边界。Phase 05 的公网、生产密钥、地图授权和物理设备仍需另行确认。
+
+2026-12-09，周期 E 随 PR #38 合入。周期 F 在 Phase 04 范围内实现三类个人资料，沿用 Phase 05 的隔离部署与恢复验收。交付边界为一个待人工评审的 PR。物理真机、地图生产授权、跨版本生产回退与正式部署仍需独立验收。[个人空间与验收检查点](../design/personal-workspace.md)
 
 ## 当前优先级与状态口径
 
