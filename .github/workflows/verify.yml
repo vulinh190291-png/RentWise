@@ -35,7 +35,7 @@ jobs:
             base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
           fi
           git diff --check "$base" HEAD
-          if git diff --quiet "$base" HEAD -- 'compose*.yaml' deploy/compose sql/fresh 'sql/compare-households*.sql' sql/learning-approved-d1.sql tools/verify_deployment.py frontend/tests/delivery-compose.cjs tools/release_images.py .github/workflows/verify.yml; then
+          if git diff --quiet "$base" HEAD -- 'compose*.yaml' deploy/compose sql/fresh sql/migrations 'sql/compare-households*.sql' sql/learning-approved-d1.sql tools/verify_deployment.py tools/verify_v004.py tools/init_databases.py tools/database_recovery.py tools/check_release_data.py frontend/tests/delivery-compose.cjs frontend/tests/personal-workspace-real.cjs tools/release_images.py .github/workflows/verify.yml; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
           else
             echo 'changed=true' >> "$GITHUB_OUTPUT"
@@ -81,4 +81,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/rw-e-browser" --no-save --ignore-scripts playwright@1.56.1
           "$RUNNER_TEMP/rw-e-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Exercise a fresh Compose project, then check retained data
-        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/rw-e-browser/node_modules/playwright" python3 -B tools/verify_deployment.py
+        run: WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-previews" PLAYWRIGHT_MODULE="$RUNNER_TEMP/rw-e-browser/node_modules/playwright" python3 -B tools/verify_deployment.py
+      - name: Retain desktop and mobile previews from the synthetic account
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: personal-workspace-previews
+          path: |
+            ${{ runner.temp }}/workspace-previews/workspace-desktop.png
+            ${{ runner.temp }}/workspace-previews/workspace-mobile.png
+          if-no-files-found: error
+          retention-days: 14

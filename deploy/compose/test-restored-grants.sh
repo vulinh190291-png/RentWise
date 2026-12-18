@@ -16,7 +16,7 @@ cat > "$sandbox/mysql" <<'MOCK'
 set -eu
 case "${*: -1}" in
   *@@GLOBAL.partial_revokes*) echo 0;;
-  *GROUP_CONCAT*rentwise_training_test_*) echo 2,3;;
+  *GROUP_CONCAT*rentwise_training_test_*) echo 2,3,4;;
   *GROUP_CONCAT*) echo 1;;
   *mysql.user*) echo "${EXISTS:-0}";;
   *"SELECT 1 FROM"*) echo 1;;

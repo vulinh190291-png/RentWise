@@ -15,6 +15,8 @@ RentWise 帮助年轻租房者和准备迁居的人认识城市、比较生活�
 
 <a name="技术栈"></a><a name="前端"></a><a name="后端"></a>
 
+登录后可在城市故事或 Living 文章旁收藏原文，在 Compare 保存一对城市，再从 My RentWise 打开。最近阅读由用户自行开启，默认关闭。重新打开城市组合时读取最新统计；个人预算只在页面内计算。[个人空间说明](docs/design/personal-workspace.md)
+
 **技术栈**　Vue 3、TypeScript、Vite、Pinia、Vue Router · Java 17、Spring Boot 3.5.16、Spring Cloud Gateway、LoadBalancer、RestClient · Spring Security、JWT、MySQL 8。Nacos Discovery / Config、Sentinel 和 SkyWalking 按运行模式启用。[后端依赖](pom.xml) · [前端依赖](frontend/package.json)
 
 <a name="6-本地运行"></a><a name="普通开发启动"></a><a name="本地运行"></a><a name="1-环境要求"></a><a name="2-初始化数据库"></a><a name="3-配置环境变量"></a><a name="4-启动后端"></a><a name="5-启动前端"></a><a name="技术答辩持续运行环境2026-12-03"></a><a name="完整微服务答辩环境"></a>
@@ -42,7 +44,7 @@ flowchart LR
     GW -->|"/api/content/**"| C["Content · 城市比较"]
     GW -->|"其他获准的 /api/**"| L["Learning · 注册名 training-service"]
     C --> CD[("内容库")]
-    L --> LD[("学习库 · 账号 / 答案 / Outbox / 计划")]
+    L --> LD[("学习库 · 账号 / 答案 / Outbox / 计划 / 个人空间")]
     L -->|"读取画像 / 同步快照"| P["Profile · 五主题画像"]
     P --> PD[("画像库 · 掌握度 / checkpoint")]
 ```

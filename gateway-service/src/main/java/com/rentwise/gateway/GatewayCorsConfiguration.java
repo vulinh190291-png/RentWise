@@ -24,6 +24,9 @@ class GatewayCorsConfiguration {
         policy.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
         policy.setMaxAge(600L);
         var paths = new UrlBasedCorsConfigurationSource();
+        var personal = new CorsConfiguration(policy);
+        personal.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        paths.registerCorsConfiguration("/api/me/**", personal);
         paths.registerCorsConfiguration("/api/**", policy);
         return new CorsWebFilter(paths);
     }

@@ -1,0 +1,36 @@
+{
+  "story": [
+    "beijing",
+    "guangzhou",
+    "harbin",
+    "huangshan",
+    "lijiang",
+    "shanghai",
+    "suzhou",
+    "xiamen"
+  ],
+  "living": [
+    "a-moment-outside",
+    "beauty-on-a-budget",
+    "dinner-for-one",
+    "furniture-that-moves",
+    "life-by-the-window",
+    "objects-that-stay",
+    "one-lamp-three-scenes",
+    "room-for-everyday",
+    "room-to-breathe",
+    "storage-in-plain-sight",
+    "textures-and-colour",
+    "the-first-hour-home"
+  ],
+  "cities": [
+    "beijing",
+    "guangzhou",
+    "harbin",
+    "huangshan",
+    "lijiang",
+    "shanghai",
+    "suzhou",
+    "xiamen"
+  ]
+}

@@ -8,6 +8,7 @@ from pathlib import Path
 
 SQL = Path(__file__).resolve().parents[1] / "sql"
 BASELINES = {"training": "learning", "profile": "profile", "content": "content"}
+V004 = SQL / "migrations" / "V004__personal_workspace.sql"
 
 
 def schema_names(suffix):
@@ -47,6 +48,7 @@ def provision(suffix, execute=mysql):
     files["content"].append((SQL / "compare-households-2025.sql").read_text(encoding="utf-8"))
     files["content"].append((SQL / "compare-households-2025-d3.sql").read_text(encoding="utf-8"))
     files["training"].append((SQL / "learning-approved-d1.sql").read_text(encoding="utf-8"))
+    files["training"].append(f"SET @rw_v004_target='{schemas['training']}';\n" + V004.read_text(encoding="utf-8"))
     for name in schemas.values():
         execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
     for role, schema in schemas.items():
@@ -57,7 +59,7 @@ def provision(suffix, execute=mysql):
         "training": ("SELECT (SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history),"
                      "COUNT(*),COUNT(DISTINCT topic),(SELECT COUNT(*) FROM learning_card),"
                      "(SELECT COUNT(*) FROM users),(SELECT COUNT(*) FROM training_case WHERE id BETWEEN 1001 AND 1030 "
-                     "AND active AND NOT diagnosis_eligible),(SELECT COUNT(*) FROM training_case WHERE active) FROM training_case WHERE active AND diagnosis_eligible", "2,3\t10\t5\t5\t0\t30\t40"),
+                     "AND active AND NOT diagnosis_eligible),(SELECT COUNT(*) FROM training_case WHERE active) FROM training_case WHERE active AND diagnosis_eligible", "2,3,4\t10\t5\t5\t0\t30\t40"),
         "profile": ("SELECT (SELECT MAX(version) FROM rentwise_schema_history),"
                     "(SELECT COUNT(*) FROM user_mastery),(SELECT COUNT(*) FROM profile_sync_checkpoint)", "1\t0\t0"),
         "content": ("SELECT (SELECT COUNT(*) FROM city),(SELECT COUNT(*) FROM metric),(SELECT COUNT(*) FROM source),"

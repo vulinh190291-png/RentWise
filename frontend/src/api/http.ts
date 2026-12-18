@@ -33,7 +33,11 @@ http.interceptors.response.use(
             // 登录注册失败时，由对应页面显示错误
             const isAuthRequest = url.startsWith('/auth/')
 
-            if (status === 401 && !isAuthRequest) {
+            const current = sessionStorage.getItem(TOKEN_KEY)
+            const sent = error.config?.headers?.Authorization
+            const sameSession = current ? sent === 'Bearer ' + current : !sent
+
+            if (status === 401 && !isAuthRequest && sameSession) {
                 sessionStorage.removeItem(TOKEN_KEY)
 
                 // 页面跳转会重置 Pinia 的内存状态

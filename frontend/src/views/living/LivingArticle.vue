@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ArticleActions from '../../components/workspace/ArticleActions.vue'
 import SourceList from '../../components/content/SourceList.vue'
 import {vReveal} from '../../directives/reveal'
 import {computed,ref,watch,nextTick} from 'vue'
@@ -27,6 +28,7 @@ watch(()=>route.params.slug,async()=>{await nextTick();title.value?.focus()})
 <h1 ref="title" tabindex="-1">{{article.title}}</h1>
 <p class="deck">{{article.deck}}</p>
 <small>{{article.author}} · 更新 {{article.updated}}</small>
+<ArticleActions :key="article.slug" type="living" :content-id="article.slug"/>
 </header>
 <EditorialPhoto v-if="selectedPhoto" variant="article" :key="article.slug" v-bind="selectedPhoto" priority/>
 <div v-if="!selectedPhoto" class="living-placeholder" role="status">专题摄影待补充<br>

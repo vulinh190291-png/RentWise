@@ -38,6 +38,12 @@ final class GatewayAccessFilter implements WebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         var request = exchange.getRequest();
         String path = request.getURI().getRawPath();
+        if (path.startsWith("/api/me/")) {
+            exchange.getResponse().beforeCommit(() -> {
+                exchange.getResponse().getHeaders().setCacheControl("no-store");
+                return Mono.empty();
+            });
+        }
         if (!path.startsWith("/api/") || path.equals("/api/internal") || path.startsWith("/api/internal/")) {
             exchange.getResponse().setStatusCode(HttpStatus.NOT_FOUND);
             return exchange.getResponse().setComplete();

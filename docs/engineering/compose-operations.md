@@ -41,7 +41,7 @@ test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/api/inter
 | --- | --- |
 | Vue / Nginx | 仅 `127.0.0.1:18081`。静态页面和同源 `/api/` 共用入口，代理到 Gateway。健康探针要求经实际代理读取城市目录成功。 |
 | Gateway / Learning / Profile / Content | 仅项目网络。Gateway 和 Content 读城市目录，Learning 匿名读用户接口期望 401，Profile 未带内部密钥期望 401。Java 进程以 UID 10001 启动。 |
-| MySQL | 不发布主机端口。首次空卷初始化完成后 Content 账号须能读取八城。V003、D1 最终题库及两批 Compare 增量只在空库初始化。已有卷不重放 SQL。 |
+| MySQL | 无主机端口。首次空卷初始化完成后 Content 账号须能读取八城，Learning 应为 V004，含 D1 批准题库和四张空的个人资料表。已有卷按[旧库维护窗口](local-run.md#learning-v004)升级。 |
 | Nacos | API 和 gRPC 仅桥接网络。管理控制台仅 `127.0.0.1:18880`。一次性 `nacos-login` 成功退出后才启动依赖服务。状态为 Exited (0) 符合预期。 |
 | 可选 SkyWalking | 只在同时选择 `compose.tracing.yaml` 时启动。四服务加载 Agent，OAP 的 GraphQL 就绪后运行依赖服务；UI 仅 `127.0.0.1:18082`。追踪数据为本地 H2 演示用途。 |
 

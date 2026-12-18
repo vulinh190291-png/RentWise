@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { randomBytes, createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
+const personalJourney = require('./personal-workspace-real.cjs');
 const root = path.resolve(__dirname, '../..');
 const project = process.env.RW_COMPOSE_PROJECT || '';
 const training = 'rentwise_training_test_compose', profile = 'rentwise_profile_test_compose';
@@ -16,7 +17,8 @@ function docker(args, description) {
   return result.stdout.replace(/\r\n/g, '\n').trim();
 }
 function compose(args, description) {
-  return docker(['compose','--env-file',process.env.RW_VERIFY_ENV_FILE || 'deploy/compose/.env','-f','compose.yaml','-p',project,...args],description);
+  if (!process.env.RW_VERIFY_ENV_FILE) throw new Error('explicit isolated Compose environment required');
+  return docker(['compose','--env-file',process.env.RW_VERIFY_ENV_FILE,'-f','compose.yaml','-p',project,...args],description);
 }
 function sql(query) {
   return compose(['exec','-T','mysql','sh','-ec',
@@ -25,14 +27,15 @@ function sql(query) {
 }
 function assertFresh() {
   const tables = { [training]:['users','answer_record','diagnosis_session','training_answer_submission',
-    'training_plan','profile_sync_outbox','learning_fact_revision','user_mastery'],
+    'training_plan','profile_sync_outbox','learning_fact_revision','user_mastery',
+    'personal_favorite','personal_reading','personal_preference','personal_compare'],
     [profile]:['user_mastery','profile_sync_checkpoint'] };
   for (const [db, names] of Object.entries(tables)) {
     const counts = sql('SELECT '+names.map(t=>' (SELECT COUNT(*) FROM '+db+'.'+t+')').join(','));
     if (counts !== names.map(()=>'0').join('\t')) throw new Error('learning or profile contains records; refusing a write');
   }
-  if (sql('SELECT MAX(version) FROM '+training+'.rentwise_schema_history') !== '3')
-    throw new Error('Learning V003 not confirmed');
+  if (sql('SELECT MAX(version) FROM '+training+'.rentwise_schema_history') !== '4')
+    throw new Error('Learning V004 not confirmed');
   assert.equal(sql('SELECT SUM(active),SUM(active AND diagnosis_eligible),SUM(active AND NOT diagnosis_eligible AND id BETWEEN 1001 AND 1030) FROM '+training+'.training_case'),'40\t10\t30','D1 training qualifications differ');
 }
 function preflight() {
@@ -67,12 +70,30 @@ function retainedFingerprint() {
   const sessions = sql("SELECT id,status FROM "+training+".diagnosis_session WHERE user_id="+userId+" ORDER BY id");
   const versions = sql("SELECT r.revision,p.profile_revision,c.last_answer_id FROM "+training+".learning_fact_revision r JOIN "+training+".training_plan p USING(user_id) JOIN "+profile+".profile_sync_checkpoint c USING(user_id) WHERE r.user_id="+userId);
   const topics = sql("SELECT topic,mastery_score FROM "+profile+".user_mastery WHERE user_id="+userId+" ORDER BY topic");
+  const jobs = sql("SELECT id FROM "+training+".profile_sync_outbox WHERE user_id="+userId+" ORDER BY id");
+  const plans = sql("SELECT id,focus_topic,preferred_difficulty,profile_revision FROM "+training+".training_plan WHERE user_id="+userId+" ORDER BY id");
   assert.equal(facts.split('\n').length,16);
   assert.deepEqual(sessions.split('\n').map(line=>line.split('\t').at(-1)), ['FINISHED','FINISHED']);
   const revisions = versions.split('\t');
   assert.ok(revisions.length===3 && /^[1-9]\d*$/.test(revisions[0]) && new Set(revisions).size===1);
   assert.equal(topics.split('\n').length,5);
-  return createHash('sha256').update([fields,facts,sessions,versions,topics].join('\n---\n')).digest('hex');
+  return createHash('sha256').update([fields,facts,sessions,versions,topics,jobs,plans].join('\n---\n')).digest('hex');
+}
+
+function installationFingerprint() {
+  // Include timestamps, row identities, link orientation and the persisted opt-out, even after restart.
+  const rows = [retainedFingerprint()];
+  for (const [table, fields] of [
+    ['personal_favorite','id,user_id,content_type,content_id,updated_at'],
+    ['personal_reading','id,user_id,content_type,content_id,updated_at'],
+    ['personal_preference','user_id,enabled'],
+    ['personal_compare','id,user_id,left_slug,right_slug,pair_key,saved_at']
+  ]) {
+    const data = sql('SELECT '+fields+' FROM '+training+'.'+table+' ORDER BY user_id');
+    assert.ok(data && !data.includes('\n'),'one retained synthetic row expected in '+table);
+    rows.push(table,data);
+  }
+  return createHash('sha256').update(rows.join('\n---\n')).digest('hex');
 }
 
 async function main() {
@@ -81,8 +102,8 @@ async function main() {
    throw new Error('usage: delivery-compose.cjs [--verify-retained SHA256]');
  const base=preflight();
  if (args.length) {
-   assert.equal(retainedFingerprint(),args[1],'retained records differ');
-   ok('same account, facts, sessions, versions and profile after restart (read only)');
+   assert.equal(installationFingerprint(),args[1],'retained records differ');
+   ok('retained personal rows, learning facts, sessions, revisions and profile after restart');
    return;
  }
  assertFresh();
@@ -125,7 +146,7 @@ async function main() {
  const reg=await take(/\/api\/auth\/register$/,()=>page.locator('button[type="submit"]').click());const id=reg.data.id;assert.ok(Number.isSafeInteger(id) && id>0);
  await page.waitForURL(url=>url.pathname==='/login');
  await page.locator('#username').fill(username);await page.locator('#password').fill(password);
- await take(/\/api\/auth\/login$/,()=>page.locator('button[type="submit"]').click());
+ const login=await take(/\/api\/auth\/login$/,()=>page.locator('button[type="submit"]').click());
  await page.waitForURL(url=>url.pathname==='/dashboard');await page.getByText('尚无学习画像',{exact:true}).waitFor();ok('registration and real login; new account has no profile');
  await page.getByRole('button',{name:'前往学习诊断',exact:true}).first().click();await page.waitForURL(url=>url.pathname==='/diagnosis');
  await take(/\/api\/diagnosis\/start$/,()=>click('开始学习诊断'));
@@ -147,7 +168,10 @@ async function main() {
    ',(SELECT COUNT(*) FROM '+training+".diagnosis_session WHERE status='FINISHED' AND user_id="+id+'),(SELECT COUNT(*) FROM '+profile+'.user_mastery WHERE user_id='+id+')');
  assert.equal(counts,'10\t1\t5\t2\t5');
  ok('persisted 10 diagnosis, 1 training, 5 assessment, 2 finished sessions and 5 profile topics');
- console.log('For the read-only restart check: --verify-retained',retainedFingerprint());
+ const beforePersonal=retainedFingerprint();
+ await personalJourney({page,base,accessToken:login.data.accessToken,ok});
+ assert.equal(retainedFingerprint(),beforePersonal,'private operations changed learning facts or profile');
+ console.log('For the read-only restart check: --verify-retained',installationFingerprint());
  } finally { await browser.close(); }
 }
 main().catch(error=>{

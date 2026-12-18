@@ -8,11 +8,12 @@ import RelatedReading from '../../components/content/RelatedReading.vue'
 import {cityStories} from '../../data/cityStories'
 import PersonalBudget from '../../components/compare/PersonalBudget.vue'
 import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
-type City={slug:string;name:string}
+import SaveComparePlan from '../../components/workspace/SaveComparePlan.vue'
+import {compareCities, type CompareCity} from '../../api/compareCities'
 type Value={textValue:string|null;numericValue:number|null;period:string;unit:string;scope:string;method:string;sourceTitle:string;sourceUrl:string;checkedAt:string}
 type Row={code:string;name:string;kind:string;status:'COMPARABLE'|'DIFFERENT_PERIOD'|'INCOMPARABLE'|'MISSING';left:Value|null;right:Value|null}
 const route=useRoute(),router=useRouter()
-const cities=ref<City[]>([]),left=ref('beijing'),right=ref('shanghai'),rows=ref<Row[]>([]),loading=ref(false),error=ref(''),paramNotice=ref('')
+const cities=ref<CompareCity[]>([]),left=ref('beijing'),right=ref('shanghai'),rows=ref<Row[]>([]),loading=ref(false),error=ref(''),paramNotice=ref('')
 const dimensionNames: Record<string, string> = {cost:'居住成本', employment:'就业发展'}
 const states={COMPARABLE:'同口径可比',DIFFERENT_PERIOD:'统计时期不同',INCOMPARABLE:'口径不足或不同，仅并列阅读',MISSING:'资料待补充'}
 let controller:AbortController|undefined
@@ -28,15 +29,16 @@ async function load(){
  const timer=window.setTimeout(()=>{if(controller===request){request.abort();loading.value=false;error.value='城市资料加载超时，请稍后重试。'}},12000)
  try{
   if(!cities.value.length){
-   const response=await fetch('/api/content/cities',{signal:request.signal});if(!response.ok)throw Error()
-   const data:unknown=await response.json()
-   if(!Array.isArray(data)||!data.every(c=>c&&typeof c.slug==='string'&&/^[a-z-]+$/.test(c.slug)&&typeof c.name==='string'))throw Error()
-   if(new Set(data.map(c=>c.slug)).size!==data.length)throw Error()
+   const data=await compareCities(request.signal)
    if(request.signal.aborted)return
    cities.value=data
   }
   if(cities.value.length<2){error.value='可用城市不足两座，暂时无法比较。';return}
-  const pair=comparePair(route.query,cities.value.map(c=>c.slug));left.value=pair.left;right.value=pair.right
+  const pair=comparePair(route.query,cities.value.map(c=>c.slug))
+  if (route.query.from==='saved' && (pair.invalid || !route.query.left || !route.query.right)) {
+    left.value='';right.value='';paramNotice.value='';error.value='方案中的城市暂不可用，请重新选择城市或返回个人空间。';return
+  }
+  left.value=pair.left;right.value=pair.right
   paramNotice.value=pair.invalid?'城市参数无效或重复，已恢复为可用的不同城市组合。':''
   const response=await fetch(`/api/content/compare?left=${encodeURIComponent(left.value)}&right=${encodeURIComponent(right.value)}`,{signal:request.signal})
   if(!response.ok)throw Error()
@@ -60,11 +62,11 @@ async function retry() {
  if(document.activeElement!==trigger && document.activeElement!==document.body)return
  comparePage.value?.querySelector<HTMLElement>('.compare-section h2, .compare-state')?.focus({preventScroll:true})
 }
-watch(()=>[route.query.left,route.query.right],()=>{if(route.path==='/compare')void load()})
+watch(()=>[route.query.left,route.query.right,route.query.from],()=>{if(route.path==='/compare')void load()})
 onMounted(load);onUnmounted(()=>{controller?.abort()})
 const story=(slug:string)=>cityStories.find(s=>s.id===slug)
 </script>
-<template><main ref="comparePage" class="compare-page" :aria-busy="loading"><header><p>COMPARE / PLACES & POSSIBILITIES</p><h1>两座城市，两种日常。</h1><p>把生活的线索放在一起。没有总分，没有排名，只有值得继续了解的问题。</p></header><PersonalBudget/><form @submit.prevent="submit"><label>城市一<select aria-label="城市一" v-model="left" @change="selectionChanged"><option v-for="c in cities" :key="c.slug" :value="c.slug" :disabled="c.slug===right">{{c.name}}</option></select></label><label>城市二<select aria-label="城市二" v-model="right" @change="selectionChanged"><option v-for="c in cities" :key="c.slug" :value="c.slug" :disabled="c.slug===left">{{c.name}}</option></select></label><button :disabled="loading||cities.length<2||left===right">{{loading?'读取中…':'查看生活图鉴'}}</button></form><p v-if="paramNotice" role="status">{{paramNotice}}</p><nav v-if="cities.length>=2" aria-label="对比城市阅读" class="city-return"><div v-for="slug in [left,right]" :key="slug"><RouterLink :to="cityLocation(slug)">返回 {{cities.find(c=>c.slug===slug)?.name}} 城市档案 ↗</RouterLink><RouterLink v-if="story(slug)" :to="'/explore/stories/'+slug">阅读 {{story(slug)?.city}} 住宅故事 ↗</RouterLink></div></nav><nav class="dimensions" aria-label="六维导航"><a v-for="row in rows" :key="row.code" :href="'#'+row.code" @click.prevent="focusDimension(row.code)">{{dimensionNames[row.code] ?? row.name}}</a></nav><p v-if="loading" role="status">正在读取城市资料…</p><div v-if="error" role="alert" class="compare-state" tabindex="-1"><p>{{error}}</p><button @click="retry">重试</button></div><p v-if="!loading&&!error&&!rows.length&&!pendingSelection" class="compare-state" tabindex="-1" role="status">暂时没有指标资料。</p><Transition name="content" mode="out-in"><div :key="left+right"><section v-for="(row,index) in rows" :id="row.code" :key="left+right+row.code" v-reveal class="compare-section" :class="row.code"><p>0{{index+1}} / {{states[row.status]}}</p><h2 tabindex="-1">{{row.name}}</h2><div class="pair"><article v-for="(side,n) in [row.left,row.right]" :key="n"><h3>{{cities.find(c=>c.slug===(n===0?left:right))?.name}}</h3><template v-if="side"><p v-if="side.textValue">{{side.textValue}}</p><div v-if="side.numericValue!==null" class="numeric-observation">
+<template><main ref="comparePage" class="compare-page" :aria-busy="loading"><header><p>COMPARE / PLACES & POSSIBILITIES</p><h1>两座城市，两种日常。</h1><p>把生活的线索放在一起。没有总分，没有排名，只有值得继续了解的问题。</p></header><PersonalBudget/><form @submit.prevent="submit"><label>城市一<select aria-label="城市一" v-model="left" @change="selectionChanged"><option v-for="c in cities" :key="c.slug" :value="c.slug" :disabled="c.slug===right">{{c.name}}</option></select></label><label>城市二<select aria-label="城市二" v-model="right" @change="selectionChanged"><option v-for="c in cities" :key="c.slug" :value="c.slug" :disabled="c.slug===left">{{c.name}}</option></select></label><button :disabled="loading||cities.length<2||left===right">{{loading?'读取中…':'查看生活图鉴'}}</button></form><SaveComparePlan v-if="!loading && !error && !pendingSelection && rows.length" :left="left" :right="right"/><p v-if="paramNotice" role="status">{{paramNotice}}</p><nav v-if="cities.length>=2 && left && right" aria-label="对比城市阅读" class="city-return"><div v-for="slug in [left,right]" :key="slug"><RouterLink :to="cityLocation(slug)">返回 {{cities.find(c=>c.slug===slug)?.name}} 城市档案 ↗</RouterLink><RouterLink v-if="story(slug)" :to="'/explore/stories/'+slug">阅读 {{story(slug)?.city}} 住宅故事 ↗</RouterLink></div></nav><nav class="dimensions" aria-label="六维导航"><a v-for="row in rows" :key="row.code" :href="'#'+row.code" @click.prevent="focusDimension(row.code)">{{dimensionNames[row.code] ?? row.name}}</a></nav><p v-if="loading" role="status">正在读取城市资料…</p><div v-if="error" role="alert" class="compare-state" tabindex="-1"><p>{{error}}</p><button @click="retry">重试</button></div><p v-if="!loading&&!error&&!rows.length&&!pendingSelection" class="compare-state" tabindex="-1" role="status">暂时没有指标资料。</p><Transition name="content" mode="out-in"><div :key="left+right"><section v-for="(row,index) in rows" :id="row.code" :key="left+right+row.code" v-reveal class="compare-section" :class="row.code"><p>0{{index+1}} / {{states[row.status]}}</p><h2 tabindex="-1">{{row.name}}</h2><div class="pair"><article v-for="(side,n) in [row.left,row.right]" :key="n"><h3>{{cities.find(c=>c.slug===(n===0?left:right))?.name}}</h3><template v-if="side"><p v-if="side.textValue">{{side.textValue}}</p><div v-if="side.numericValue!==null" class="numeric-observation">
   <span>{{row.name}} · {{side.period}}</span>
   <strong class="number">{{side.numericValue}}</strong>
   <span>{{side.unit}}</span>

@@ -9,12 +9,14 @@ from upgrade_learning_cases_d1 import FINAL, fingerprint
 
 TARGETS = {
     'training': {
-        'schema versions': ("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", "2,3"),
+        'schema versions': ("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", "2,3,4"),
         'approved training inputs': ("SELECT COUNT(*),SUM(active),SUM(diagnosis_eligible),"
             "SUM(id BETWEEN 1 AND 10 AND active AND diagnosis_eligible),"
             "SUM(id BETWEEN 1001 AND 1030 AND active AND NOT diagnosis_eligible),"
             "(SELECT COUNT(*) FROM learning_card) FROM training_case", '40\t40\t10\t10\t30\t5'),
         'approved D1 text and eligibility': ('SELECT ' + fingerprint('training_case'), FINAL),
+        'personal workspace tables': ("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
+            "AND engine='InnoDB' AND table_name IN ('personal_favorite','personal_reading','personal_preference','personal_compare')", "4"),
     },
     'profile': {
         'schema versions': ("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", "1"),
