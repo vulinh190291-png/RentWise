@@ -24,3 +24,16 @@
 采用 Spring Cloud Alibaba 2025.0.0.0 BOM 解析的 Apache Seata 2.5.0，JDK 17、Spring Boot 3.5.16、JPA 与 MySQL 8。两个业务服务禁用 HTTP 自动绑定，各自校验本地连接确由 AT 代理管理。使用本机文件模式 TC，不在业务库间建立外键。参考 [AT 两阶段机制](https://seata.apache.org/docs/dev/mode/at-mode/)、[2.5.0 发行记录](https://github.com/apache/incubator-seata/releases/tag/v2.5.0) 和[本地协调器说明](../../tools/seata/README.md)。兼容性以实际双分支与数据复读为准。
 
 先按[运行指南](local-run.md)配置独立新库和当前构建，使用[升级与恢复说明](database-recovery.md#assessment-upgrade)核对 Learning V005 与 Profile V002。停止同一运行目录的本轮进程后执行 `python -B tools/verify_report_archive.py`。只在新建隔离库运行。验证器自管专用 HTTP 转发器，正常启动不带故障开关。它校验两次提交、首分支后失败、第二分支写后失败、响应丢失、过时版本、本人隔离与原答案不变。仅凭进程已启动或 HTTP 异常不能判定全局终态。
+
+## 2026-12-22 隔离初验
+
+真实 MySQL 8、两个业务 JVM、Gateway、Seata 2.5.0 和 Edge 通过同一次受管运行。第一轮在 G1 的浏览器启动阶段中断，补齐 Edge 系统安装路径白名单后重新执行四例，以下为运行 `a98505c0` 的完整结果。
+
+| 场景 | 事务中可观察到的分支 | TC 与两库复读 | 本人历史页面 |
+|---|---|---|---|
+| G1 正常保存 | Learning、Profile | COMMITTED，两个库各 1 条 | 200，原五主题 |
+| G2 丢弃响应体 | Learning、Profile | COMMITTED，GET 确认后 POST 重放仍各 1 条 | 200，原五主题 |
+| G3 写画像前中断 | Learning | ROLLED_BACK，两端 0 条 | 404，未归档 |
+| G4 画像已写、提交前中断 | Learning、Profile | ROLLED_BACK，两端 0 条 | 404，未归档 |
+
+四例校验分支事件与相应的 undo 记录，保留正常答题数据。账号 A 在失败后继续训练到版本 22，再保存版本 21 得到 409，旧档案版本 16 仍可复读。未模拟 TC 集群故障，G2 丢弃的是业务响应体，未断开 TC 的提交连接。

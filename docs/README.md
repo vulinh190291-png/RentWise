@@ -2,7 +2,7 @@
 
 [了解项目](#了解项目) · [运行项目](#运行项目) · [理解后端](#理解后端) · [查看 API](#查看-api) · [技术答辩](#技术答辩) · [继续开发](#继续开发)
 
-> 版本 1.0 · Status: Draft · Implementation: Not applicable · 工程 v0.4，开发集成基线 `d4ce3ec`。更新于 2026-12-04，依据当前源码、模块规格及已归档的验收记录。
+> 版本 1.0 · Status: Draft · Implementation: Not applicable · 工程 v0.4，个人空间已在开发分支 `54a7055` 集成，答辩候选独立维护。更新于 2026-12-22，依据当前源码、模块规格及已归档的验收记录。
 
 ## 了解项目
 
@@ -47,6 +47,8 @@ RentWise 帮助年轻人和迁居者认识居住环境、比较城市差异并�
 | [学习 DTO 与字段](engineering/api-v0.4.md#dto-字段与源码依据)，含诊断、训练、测评与画像 | [学习 Controller](../learning-service/src/main/java/com/rentwise/training/controller/) · [Profile 内部 Controller](../profile-service/src/main/java/com/rentwise/profilesvc/ProfileInternalController.java) |
 
 ## 技术答辩
+
+当前答辩以[可配置启动器](engineering/local-run.md#portable)为入口。升级前查[两库版本与恢复](engineering/database-recovery.md#assessment-upgrade)，Learning V005、Profile V002 均须匹配。演示时区分[答题同步与重试](engineering/backend-03-failure-recovery.md)和[测评报告跨库归档](engineering/report-archive.md)。协同组件见[本地 TC](../tools/seata/README.md)和[隔离 Nacos 工具](../tools/nacos_lab.py)。旧答辩机脚本仅作历史依据。
 
 演示前按运行指南确认模式、端口和就绪状态。讲解时可从双城比较和学习闭环挑选一条路线，先展示页面，再沿同一请求说明服务边界。Foundation 的联合业务验收和同批四包的 Compare 追踪补验记录了学习事实 10/1/5、五主题画像及三个版本均为 16 的结果。[运行与控制台入口](engineering/local-run.md) · [脱敏联合证据](architecture/current/v0.4.md#本地分布式追踪) · [Foundation 验收脚本](../tools/backend_foundation.py)
 
