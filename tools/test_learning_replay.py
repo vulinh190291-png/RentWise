@@ -85,17 +85,23 @@ class ReplayContracts(unittest.TestCase):
             c = {"RW_PROFILE_PORT": backend.server_port, "INTERNAL_API_KEY": "fixture", "RW_DB_SUFFIX": "test"}
             try:
                 with replay.profile_relay(c) as relay:
-                    def post(path, key="fixture"):
+                    def post(path, key="fixture", *, headers_only=False):
                         con = http.client.HTTPConnection("127.0.0.1", relay.port, timeout=4)
                         try:
-                            con.request("POST", path, iter([b"{}"]), {"X-Internal-Key": key}, encode_chunked=True)
-                            return con.getresponse().status
+                            # The relay rejects an invalid path or key before reading any body.
+                            # Sending more chunks after the 403 races socket close on Windows.
+                            body = None if headers_only else iter([b"{}"])
+                            con.request("POST", path, body, {"X-Internal-Key": key}, encode_chunked=not headers_only)
+                            with con.getresponse() as res:
+                                res.read()
+                                return res.status
                         finally:
                             con.close()
 
                     target = "/internal/profiles/2/sync"
-                    self.assertEqual(post(target, "wrong"), 403)
-                    self.assertEqual(post("/private"), 403)
+                    self.assertEqual(post(target, "wrong", headers_only=True), 403)
+                    self.assertEqual(post("/private", headers_only=True), 403)
+                    self.assertEqual(forwarded, [])
                     with relay.outage(2):
                         self.assertEqual(post(target), 503)
                         self.assertEqual(post("/internal/profiles/3/sync"), 200)
