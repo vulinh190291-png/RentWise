@@ -120,6 +120,21 @@ class LocalRunTest(unittest.TestCase):
             self.assertEqual(run.control("stop", "business", {"RW_RUN_DIR":tmp}), 1)
             self.assertFalse((home / "historic/stop.request").exists())
 
+    def test_status_during_atomic_replace_never_invents_an_offline_state(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run.time, "sleep"):
+            home = Path(tmp)
+            self.assertEqual(run.state(home), {})
+            run.write_state(home, {"status":"ready"})
+            with patch.object(Path, "read_text", side_effect=[PermissionError(), '{"status":"ready"}']):
+                self.assertEqual(run.state(home), {"status":"ready"})
+            with patch.object(Path, "read_text", side_effect=PermissionError()) as read:
+                with self.assertRaises(PermissionError):
+                    run.state(home)
+                self.assertEqual(read.call_count, 4)
+            with patch.object(Path, "read_text", return_value="invalid"):
+                with self.assertRaises(ValueError):
+                    run.state(home)
+
     def test_supervisor_stops_only_its_owned_children(self):
         # Real child process handles, fixture readiness; no Java, database or network.
         with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:

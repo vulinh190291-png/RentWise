@@ -75,7 +75,16 @@ def ownership(home):
 
 def state(home):
     path = home / "state.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    # Windows can deny the open briefly while the supervisor replaces state.json.
+    for retry in range(4):
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return {}
+        except PermissionError:
+            if retry == 3:
+                raise
+            time.sleep(.05)
 
 def write_state(home, record):
     tmp = home / "state.next"
