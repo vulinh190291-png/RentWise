@@ -1,19 +1,20 @@
 // Real service observation. Do not print request URLs, browser logs or key values.
 import assert from 'node:assert/strict'
+import {origin, visit} from './map-origin.mjs'
 import {createRequire} from 'node:module'
 import {mkdir,writeFile} from 'node:fs/promises'
 const require=createRequire(import.meta.url)
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const browser=await chromium.launch({channel:'msedge',headless:true})
 const out=process.env.UI_SCREENSHOT_DIR
-const results=[]
+const results=[{origin,browser:browser.version()}]
 const servicePaths=new Set()
 let districtRequests=0
 try {
  const page=await browser.newPage()
  page.on('request',r=>{const u=new URL(r.url());if(u.pathname.includes('/_AMapService/'))servicePaths.add(u.pathname);if(u.pathname.includes('/config/district'))districtRequests++})
  page.on('response',async r=>{if(r.url().includes('/_AMapService/')){try {const body=await r.text();const code=body.match(/infocode["':\s]+(\d{5})/);console.log(JSON.stringify({proxyStatus:r.status(),serviceCode:code?.[1] || 'none'}))}catch{}}})
- await page.goto('http://127.0.0.1:5174/explore')
+ await visit(page)
  for(const [width,height] of [[1440,900],[1024,768],[390,844],[320,740]].filter(([w])=>!process.env.MAP_WIDTH || Number(process.env.MAP_WIDTH)===w)) {
   await page.setViewportSize({width,height})
   if(await page.getByRole('button',{name:'返回城市列表'}).isVisible())await page.getByRole('button',{name:'返回城市列表'}).click()
@@ -75,7 +76,7 @@ try {
  }
  const failurePage=await browser.newPage()
  await failurePage.route('**/map-local/config',route=>route.fulfill({status:503,body:'unavailable'}))
- await failurePage.goto('http://127.0.0.1:5174/explore')
+ await visit(failurePage)
  await failurePage.getByRole('button',{name:'打开交互地图'}).click()
  await failurePage.locator('.city-map [role=alert]').waitFor()
  await failurePage.getByRole('button',{name:'重试地图'}).click()

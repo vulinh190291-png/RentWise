@@ -1,6 +1,7 @@
 // Injected adapters only: these assertions do NOT verify a real map SDK.
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
+import {visit} from './map-origin.mjs'
 const require=createRequire(import.meta.url)
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const browser=await chromium.launch({channel:'msedge',headless:true})
@@ -8,7 +9,7 @@ try {
  const page=await browser.newPage()
  const external=[]
  page.on('request',request=>{if(!['127.0.0.1','localhost'].includes(new URL(request.url()).hostname)) external.push(request.url())})
- await page.goto((process.env.UI_BASE_URL || 'http://127.0.0.1:5174')+'/explore')
+ await visit(page)
  await page.locator('.city-choice').first().waitFor()
  const result=await page.evaluate(async()=>{
   const {createMapSession}=await import('/src/data/mapSession.ts')

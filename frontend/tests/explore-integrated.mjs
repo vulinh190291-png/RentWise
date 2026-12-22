@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {visit} from './map-origin.mjs'
 import {createRequire} from 'node:module'
 import {mkdir} from 'node:fs/promises'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright')
@@ -17,7 +18,7 @@ async function ready(page) {
 try {
  for(const width of [1440,1024,390,320].filter(w=>!process.env.INTEGRATED_MOBILE_ONLY||w<768)) {
   const page=await browser.newPage({viewport:{width,height:900}})
-  await page.goto('http://127.0.0.1:5174/explore')
+  await visit(page)
   await page.getByRole('button',{name:'打开交互地图'}).click()
   await ready(page)
   assert.equal(await page.locator('.amap-city-button').count(),8)
