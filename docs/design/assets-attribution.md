@@ -76,3 +76,20 @@ Microsoft Edge 158.0.4370.61 运行本地 Vite 提供的公开页面。采集基
 - Living：Gabriel Beaudry，《NY loft bedroom》；[作品](https://commons.wikimedia.org/?curid=61724267)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。正文封面已按审核选择裁成 4:3，截图保留实际页面展示；见[Living 规格](living-v0.1.md)。
 
 均为真实浏览器渲染的公开静态内容，无账户登录态、JWT、密钥、地址栏、本机私人路径或数据库画面。首页是区域截图，另外两张为 1440px 模拟视口的全页截图；不能视为物理设备验证、地图运行证据或业务接口验收。原截图文件没有 PNG 文本/EXIF 元数据（本轮静态核对）；本轮不重新核验远程授权网页，沿用已审批逐图来源记录。
+
+## Compare 八城风光
+
+2026-12-23 逐一核对作品页并下载。仅用于 [Compare 住房建筑](compare-v0.1.md) 的城市环境配图，独立于 Explore 的住宅案例。图片与统计资料分别署名，照片拍摄时间与统计年份无关。
+
+北京采用原图，其余七城使用 Wikimedia Commons 提供的等比缩略图。保留原文件，网页按横向画框取景。下列许可允许商业展示和裁切，须注明作者、来源、许可与改动。涉及相同方式共享的照片，其改编图沿用原许可。页面展示信息见[配图清单](../../frontend/src/data/compareCityPhotos.ts)。
+
+| 城市与实景 | 作品与摄影作者 | 采用许可 | 仓库文件与尺寸 |
+| --- | --- | --- | --- |
+| 北京 · 国贸天际线 | [Guomao Skyline.jpg](https://commons.wikimedia.org/wiki/File:Guomao_Skyline.jpg) · 郭友柏 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [beijing.jpg](../../frontend/public/images/cityscapes/beijing.jpg) · 1600 × 1017 |
+| 上海 · 黄浦江与陆家嘴 | [Shanghai skyline Pudong.jpg](https://commons.wikimedia.org/wiki/File:Shanghai_skyline_Pudong.jpg) · Ernest Jourdier | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [shanghai.jpg](../../frontend/public/images/cityscapes/shanghai.jpg) · 1280 × 853 |
+| 广州 · 珠江与广州塔 | [Canton Tower 20220626.jpg](https://commons.wikimedia.org/wiki/File:Canton_Tower_20220626.jpg) · Tim Wu | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [guangzhou.jpg](../../frontend/public/images/cityscapes/guangzhou.jpg) · 1280 × 853 |
+| 苏州 · 苏州工业园区湖畔 | [Suzhou Industrial Park, Suzhou, Jiangsu.jpg](https://commons.wikimedia.org/wiki/File:Suzhou_Industrial_Park,_Suzhou,_Jiangsu.jpg) · 钉钉 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [suzhou.jpg](../../frontend/public/images/cityscapes/suzhou.jpg) · 1280 × 633 |
+| 厦门 · 隔海望世茂双塔 | [从鼓浪屿上看世茂海峡大厦.jpg](https://commons.wikimedia.org/wiki/File:从鼓浪屿上看世茂海峡大厦.jpg) · Liuxingy | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [xiamen.jpg](../../frontend/public/images/cityscapes/xiamen.jpg) · 1280 × 960 |
+| 丽江 · 万古楼远眺古城 | [1 lijiang old town 2012.jpg](https://commons.wikimedia.org/wiki/File:1_lijiang_old_town_2012.jpg) · chensiyuan | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [lijiang.jpg](../../frontend/public/images/cityscapes/lijiang.jpg) · 1280 × 420 |
+| 黄山 · 屯溪滨水城区 | [18858-Huangshan](https://commons.wikimedia.org/wiki/File:18858-Huangshan_%2845740265012%29.jpg) · xiquinhosilva · [原发布页](https://www.flickr.com/photos/xiquinho/45740265012/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [huangshan.jpg](../../frontend/public/images/cityscapes/huangshan.jpg) · 1280 × 853 |
+| 哈尔滨 · 松花江沿岸 | [哈尔滨和松花江.jpg](https://commons.wikimedia.org/wiki/File:哈尔滨和松花江.jpg) · EditQ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [harbin.jpg](../../frontend/public/images/cityscapes/harbin.jpg) · 1280 × 960 |

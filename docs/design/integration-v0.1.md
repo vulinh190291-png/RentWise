@@ -6,8 +6,17 @@
 > Project: RentWise v0.4 / Phase 02
 > Baseline: feat/integration-v0.4 / 01ac580（C实施起点，完整保留A/B）
 > Owner: 项目负责人
-> Updated: 2026-12-08
+> Updated: 2026-12-23
 > Source: 用户本轮范围、既有业务设计规格、当前Vue/CSS与实际浏览器前后对照
+
+## Living 与 Compare 摄影排版（2026-12-23）
+
+以下约定适用于 `feat/living-editorial-polish`（起点 `ad181c2`）。首页和 Explore 继续沿用原有构图。
+
+| 场景 | 摄影与署名 |
+| --- | --- |
+| [Living 专题](living-v0.1.md#视觉与交互) | 目录和同栏目预览按 4:3 取景，精选与阅读页主图保留原比例。段落插图复用已授权的 4:3 照片。署名独立于整图点击区域，键盘可展开。 |
+| [Compare 城市风光](assets-attribution.md#compare-八城风光) | 同一组城市使用 16:9 横幅，按各自拍摄主体调整取景位置。城市名、拍摄地点和许可随图展示，住宅资料及其来源单独排版。 |
 
 ## D2 实际使用约定（2026-12-08）
 

@@ -13,6 +13,14 @@ await page.route('**/api/content/**',async r=>{const u=new URL(r.request().url()
 for(const width of [1440,1024,390,320]){await page.setViewportSize({width,height:900});await page.goto(base+'/compare');await page.locator('.compare-section').last().waitFor();assert.equal(await page.locator('.compare-section').count(),6);for(const section of await page.locator('.compare-section').all())await section.scrollIntoViewIfNeeded();for(const img of await page.locator('img').all())await img.evaluate(e=>e.decode());await page.evaluate(()=>scrollTo(0,0));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);if(out){await mkdir(out,{recursive:true});await page.screenshot({path:`${out}/compare-fixture-${width}.png`,fullPage:true})}}
 await page.getByLabel('城市二').selectOption('suzhou');await page.waitForFunction(()=>document.querySelectorAll('.compare-section').length===0);await page.getByRole('button',{name:'查看生活图鉴'}).click();await page.locator('.compare-section').last().waitFor();assert.equal(await page.locator('a[href="/explore/stories/suzhou"]').count(),1)
 await page.getByLabel('城市二').selectOption('guangzhou');await page.getByRole('button',{name:'查看生活图鉴'}).click();await page.locator('.compare-section').last().waitFor();assert.equal(await page.locator('.number').count(),0)
+// A cityscape can be available even when the historical housing data is missing.
+const housing = page.locator('#housing')
+assert.equal(await housing.locator('.missing').count(), 1)
+assert.equal(await housing.locator('.cityscape').count(), 2)
+assert.match(await housing.locator('.cityscape img').last().getAttribute('alt'), /广州/)
+await housing.locator('summary').last().click()
+assert.equal(await housing.locator('.credit-details a:visible').count(), 2)
+await housing.locator('summary').last().click()
 // Synthetic numbers exercise rendering rules only; no synthetic values enter the database.
 const numeric={textValue:null,numericValue:123,period:'2025全年',unit:'元/人·年',scope:'夹具全市',method:'夹具住户调查',sourceTitle:'测试资料',sourceUrl:'https://example.invalid/',checkedAt:'2026-12-08'}
 for(const [status,right,label] of [
