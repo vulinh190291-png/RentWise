@@ -153,7 +153,9 @@ def collector(oap, directory, system):
             "org.apache.skywalking.oap.server.starter.OAPServerStartUp"], directory, system,
             {"SW_STORAGE": "h2", "SW_CORE_GRPC_HOST": "127.0.0.1", "SW_CORE_REST_HOST": "127.0.0.1",
              "SW_PROMQL": "-", "SW_LOGQL": "-", "SW_RECEIVER_AWS_FIREHOSE": "-",
-             "SW_CORE_PERSISTENT_PERIOD": "3"}))
+             # This lab only receives native Java Agent spans. Avoid bootstrapping
+             # the unrelated AWS / Kubernetes / gateway OTel metric models in H2.
+             "SW_OTEL_RECEIVER": "-", "SW_CORE_PERSISTENT_PERIOD": "3"}))
         ready("oap", 12800, process, directory)
         yield process
 

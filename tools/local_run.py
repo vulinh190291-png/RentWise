@@ -319,6 +319,15 @@ def supervise(c, mode, run_id, home):
                     continuing()
                     save(role + " startup")
                     env, spring = role_config(c, role, ports, mode == "demo")
+                    # Tomcat request timing only. Never collect paths, IPs, headers or bodies.
+                    if mode == "demo" and role in ("profile", "content"):
+                        spring.extend(["--server.tomcat.accesslog.enabled=true",
+                                       f"--server.tomcat.accesslog.directory={work.resolve()}",
+                                       f"--server.tomcat.accesslog.prefix={role}-status",
+                                       "--server.tomcat.accesslog.suffix=.txt",
+                                       "--server.tomcat.accesslog.rotate=false",
+                                       "--server.tomcat.accesslog.buffered=false",
+                                       "--server.tomcat.accesslog.pattern=%{begin:msec}t %m %s"])
                     agent = sky.agent_args(kit / "skywalking-agent", work, service, run_id) if mode == "demo" else []
                     proc = stack.enter_context(sky.java(role, ["-Xmx384m", f"-Dcsp.sentinel.log.dir={work / role}",
                         *agent, "-jar", str(jars[role]), "--server.address=127.0.0.1", f"--server.port={ports[role]}",

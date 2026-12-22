@@ -20,6 +20,15 @@ class LocalRunTest(unittest.TestCase):
                   **{k + "_USERNAME":"fixture" for k, _ in run.DB_KEYS.values()}}
         self.ports = run.configured_ports(self.c)
 
+    def test_collector_uses_native_agent_without_otel_infrastructure_rules(self):
+        with patch.object(run.sky, "java") as java, patch.object(run.sky, "ready") as ready:
+            with run.sky.collector(Path("oap"), Path("work"), {}):
+                env = java.call_args.args[-1]
+                self.assertEqual(env.get("SW_OTEL_RECEIVER"), "-")
+                self.assertNotEqual(env.get("SW_RECEIVER_TRACE"), "-")
+                self.assertNotEqual(env.get("SW_RECEIVER_REGISTER"), "-")
+                self.assertEqual(ready.call_args.args[1], 12800)
+
     def test_business_uses_existing_routes_and_separates_secrets(self):
         p, _ = run.role_config(self.c, "profile", self.ports, False)
         g, args = run.role_config(self.c, "gateway", self.ports, False)
