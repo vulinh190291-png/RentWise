@@ -105,6 +105,10 @@ Microsoft Edge 158.0.4370.61 运行本地 Vite 提供的公开页面。采集基
 
 其余六城的文化选读沿用[城市故事摄影](../product/explore/city-sources.md)及逐图许可。首页 Living 入口沿用《把窗边留给生活》的[封面与许可](../../frontend/src/data/windowFeature.ts)，Learn 入口复用上文公寓摄影。
 
+## Learn 登录页摄影
+
+2026-12-23 核验并下载 Kelly Sikkema 的[木桌上的笔记本、笔、耳机与咖啡](https://unsplash.com/photos/notebook-pen-headphones-and-coffee-on-a-wooden-desk-wl2qQ2JHMXA)。作品页标注免费 [Unsplash License](https://unsplash.com/license)，允许裁切、转换格式及商业展示。采用 Unsplash 提供的 1400 × 788 像素横向裁切版 [learn-desk.webp](../../frontend/public/images/learn-desk.webp)，仅用于共享登录页。Living 精选仍使用 Christian 的公寓摄影。
+
 ## Compare 页首插画与地理摄影
 
 2026-12-23 在 `feat/living-editorial-polish` 增补。[双城插画](../../frontend/public/images/compare-two-banks.webp)使用内置 image_gen 生成，以河流和桥串联山脚街区与临水公寓。按原尺寸 1942 × 809 转为 WebP。插画只作装饰，不对应具体城市或地形测绘结果。

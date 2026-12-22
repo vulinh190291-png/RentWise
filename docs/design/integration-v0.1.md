@@ -13,6 +13,8 @@
 
 本地分支 `feat/living-editorial-polish` 在 `1bd682c` 后增补 [Compare 预算分区、地理摄影与来源行](compare-v0.1.md#双城阅读与预算入口2026-12-23)。装饰性页首插画与实景摄影分开使用。
 
+Learn 与其他登录入口共用的登录页采用 [Kelly Sikkema 的书桌摄影](assets-attribution.md#learn-登录页摄影)。Living 精选沿用 Christian 的公寓室内照。
+
 从 Learn 进入的[登录页](../../frontend/src/views/auth/Login.vue)在主标题下加一行「租房合同学习指南 · 押金、维修与退租」，手机仍优先显示表单。登录返回和已登录用户的学习入口保持原样。本地 Edge 在 320、390、768、1024、1280、1440px 模拟视口检查文字与布局。
 
 ## Living 与 Compare 摄影排版（2026-12-23）

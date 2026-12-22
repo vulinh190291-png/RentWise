@@ -12,13 +12,11 @@ import {safeReturnTarget} from '../../router/returnTarget'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
-import {housingStories} from '../../data/housingShowcase'
 import '../../styles/learning.css'
 import { isAxiosError } from 'axios'
 import { User, Lock } from '@element-plus/icons-vue'
 import { useAuthStore } from '../../stores/auth'
 
-const photo = computed(() => housingStories.find(item => item.id === 'apartment')!)
 const router = useRouter()
 const route = useRoute()
 const returnTarget = computed(() => safeReturnTarget(route.query.redirect, router))
@@ -78,7 +76,11 @@ async function handleLogin() {
     <p class="learning-kicker">MY RENTWISE / YOUR OWN PACE</p>
     <h1>让每一次选择，<br>更有自己的把握。</h1>
     <p class="learn-guide">租房合同学习指南 · 押金、维修与退租</p>
-    <EditorialPhoto variant="feature" :src="photo.image" :alt="photo.alt" :width="photo.imageWidth" :height="photo.imageHeight" :author="photo.photographer" :source="photo.source" license="Unsplash License" license-url="https://unsplash.com/license" note="居住空间参考摄影 · 非可租房源" priority/>
+    <EditorialPhoto variant="feature" src="/images/learn-desk.webp" :width="1400" :height="788" priority
+      alt="木桌上的点阵笔记本，旁边放着笔、耳机和一杯咖啡"
+      author="Kelly Sikkema" source="https://unsplash.com/photos/notebook-pen-headphones-and-coffee-on-a-wooden-desk-wl2qQ2JHMXA"
+      license="Unsplash License" license-url="https://unsplash.com/license"
+      note="学习场景摄影，按页面横幅比例取景。"/>
     <p class="login-note">从读懂一条租约开始，慢慢建立自己的居住判断。</p>
   </section>
   <section id="login-form" class="login-side" tabindex="-1" aria-labelledby="login-title"><p class="learning-kicker">WELCOME BACK</p><h2 id="login-title">欢迎回来。</h2><p class="login-note">登录 My RentWise，继续你的学习旅程。</p>
