@@ -277,6 +277,16 @@ h3 { font-size:16px; font-weight:550; margin:0 0 12px; }
 @media(max-width:767px) {.intro { display:block; padding:24px 0; }.intro h1 { font-size:28px; }.intro h1 span { display:block; }.intro figure { margin-top:20px; }.intro :deep(.photo-frame) { width:100%; max-height:150px; }.desktop-break { display:none; }.section-heading { align-items:flex-start; flex-direction:column; gap:4px; padding-top:0; }.workspace { display:block; border-radius:16px; }.city-detail { display:none; padding:20px; }.detail-open .city-browser { display:none; }.detail-open .city-detail { display:block; }.city-choice { padding:18px 10px; } }
 
 .intro h1{text-wrap:balance}
+@media screen and (prefers-reduced-motion: no-preference) {
+ .intro > div { animation: explore-slide var(--rw-reveal) var(--rw-ease); }
+ .intro :deep(.photo-frame img) { animation: explore-pullback 540ms var(--rw-ease); }
+}
+@keyframes explore-slide {
+ from { opacity: .4; transform: translateX(clamp(-16px, -1.25vw, -8px)); }
+}
+@keyframes explore-pullback {
+ from { transform: translateX(-1%) scale(1.06); }
+}
 .count,.city-choice small{font-size:12px}
 .city-choice{transition:background-color var(--rw-fast),color var(--rw-fast)}
 @media(max-width:767px){.city-detail .sources :deep(a){min-height:44px}}

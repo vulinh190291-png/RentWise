@@ -9,6 +9,12 @@
 > Updated: 2026-12-23
 > Source: 用户本轮范围、既有业务设计规格、当前Vue/CSS与实际浏览器前后对照
 
+## Explore 与 Compare 页首动效（2026-12-23）
+
+在本地分支 `feat/living-editorial-polish` 的 `5e369e8` 基础上，[Explore](../../frontend/src/views/explore/Explore.vue) 的标题从左侧轻移，庭院照片在固定画框内由 106% 回到原尺寸。[Compare](../../frontend/src/views/compare/Compare.vue) 的文案与插画向两侧展开。横移随视口调整为 8–16px，持续 420ms，照片在 540ms 内归位。
+
+每次进入页面播放一次，选城和更新对比结果时不重播。地图、摄影署名和操作区保持静止。系统开启减少动态效果时直接展示最终布局。
+
 ## Compare 与 Learn 入口（2026-12-23）
 
 本地分支 `feat/living-editorial-polish` 在 `1bd682c` 后增补 [Compare 预算分区、地理摄影与来源行](compare-v0.1.md#双城阅读与预算入口2026-12-23)。装饰性页首插画与实景摄影分开使用。

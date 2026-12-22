@@ -301,6 +301,16 @@ const sections = computed(() => rows.value.map(row => {
   padding-block: clamp(24px, 2.5vw, 36px);
 }
 .compare-intro img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .compare-intro > div, .compare-intro > img {
+    animation: compare-open var(--rw-reveal) var(--rw-ease);
+  }
+  .compare-intro > div { --entry-x: clamp(8px, 1.25vw, 16px); }
+  .compare-intro > img { --entry-x: clamp(-16px, -1.25vw, -8px); }
+}
+@keyframes compare-open {
+  from { opacity: .4; transform: translateX(var(--entry-x)); }
+}
 .compare-intro h1 {
   font-size: clamp(32px, 4.5vw, 58px);
   font-weight: 500;
