@@ -1,5 +1,6 @@
 
 import axios from 'axios'
+import { clearPendingTraining } from '../stores/pendingTraining'
 
 const TOKEN_KEY = 'rentwise_access_token'
 
@@ -38,6 +39,7 @@ http.interceptors.response.use(
             const sameSession = current ? sent === 'Bearer ' + current : !sent
 
             if (status === 401 && !isAuthRequest && sameSession) {
+                clearPendingTraining()
                 sessionStorage.removeItem(TOKEN_KEY)
 
                 // 页面跳转会重置 Pinia 的内存状态

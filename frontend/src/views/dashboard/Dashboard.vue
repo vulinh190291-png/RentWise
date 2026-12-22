@@ -19,7 +19,7 @@ import AnswerHistory from '../../components/learning/AnswerHistory.vue'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
 import {useLearningReceipts} from '../../stores/learningReceipts'
 const receiptStore = useLearningReceipts()
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { getMyProfile, ProfileNotInitializedError } from '../../api/profile'
@@ -91,7 +91,12 @@ const weakestTopic = computed(() => {
 })
 
 // 获取学习画像和推荐
+let disposed = false
+onBeforeUnmount(() => { disposed = true })
 async function loadLearningData() {
+  const owner = authStore.token
+  const active = () => !disposed && owner === authStore.token
+  if (!owner || !active()) return
   dataLoading.value = true
   profileError.value = ''
   profileNotInitialized.value = false
@@ -101,8 +106,11 @@ async function loadLearningData() {
   recommendation.value = null
 
   try {
-    profile.value = await getMyProfile()
+    const currentProfile = await getMyProfile()
+    if (!active()) return
+    profile.value = currentProfile
   } catch (error) {
+    if (!active()) return
     profileNotInitialized.value = error instanceof ProfileNotInitializedError
     profileError.value = getErrorMessage(error)
     dataLoading.value = false
@@ -110,11 +118,12 @@ async function loadLearningData() {
   }
 
   try {
-    recommendation.value = await getNextTraining()
+    const next = await getNextTraining()
+    if (active()) recommendation.value = next
   } catch (error) {
-    recommendationError.value = getErrorMessage(error)
+    if (active()) recommendationError.value = getErrorMessage(error)
   } finally {
-    dataLoading.value = false
+    if (active()) dataLoading.value = false
   }
 }
 

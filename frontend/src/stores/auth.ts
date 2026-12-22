@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios'
 
 import { login as loginApi } from '../api/auth'
 import { getCurrentUser } from '../api/user'
+import { clearPendingTraining } from './pendingTraining'
 
 import type {
     CurrentUser,
@@ -30,6 +31,7 @@ export const useAuthStore = defineStore('auth', () => {
         try {
             const result = await loginApi(payload)
 
+            clearPendingTraining()
             token.value = result.accessToken
 
             sessionStorage.setItem(
@@ -65,6 +67,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     // 退出登录
     function logout() {
+        clearPendingTraining()
         token.value = null
         user.value = null
 
