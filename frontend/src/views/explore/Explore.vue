@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
 import {cityStories} from '../../data/cityStories'
+import { homeStoryCovers } from '../../data/homeStoryCovers'
 import {housingStories} from '../../data/housingShowcase'
 import SourceList from '../../components/content/SourceList.vue'
 import RelatedReading from '../../components/content/RelatedReading.vue'
@@ -28,6 +29,16 @@ const { query, selectedId, filtered, selected, selectCity } = useCitySelection(c
 const loading = ref(true)
 const failed = ref(false)
 const selectedStory = computed(() => cityStories.find(story => story.id === selected.value?.id))
+const portrait = computed(() => {
+  const story = selectedStory.value
+  if (!story) return
+  const cover = homeStoryCovers.get(story.id)
+  if (cover) return cover
+  const photo = story.image
+  if (!photo) return
+  const { src, alt, width, height, author, work, license, licenseUrl, changes, caption } = photo
+  return { src, alt, width, height, author, source: work, license, licenseUrl, note: caption + changes }
+})
 const detailOpen = ref(false)
 const mapNotice = ref(false)
 const courtyard = computed(() => housingStories.find(story => story.id === 'courtyard')!)
@@ -118,7 +129,7 @@ onBeforeUnmount(() => {
     <p role="status">当前宽度下地图审图信息可能显示不全。请横屏后打开地图，或直接使用城市目录。</p>
     <button class="text-button" @click="browseDirectory">浏览城市目录</button>
    </div>
-   <button v-else-if="!showMap && cities.length" class="rw-button" @click="detailOpen=false; showMap=true">打开交互地图</button>
+   <button v-else-if="!showMap && cities.length" class="rw-button open-map" @click="detailOpen=false; showMap=true">打开交互地图</button>
    <p v-if="cityNotice" role="status">{{cityNotice}}</p>
    <div class="workspace" :class="{ 'detail-open': detailOpen, 'map-open': showMap }" :aria-busy="loading">
    <CityMap v-if="showMap && cities.length" :cities="cities" :selected-id="selectedId" @select="selectFromMap" @fallback="browseDirectory" />
@@ -132,15 +143,42 @@ onBeforeUnmount(() => {
      </template>
     </section>
     <article v-if="!loading && !failed && selected" id="city-detail" class="city-detail" aria-labelledby="city-title">
-     <button class="text-button back" @click="back">返回城市列表</button>
-     <div class="detail-heading"><p class="rw-kicker">{{ selected.pinyin }} / 居住文化样本</p><h2 id="city-title" ref="title" tabindex="-1">{{ selected.name }}</h2><p>{{ selected.tag }}</p></div>
-     <RouterLink v-if="selectedStory" :to="`/explore/stories/${selected.id}`" class="text-button">阅读 {{selected.name}} 的住宅故事 ↗</RouterLink>
-     <RouterLink :to="compareLocation(selected.id)" class="text-button">将 {{selected.name}} 放入城市比较 ↗</RouterLink>
-     <div class="facts"><section><h3>地理与气候</h3><p>{{ selected.geography }}</p><p>{{ selected.climate }}</p><small>定性背景，不是实时天气或具体房屋环境评估。</small></section><section><h3>居住文化</h3><p>{{ selected.culture }}</p></section></div>
-     <section class="housing"><p class="rw-kicker">空间样本 / HISTORICAL CONTEXT</p><h3>{{ selected.housingTitle }}</h3><p>{{ selected.housing }}</p></section>
-     <section class="risk"><h3>把观察，带进租住选择。</h3><p>{{ selected.risk }}</p><small>RentWise 编辑提出的核对问题，非当地风险统计或法律意见。</small><RouterLink to="/dashboard">开始风险学习 <span aria-hidden="true">↗</span></RouterLink></section>
-     <details class="sources"><summary>资料来源与范围 · 核验 {{ selected.updatedAt }}</summary><p>内容为来源事实的简短整理。历史案例不代表全市当代住宅；未提供城市分级、房价、租金或出租房源。</p><SourceList :sources="selected.sources" suffix="（新窗口）" show-checked-at/></details>
-     <RelatedReading :key="selected.id" :items="livingForCity(selected.id)" title="从城市空间，读到日常生活。"/>
+     <header class="detail-heading">
+      <div class="city-heading">
+       <button class="text-button back" @click="back"><span aria-hidden="true">← </span>返回城市列表</button>
+       <p class="rw-kicker">{{ selected.pinyin }} / 城市档案</p>
+       <h2 id="city-title" ref="title" tabindex="-1">{{ selected.name }}</h2>
+       <p class="city-tag">{{ selected.tag }}</p>
+      </div>
+      <nav aria-label="延伸探索" class="city-actions">
+       <RouterLink v-if="selectedStory" :to="`/explore/stories/${selected.id}`"
+        :aria-label="`阅读 ${selected.name} 的住宅故事 ↗`">住宅故事 ↗</RouterLink>
+       <RouterLink :to="compareLocation(selected.id)" :aria-label="`将 ${selected.name} 放入城市比较 ↗`">城市比较 ↗</RouterLink>
+      </nav>
+      <EditorialPhoto v-if="portrait" :key="selected.id" v-bind="portrait" class="city-photo" variant="preview">
+       <template #label>
+        <span v-if="selected.id === 'harbin'">呼兰 · 萧红故居</span>
+        <span v-else-if="selected.id === 'lijiang'">玉湖村 · 洛克旧居</span>
+       </template>
+      </EditorialPhoto>
+     </header>
+     <div class="facts">
+      <section><h3>地理与气候</h3><p>{{ selected.geography }}{{ selected.climate }}</p></section>
+      <section><h3>居住文化</h3><p>{{ selected.culture }}</p></section>
+      <section class="housing"><h3>空间样本</h3><div><h4>{{ selected.housingTitle }}</h4><p>{{ selected.housing }}</p></div></section>
+     </div>
+     <section class="risk">
+      <h3>看房时，留意这些细节</h3>
+      <p>{{ selected.risk }}</p>
+      <small>编辑核对建议，不代表当地风险统计或法律意见。</small>
+      <RouterLink to="/dashboard">开始风险学习 <span aria-hidden="true">↗</span></RouterLink>
+     </section>
+     <details :key="'sources-' + selected.id" class="sources">
+      <summary>资料来源与范围 · 核验 {{ selected.updatedAt }}</summary>
+      <p>气候仅作背景参考，不提供实时天气或房屋环境评估。历史案例不代表全市当代住宅。未提供城市分级、房价、租金或出租房源。</p>
+      <SourceList :sources="selected.sources" suffix="（新窗口）" show-checked-at/>
+     </details>
+     <RelatedReading :key="selected.id" :items="livingForCity(selected.id)" title="延伸阅读 · Living"/>
     </article>
    </div>
   </main>
@@ -150,25 +188,96 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .explore { min-height:100vh; background:var(--rw-bg); color:var(--rw-ink); padding-bottom:24px; }
-a { color:inherit; text-underline-offset:5px; }.skip { position:absolute; top:-100px; left:16px; background:white; padding:16px; z-index:10; }.skip:focus { top:16px; }nav { display:flex; gap:28px; font-size:13px; }nav a { padding-block:14px; text-decoration:none; }
+a { color:inherit; text-underline-offset:5px; }.skip { position:absolute; top:-100px; left:16px; background:white; padding:16px; z-index:10; }.skip:focus { top:16px; }
 .intro { display:grid; grid-template-columns:1.5fr 1fr; gap:48px; align-items:center; padding:36px 0; }.intro h1 { font-size:clamp(28px,3.1vw,44px); font-weight:550; letter-spacing:-.05em; line-height:1.3; margin:20px 0; }.intro p:not(.rw-kicker) { font-size:14px; line-height:1.9; color:var(--rw-muted); }
 .section-heading { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:16px 0 24px; }.section-heading h2 { margin:8px 0 0; font-size:22px; font-weight:500; }.rw-kicker { color:var(--rw-muted); }.text-button { border:0; background:none; text-decoration:underline; text-underline-offset:5px; min-height:44px; padding:10px 4px; cursor:pointer; color:inherit; font-size:13px; }.notice { border:1px solid var(--rw-line); padding:24px; border-radius:16px; margin-bottom:24px; }.notice p { line-height:1.8; max-width:680px; }
 .workspace { display:grid; grid-template-columns:minmax(280px,.85fr) minmax(0,1.6fr); border:1px solid var(--rw-line); border-radius:24px; background:#fff; overflow:hidden; }.city-browser { padding:28px; background:#f0efe9; }.city-browser label { font-size:13px; display:block; margin-bottom:12px; }.search-row { position:relative; }input { width:100%; min-height:48px; padding:12px; border:1px solid #aaa99f; border-radius:8px; background:white; color:var(--rw-ink); } .clear { display:block; border:0; background:none; text-decoration:underline; padding:10px 0; min-height:44px; cursor:pointer; }.count { font-size:11px; color:var(--rw-muted); line-height:1.7; margin:18px 0; }.city-list { list-style:none; margin:0; padding:0; }.city-choice { width:100%; display:flex; align-items:center; gap:16px; text-align:left; padding:17px 12px; background:none; border:0; border-top:1px solid #d9d7cf; color:inherit; cursor:pointer; border-radius:4px; }.city-choice:hover { background:#e6e4db; }.city-choice[aria-pressed=true] { background:var(--rw-ink); color:white; border-color:transparent; }.city-choice > span:nth-child(2) { flex:1; }.city-choice strong { font-size:19px; font-weight:500; }.city-choice small { display:block; font-size:11px; line-height:1.6; margin-top:6px; }.number { font-size:11px; opacity:.8; }
-.city-detail { padding:28px 40px 36px; min-width:0; }.back { margin-bottom:8px; }.detail-heading { border-bottom:1px solid var(--rw-line); padding:4px 0 20px; }.detail-heading h2 { font-size:48px; letter-spacing:-.04em; font-weight:500; margin:12px 0; scroll-margin-top:24px; }.detail-heading > p:last-child { font-size:14px; color:var(--rw-muted); }.facts { display:grid; grid-template-columns:1fr 1fr; gap:28px; padding:24px 0; }h3 { font-size:16px; font-weight:600; margin:0 0 12px; }.city-detail p { font-size:14px; line-height:1.85; }.city-detail small { display:block; font-size:11px; color:var(--rw-muted); line-height:1.7; }.housing { border-top:1px solid var(--rw-line); padding:20px 0; }.housing h3 { font-size:24px; font-weight:500; }.risk { background:#f3f1eb; border-radius:14px; padding:24px; }.risk a { display:inline-block; margin-top:18px; font-size:13px; padding:10px 0; }.sources { border-top:1px solid var(--rw-line); margin-top:24px; padding-top:12px; font-size:12px; }.sources summary { padding-block:12px; cursor:pointer; line-height:1.7; }.sources p { font-size:12px; }.sources :deep(li) { margin:14px 0; overflow-wrap:anywhere; }.sources ul { padding-left:18px; }.sources :deep(a){color:inherit;text-underline-offset:5px}.sources :deep(small){display:block;font-size:12px;color:var(--rw-muted);line-height:1.7}.state { padding:24px 0; }.state p { font-size:14px; line-height:1.8; }
-.workspace.map-open { grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); align-items:start; }
+.open-map, .narrow-map { margin-bottom:20px; }
+.city-detail { container-type:inline-size; min-width:0; padding:24px 40px 28px; }
+.city-detail :is(h2,h3,h4,p) { margin:0; }
+.city-detail p { font-size:15px; line-height:1.9; }
+.city-detail small { display:block; font-size:13px; line-height:1.7; color:var(--rw-muted); }
+h3 { font-size:16px; font-weight:550; margin:0 0 12px; }
+.detail-heading {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,44%);
+ grid-template-rows:1fr auto;
+ column-gap:24px;
+ padding-bottom:16px;
+}
+.city-heading { align-self:center; }
+.city-heading .back { padding:0; font-size:14px; }
+.city-heading .rw-kicker { margin-top:16px; font-size:12px; font-weight:500; }
+.city-heading h2 { width:fit-content; margin:6px 0; font-size:44px; letter-spacing:-.04em; font-weight:500; scroll-margin-top:130px; }
+.city-heading .city-tag { font-size:17px; color:var(--rw-muted); }
+.city-actions { display:flex; gap:8px 20px; align-items:center; flex-wrap:wrap; padding:18px 0 12px; }
+.city-actions a, .risk a {
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ min-height:44px;
+ padding:10px 0;
+ color:var(--rw-ink);
+ font-size:14px;
+ text-decoration:underline;
+}
+.city-actions a:first-child {
+ border-radius:999px;
+ padding-inline:18px;
+ text-decoration:none;
+ color:var(--rw-surface);
+ background:var(--rw-ink);
+}
+.city-actions a:first-child:hover { background:#47463f; }
+.city-photo { grid-column:2; grid-row:1 / 3; width:100%; align-self:center; }
+.facts section {
+ display:grid;
+ grid-template-columns:130px minmax(0,1fr);
+ gap:12px;
+ padding:20px 0;
+ border-top:1px solid var(--rw-line);
+}
+.facts h3, .housing h4, .risk h3 { font-size:16px; line-height:1.8; font-weight:550; }
+.housing h4 { margin-bottom:4px; }
+.risk { background:var(--rw-bg); padding:20px 24px 10px; border-radius:var(--rw-radius-sm); }
+.risk p, .risk small, .risk a { margin-top:6px; }
+.sources { margin-top:12px; font-size:13px; }
+.sources summary { padding-block:12px; cursor:pointer; min-height:44px; line-height:1.7; color:var(--rw-muted); }
+.sources p { font-size:13px; }
+.sources :deep(ul) { padding-left:18px; }
+.sources :deep(li) { margin:12px 0; overflow-wrap:anywhere; }
+.sources :deep(a) { display:inline-block; color:inherit; padding-block:5px; text-underline-offset:5px; }
+.sources :deep(small) { display:block; font-size:12px; color:var(--rw-muted); line-height:1.7; }
+.city-detail .related-reading { margin-top:12px; padding:20px 0 0; }
+.city-detail :deep(.related-kicker) { display:none; }
+.city-detail :deep(.related-copy h2) { font-size:16px; font-weight:550; margin:0; }
+.city-detail :deep(.related-copy li) { padding:0; }
+.city-detail :deep(.related-copy h3) { margin:4px 0; }
+.state { padding:24px 0; }
+.state p { font-size:14px; line-height:1.8; }
+@container (max-width:540px) {
+ .detail-heading { display:block; }
+ .city-heading .rw-kicker { margin-top:12px; }
+ .city-heading h2 { display:inline-block; font-size:36px; margin-right:16px; }
+ .city-heading .city-tag { display:inline-block; font-size:15px; }
+ .city-actions { padding:12px 0 20px; }
+ .city-photo { margin-inline:auto; }
+ .facts section { grid-template-columns:minmax(0,1fr); gap:6px; padding:18px 0; }
+ .housing h4 { font-size:15px; font-weight:500; }
+ .risk { padding:16px 16px 8px; }
+}
+.workspace.map-open { grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; }
 .map-open :deep(.city-map) { grid-column:1; grid-row:1; min-width:0; margin:0; padding:16px; }
-.map-open .city-browser { grid-column:1; grid-row:2; padding:20px; }
+.map-open .city-browser { grid-column:1; grid-row:2; padding:20px; align-self:stretch; }
 .map-open .city-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
 .map-open .city-choice { padding:12px 8px; min-height:48px; gap:4px; }
 .map-open .city-choice strong { font-size:15px; }.map-open .city-choice small,.map-open .city-choice .number,.map-open .city-choice > span:last-child { display:none; }
 .map-open .city-detail { grid-column:2; grid-row:1 / span 2; padding:24px; }
-.map-open .facts { grid-template-columns:1fr; gap:16px; }
-@media(max-width:1100px) { .intro { gap:24px; }.city-browser { padding:20px; }.city-detail { padding:24px; }.facts { gap:18px; }.section-heading h2 { font-size:20px; } }
-@media(max-width:767px) {nav { gap:16px; font-size:12px; }.intro { display:block; padding:24px 0; }.intro h1 { font-size:28px; }.intro h1 span { display:block; }.intro figure { margin-top:20px; }.intro :deep(.photo-frame) { width:100%; max-height:150px; }.desktop-break { display:none; }.section-heading { align-items:flex-start; flex-direction:column; gap:4px; padding-top:0; }.workspace { display:block; border-radius:16px; }.city-detail { display:none; padding:20px; }.detail-open .city-browser { display:none; }.detail-open .city-detail { display:block; }.facts { grid-template-columns:1fr; gap:20px; }.detail-heading h2 { font-size:40px; }.risk { padding:20px; }.city-choice { padding:18px 10px; } }
+@media(max-width:1100px) { .intro { gap:24px; }.city-browser { padding:20px; }.city-detail { padding:24px; }.section-heading h2 { font-size:20px; } }
+@media(max-width:767px) {.intro { display:block; padding:24px 0; }.intro h1 { font-size:28px; }.intro h1 span { display:block; }.intro figure { margin-top:20px; }.intro :deep(.photo-frame) { width:100%; max-height:150px; }.desktop-break { display:none; }.section-heading { align-items:flex-start; flex-direction:column; gap:4px; padding-top:0; }.workspace { display:block; border-radius:16px; }.city-detail { display:none; padding:20px; }.detail-open .city-browser { display:none; }.detail-open .city-detail { display:block; }.city-choice { padding:18px 10px; } }
 
 .intro h1{text-wrap:balance}
-.count,.city-choice small,.city-detail small{font-size:12px}
-.city-detail p{line-height:1.95}.city-detail .sources :deep(a){display:inline-block;padding-block:5px}
+.count,.city-choice small{font-size:12px}
 .city-choice{transition:background-color var(--rw-fast),color var(--rw-fast)}
 @media(max-width:767px){.city-detail .sources :deep(a){min-height:44px}}
 

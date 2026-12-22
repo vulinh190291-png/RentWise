@@ -5,8 +5,16 @@
 > Implementation: Implemented（首批八城档案、空间样本与八篇故事已在本地分支接通）
 > Project version: v0.4 / Phase 03-B
 > Baseline: feat/phase03-explore-content；Explore 0.1 初版档案基线为 ffc2bd0
-> Updated: 2026-12-02
+> Updated: 2026-12-23
 > Source: 官方政府、文物、文旅、气象与 UNESCO 页面；逐项见下表及 JSON
+
+## 城市档案配图与排版（2026-12-23）
+
+本地分支 `feat/living-editorial-polish` 从 `a19201c` 继续调整[城市档案](../../../frontend/src/views/explore/Explore.vue)。宽栏并列展示城市名与街巷摄影，窄栏改为单栏。地理与气候、居住文化、空间样本依次分行，租住提醒和资料来源单列。选择城市后可直接进入住宅故事或带入城市比较。
+
+北京、上海、苏州沿用[首页三城封面](../../../frontend/src/data/homeStoryCovers.ts)与[许可记录](../../design/assets-attribution.md)。其余五城沿用下文的故事配图和原许可。八张图片均按仓库现有 4:3 画幅呈现，署名可展开查看作品、许可与处理说明。丽江另标玉湖村洛克旧居，哈尔滨另标呼兰萧红故居，便于与古城、道外的文字样本区分。
+
+Edge 通过[城市浏览检查](../../../frontend/tests/explore.mjs)和[横幅署名检查](../../../frontend/tests/explore-photo-credits.mjs)，覆盖八城配图、故事及比较链接、筛选、焦点恢复、图片异常与四档模拟视口。另在 768、1024、1440px 模拟地图配置请求返回 503，检查窄侧栏与目录布局。本轮未调用真实地图服务，未做物理设备验收。
 
 ## Phase 03-A/03-B 内容分工（2026-12-02）
 

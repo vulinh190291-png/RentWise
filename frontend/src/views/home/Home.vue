@@ -1,47 +1,200 @@
 <script setup lang="ts">
-import {vReveal} from '../../directives/reveal'
-import {computed} from 'vue'
-import {RouterLink} from 'vue-router'
-import {cityStories} from '../../data/cityStories'
-import {homeStoryCovers} from '../../data/homeStoryCovers'
-import {housingStories} from '../../data/housingShowcase'
+import { RouterLink } from 'vue-router'
+import { vReveal } from '../../directives/reveal'
+import { cityStories } from '../../data/cityStories'
+import { homeStoryCovers } from '../../data/homeStoryCovers'
+import { housingStories } from '../../data/housingShowcase'
+import { windowFeature } from '../../data/windowFeature'
+import { compareCityPhotos } from '../../data/compareCityPhotos'
 import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
+
 const featuredStories = cityStories.flatMap(story => {
   const cover = homeStoryCovers.get(story.id)
-  return cover ? [{story, cover}] : []
+  return cover ? [{ story, cover }] : []
 })
-const courtyard=computed(()=>housingStories.find(s=>s.id==='courtyard')!)
-const apartment=computed(()=>housingStories.find(s=>s.id==='apartment')!)
+function spacePhoto(id: string) {
+  const item = housingStories.find(story => story.id === id)!
+  return {
+    src: item.image, alt: item.alt, width: item.imageWidth, height: item.imageHeight,
+    author: item.photographer, source: item.source, license: 'Unsplash License',
+    licenseUrl: 'https://unsplash.com/license', note: '居住空间参考摄影，非房源。'
+  }
+}
+const courtyard = spacePhoto('courtyard')
+const apartment = spacePhoto('apartment')
+const skyline = { ...compareCityPhotos.get('shanghai')!, description: undefined }
 </script>
+
 <template>
-<div class="home">
+  <div class="home">
+    <main id="home-main" tabindex="-1" class="shell">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">A journal of places &amp; everyday life</p>
+          <h1 id="hero-title">读懂居住，<br>也读懂选择。</h1>
+          <p class="intro">从街巷走进房间，找找喜欢的生活。<br>比较两座城，也学会看懂一份租约。</p>
+          <div class="actions">
+            <RouterLink class="primary" to="/explore">探索城市 <span aria-hidden="true">↗</span></RouterLink>
+            <RouterLink class="text-link" to="/dashboard">开始风险学习 →</RouterLink>
+          </div>
+        </div>
+        <EditorialPhoto class="hero-photo" variant="feature" v-bind="courtyard" priority>
+          <template #label><span>法国乡间 · 树荫下的前院</span></template>
+        </EditorialPhoto>
+      </section>
 
+      <section id="explore" class="chapter" aria-labelledby="explore-heading">
+        <div v-reveal class="section-top">
+          <div>
+            <p class="eyebrow">01 / Explore</p>
+            <h2 id="explore-heading">每一座城，都有自己的生活方式。</h2>
+          </div>
+          <RouterLink class="text-link" to="/explore">探索全部八座城市 ↗</RouterLink>
+        </div>
+        <div class="city-editorial">
+          <article v-for="({ story, cover }, i) in featuredStories" :key="story.id" v-reveal="i" class="city">
+            <EditorialPhoto variant="preview" v-bind="cover">
+              <template #label><span>{{ story.city }}</span></template>
+            </EditorialPhoto>
+            <h3><RouterLink class="photo-link" :to="'/explore/stories/' + story.id">{{ story.title }} <span aria-hidden="true">↗</span></RouterLink></h3>
+            <p class="deck">{{ story.deck }}</p>
+          </article>
+        </div>
+      </section>
 
- <main id="home-main" tabindex="-1" class="shell">
-  <section class="hero" aria-labelledby="hero-title"><div class="hero-copy"><p class="eyebrow">A JOURNAL OF PLACES & EVERYDAY LIFE</p><h1 id="hero-title">读懂居住，<br>也读懂选择。</h1><p class="intro">一座城的街巷，一扇窗里的日常。<br>从看见喜欢的生活，走向更有把握的选择。</p><div class="actions"><RouterLink class="primary" to="/explore">探索城市 <span aria-hidden="true">↗</span></RouterLink><RouterLink class="text-link" to="/dashboard">开始风险学习 →</RouterLink></div><p class="hero-foot">城市文化 · 居住灵感 · 租房风险学习</p></div><EditorialPhoto class="hero-photo" variant="feature" :src="courtyard.image" :alt="courtyard.alt" :width="courtyard.imageWidth" :height="courtyard.imageHeight" :author="courtyard.photographer" :source="courtyard.source" license="Unsplash License" license-url="https://unsplash.com/license" note="空间观察 / 法国乡间住宅，非房源" priority /></section>
-  <section id="explore" class="chapter" aria-labelledby="explore-heading"><div v-reveal class="section-top"><div><p class="eyebrow">01 / EXPLORE</p><h2 id="explore-heading">每一座城，都有自己的生活方式。</h2></div><RouterLink class="text-link" to="/explore">探索全部八座城市 ↗</RouterLink></div><p class="section-intro">从一处真实的建筑开始，读街巷、材料与日常之间的联系。</p><div class="city-editorial"><article v-for="({story, cover},i) in featuredStories" :key="story.id" v-reveal="i" class="city"><EditorialPhoto variant="preview" v-bind="cover" /><div class="city-copy"><p class="eyebrow">0{{i+1}} / {{story.city}}</p><h3><RouterLink :to="`/explore/stories/${story.id}`">{{story.title}} <span aria-hidden="true">↗</span></RouterLink></h3><p>{{story.deck}}</p></div></article></div></section>
-  <section id="living" v-reveal class="chapter living" aria-labelledby="living-heading"><EditorialPhoto variant="feature" :src="apartment.image" :alt="apartment.alt" :width="apartment.imageWidth" :height="apartment.imageHeight" :author="apartment.photographer" :source="apartment.source" license="Unsplash License" license-url="https://unsplash.com/license" note="灵感参考摄影 / 非可租房源" /><div class="living-copy"><p class="eyebrow">02 / LIVING</p><h2 id="living-heading">给日常，<br>留一点喜欢的空间。</h2><p>从一处光线、一张餐桌，到室内外的连接。从空间、生活方式与日常物件，阅读居住灵感专题。</p><p class="quiet">原创编辑示例，没有商品推荐、交易或房源服务。</p><RouterLink class="text-link" to="/living">阅读 Living 专题 ↗</RouterLink></div></section>
-  <section id="tools" class="chapter" aria-labelledby="tools-heading"><div v-reveal class="section-top"><div><p class="eyebrow">03 / TOOLS FOR THOUGHTFUL CHOICES</p><h2 id="tools-heading">喜欢之后，也需要认真想一想。</h2></div></div><div class="tools"><article v-reveal><p class="eyebrow">COMPARE <span class="status">生活图鉴</span></p><h3>让选择，更有条理。</h3><p>从六个生活维度并列阅读城市资料。明确来源与缺失，不做城市评分排名。</p><RouterLink class="text-link" to="/compare">打开城市生活图鉴 ↗</RouterLink></article><article v-reveal="1" class="learn"><p class="eyebrow">LEARN / 已可使用</p><h3>签约之前，先练习识别风险。</h3><p>从初始诊断开始，了解薄弱项，再通过训练与阶段测评，练习辨认租约中值得追问的细节。</p><RouterLink class="primary" to="/dashboard">开始风险学习 <span aria-hidden="true">↗</span></RouterLink><small>需要登录 · 用于教育，不构成法律意见</small></article></div></section>
- </main>
+      <section id="living" v-reveal class="chapter living" aria-labelledby="living-heading">
+        <EditorialPhoto variant="feature" v-bind="windowFeature.cover" />
+        <div class="living-copy">
+          <p class="eyebrow">02 / Living</p>
+          <h2 id="living-heading">{{ windowFeature.title }}。</h2>
+          <p class="deck">{{ windowFeature.deck }}</p>
+          <div class="actions">
+            <RouterLink class="primary" :to="'/living/' + windowFeature.slug">阅读本篇 <span aria-hidden="true">↗</span></RouterLink>
+            <RouterLink class="text-link" to="/living">全部居住灵感 ↗</RouterLink>
+          </div>
+        </div>
+      </section>
 
-</div>
+      <section id="tools" class="chapter" aria-labelledby="tools-heading">
+        <div v-reveal class="section-top">
+          <div>
+            <p class="eyebrow">03 / Compare &amp; Learn</p>
+            <h2 id="tools-heading">从喜欢的城市，到住下来的决定。</h2>
+          </div>
+        </div>
+        <div class="tools">
+          <article v-reveal>
+            <EditorialPhoto variant="preview" v-bind="skyline">
+              <template #label><span>Compare · 城市比较</span></template>
+            </EditorialPhoto>
+            <h3>换一座城，一天会怎么过？</h3>
+            <p class="deck">沿江的风景、上班的路、每月的开销。选两座城市，看看生活里的差别，再用自己的收入和支出算一份预算。</p>
+            <RouterLink class="text-link photo-link" to="/compare">打开城市生活图鉴 ↗</RouterLink>
+          </article>
+          <article v-reveal="1" class="learn">
+            <EditorialPhoto variant="preview" v-bind="apartment">
+              <template #label><span>Learn · 租房学习</span></template>
+            </EditorialPhoto>
+            <h3>搬进去以后，谁来修厨房的水管？</h3>
+            <p class="deck">从一次租房风险诊断开始，练习核对押金、维修与退租约定。回看答题记录，把没问清楚的事带到签约前。</p>
+            <RouterLink class="text-link photo-link" to="/dashboard">开始风险学习 ↗</RouterLink>
+            <small>需登录 · 仅供学习</small>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
 </template>
-<style scoped>
-.home{background:var(--rw-bg);color:var(--rw-ink)}.shell{width:min(1280px,calc(100% - 96px));margin:auto}.skip:focus{top:10px}a{color:inherit;text-underline-offset:5px}.hero{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:56px;padding:64px 0 72px}.eyebrow{font-size:10px;letter-spacing:.13em;line-height:1.8;color:#706d65}.hero h1{font-size:clamp(38px,4.5vw,66px);line-height:1.25;font-weight:500;letter-spacing:-.05em;margin:30px 0 24px}.intro{font-size:16px;line-height:2;color:#656159}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:22px;margin:32px 0}.primary{display:inline-flex;align-items:center;justify-content:space-between;gap:28px;background:var(--rw-ink);color:#fff;border-radius:999px;padding:15px 24px;text-decoration:none;font-size:13px;min-height:48px}.primary:hover{background:#47463f}.text-link{font-size:13px;display:inline-block;padding:14px 0}.hero-foot{font-size:10px;color:#79756b;letter-spacing:.12em;margin-top:42px}.chapter{padding:64px 0;border-top:1px solid var(--rw-line);scroll-margin-top:24px}.section-top{display:flex;justify-content:space-between;gap:28px;align-items:end}h2{font-size:clamp(27px,2.5vw,36px);line-height:1.45;font-weight:500;letter-spacing:-.035em;margin:14px 0}h3{font-size:25px;font-weight:500;line-height:1.45;margin:12px 0 18px}.section-intro{font-size:14px;line-height:1.9;color:#706d65;margin-bottom:36px}.city-editorial{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:32px;align-items:start}.city:nth-child(2){padding-top:56px}.city:nth-child(3){padding-top:112px}.city-copy{padding:22px 0}.city h3 a{text-decoration:none}.city h3 span{font-size:17px}.city-copy>p:not(.eyebrow){font-size:13px;line-height:1.95;color:#656159}.living{display:grid;grid-template-columns:1.2fr 1fr;gap:72px;align-items:center}.living-copy>p:not(.eyebrow){font-size:14px;line-height:2;max-width:390px}.living h2{font-size:clamp(30px,3vw,44px)}.quiet{color:#79756b;font-size:12px!important}.tools{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:32px}.tools article{padding:32px 48px 32px 0}.tools article+article{border-left:1px solid var(--rw-line);padding:32px 0 32px 48px}.tools p:not(.eyebrow){font-size:14px;line-height:2;max-width:450px;color:#656159}.tools .primary{margin:14px 0}.tools small{display:block;font-size:10px;color:#79756b}
-@media(max-width:1100px){.shell{width:calc(100% - 64px)}.hero{gap:32px}.city-editorial{gap:24px}.living{gap:36px}.hero h1{font-size:44px}}
-@media(max-width:767px){.shell{width:calc(100% - 40px)}.hero{display:flex;flex-direction:column;align-items:stretch;padding:36px 0 40px;gap:28px}.hero h1{font-size:42px;margin:22px 0}.intro{font-size:14px}.actions{gap:20px;margin:24px 0}.hero-foot{margin:24px 0 0}.chapter{padding:40px 0}.section-top{display:block}.city-editorial{display:block}.city:nth-child(n){padding:0 0 24px}.city-copy{padding:18px 0}.living{display:flex;flex-direction:column-reverse;gap:24px}.living h2{font-size:32px}.tools{display:block;margin-top:16px}.tools article,.tools article+article{padding:24px 0;border-left:0}.tools article+article{border-top:1px solid var(--rw-line)}.eyebrow{font-size:9px}.primary{padding:14px 20px}.hero-photo{width:100%}}
-/* Editorial hierarchy: keep the asymmetric photography and original image ratios. */
-.eyebrow{font-size:11px;color:var(--rw-muted)}
-.hero-foot,.tools small{font-size:12px;line-height:1.85;color:var(--rw-muted)}
-.city-copy>p:not(.eyebrow){font-size:15px;line-height:1.9}
-.section-intro{font-size:16px;max-width:620px}
-.chapter{padding-block:var(--rw-section-space)}
-.city h3{font-size:clamp(23px,2vw,28px);text-wrap:balance}
-.hero h1,.living h2,.section-top h2{text-wrap:balance}
-.primary{transition:background var(--rw-fast),box-shadow var(--rw-fast)}
-.primary:active{box-shadow:inset 0 0 0 2px #ffffff55}
-.text-link,.city h3 a{text-decoration-thickness:1px;transition:text-decoration-color var(--rw-fast)}
-.city h3 a:hover{text-decoration:underline;text-underline-offset:6px}
-@media(max-width:767px){.section-intro{font-size:15px}.city-copy{padding:18px 0 8px}.city:nth-child(n){padding-bottom:32px}.hero-foot{font-size:12px}}
 
+<style scoped>
+.home { color: var(--rw-ink); }
+h1, h2, h3, p { margin: 0; }
+.home :is(h1, h2, h3) { font-weight: 500; letter-spacing: -.035em; line-height: 1.4; text-wrap: balance; }
+.home a { color: inherit; text-underline-offset: 5px; }
+.hero, .living {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr);
+  gap: clamp(36px, 5vw, 76px);
+  align-items: center;
+}
+.hero { padding: clamp(36px, 4vw, 60px) 0 clamp(32px, 3.6vw, 56px); }
+.hero-copy { padding-bottom: 36px; }
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-transform: uppercase;
+  color: var(--rw-muted);
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: .15em;
+}
+.eyebrow::before { content: ''; width: 32px; height: 1px; background: currentColor; }
+.hero h1 { font-size: clamp(46px, 5vw, 72px); line-height: 1.22; letter-spacing: -.055em; margin: 26px 0; }
+.intro, .deck { color: var(--rw-muted); font-size: 16px; line-height: 1.9; }
+.intro, .living .deck { font-size: 17px; }
+.actions { display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; margin-top: 32px; }
+.primary, .text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+.home .primary { min-height: 50px; padding: 12px 24px; gap: 28px; color: white; border-radius: 99px; text-decoration: none; }
+.home .primary:hover { background: #454540; }
+.primary span { font-size: 18px; }
+.chapter { border-top: 1px solid var(--rw-line); padding-block: var(--rw-section-space); }
+.section-top { display: flex; gap: 16px; justify-content: space-between; align-items: end; margin-bottom: 36px; }
+.section-top .text-link { flex-shrink: 0; }
+h2 { font-size: clamp(28px, 2.6vw, 38px); margin-top: 14px; }
+.city-editorial, .tools { display: grid; gap: clamp(24px, 3vw, 44px); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.city, .tools article { position: relative; min-width: 0; }
+.home :deep(figcaption) { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
+.home :deep(figcaption > span) { margin-right: auto; color: var(--rw-ink); font-size: 14px; }
+.home :deep(.photo-credit) { position: relative; z-index: 2; max-width: 100%; }
+.home :deep(.credit-details a) { display: inline-block; }
+h3 { font-size: clamp(21px, 1.65vw, 25px); margin: 12px 0; }
+.city h3 a { text-decoration: none; }
+.city h3 span { font-size: .75em; }
+.photo-link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.photo-link:focus-visible::after { outline: 2px solid var(--rw-focus); outline-offset: 4px; }
+.city :deep(.photo-frame), .tools :deep(.photo-frame) { overflow: hidden; background: var(--rw-sand); }
+.city :deep(img), .tools :deep(img) { transition: transform var(--rw-slow) var(--rw-ease); }
+@media (hover: hover) {
+  article:has(.photo-link:hover) :deep(img) { transform: scale(1.025); }
+  .city h3 a:hover { text-decoration: underline; }
+}
+.living { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(36px, 8vw, 120px); }
+.living h2 { font-size: clamp(32px, 3.2vw, 47px); margin: 24px 0; }
+.living .deck { max-width: 25em; }
+.tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tools .photo-preview { max-width: none; }
+.tools :deep(.photo-frame) { aspect-ratio: 16 / 9; }
+.tools :deep(img) { object-fit: cover; object-position: var(--city-position, center); }
+.tools h3 { font-size: clamp(22px, 2vw, 29px); }
+.tools .deck { max-width: 34em; }
+.tools .text-link { margin-top: 12px; }
+.tools small { font-size: 13px; margin-left: 18px; color: var(--rw-muted); }
+@media (max-width: 1100px) {
+  .intro, .living .deck, .deck { font-size: 15px; }
+  .hero { grid-template-columns: 1fr 1.16fr; }
+  .actions { gap: 10px 16px; }
+  .home .primary { gap: 14px; padding-inline: 18px; }
+  .city :deep(figcaption) { display: block; }
+  .city :deep(figcaption > span) { display: block; margin: 4px 0; }
+}
+@media (max-width: 767px) {
+  .hero, .living, .city-editorial, .tools { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .hero-copy { padding: 0; }
+  .hero h1 { font-size: clamp(38px, 11vw, 50px); margin: 20px 0; }
+  .eyebrow { font-size: 11px; gap: 10px; }
+  .eyebrow::before { width: 24px; }
+  .section-top { display: block; margin-bottom: 22px; }
+  h2 { font-size: 26px; }
+  .intro { max-width: 25em; }
+  .actions { margin-top: 20px; }
+  .home .primary, .text-link { font-size: 14px; }
+  .city .photo-preview { max-width: none; }
+  .city :deep(figcaption) { display: flex; }
+  h3 { margin-top: 8px; }
+  .living-copy { grid-row: 1; }
+  .living h2 { margin: 14px 0; }
+  .living .deck { max-width: none; }
+  .tools small { display: inline-block; margin-left: 10px; }
+}
 </style>
