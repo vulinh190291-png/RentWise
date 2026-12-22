@@ -82,7 +82,14 @@ class LocalRunTest(unittest.TestCase):
             run.archive_port(dict(c, RW_SEATA_ENABLED='false'), self.ports, True)
 
     def test_checks_new_schema_on_both_participants(self):
-        with patch.object(run, "require_port_free"), patch.object(run, "mysql_check") as db, patch.object(run,"applications"):
+        # Schema preflight is exercised before npm ci on a fresh checkout.
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
+                patch.object(run.shutil, "which", return_value="fixture"), \
+                patch.object(run, "require_port_free"), patch.object(run, "mysql_check") as db, \
+                patch.object(run, "applications"):
+            vite = Path(tmp) / "frontend/node_modules/vite/bin/vite.js"
+            vite.parent.mkdir(parents=True)
+            vite.touch()
             run.check(self.c, self.ports, False)
         self.assertIn("2,3,4,5", db.call_args_list[0].args[-1])
         self.assertIn("1,2", db.call_args_list[1].args[-1])
