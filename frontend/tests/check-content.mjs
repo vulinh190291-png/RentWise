@@ -76,6 +76,13 @@ try {
   assert.equal(livingArticles.filter(a=>a.featured).length,1,'Living directory needs one featured article')
   for(const [id,p] of homeStoryCovers){assert.ok(stories.has(id),'home cover unknown story '+id);photo(p,'homeStoryCovers/'+id)}
   const {compareCityPhotos}=await load('compareCityPhotos')
+  const {landscapes}=await load('compareLandscapes')
+  assert.deepEqual(new Set(landscapes.keys()),cityIds,'Compare needs one landscape per city')
+  for(const [slug,image] of landscapes) {
+    photo(image,'landscapes/'+slug)
+    required(image.description,'landscapes/'+slug+'.description')
+    assert.notEqual(image.src,compareCityPhotos.get(slug)?.src)
+  }
   assert.deepEqual(new Set(compareCityPhotos.keys()),cityIds,'Compare needs one cityscape per city')
   for (const [slug,p] of compareCityPhotos) {
     photo(p,'compareCityPhotos/'+slug)

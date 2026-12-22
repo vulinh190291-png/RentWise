@@ -16,6 +16,14 @@ for(const width of [1440,1024,390,320]){await page.setViewportSize({width,height
   await page.waitForFunction(el=>el.hasAttribute('src'),await img.elementHandle())
   await img.evaluate(e=>e.decode())
   }await page.evaluate(()=>scrollTo(0,0));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);if(out){await mkdir(out,{recursive:true});await page.screenshot({path:`${out}/compare-fixture-${width}.png`,fullPage:true})}}
+const geography = page.locator('#geography')
+await page.locator('.compare-intro img').evaluate(el=>el.decode())
+await geography.getByText(data[0].climate,{exact:false}).waitFor()
+assert.doesNotMatch(await geography.innerText(),/统计时期|单位 \/ 口径|定性描述|UNSPECIFIED/)
+assert.equal(await geography.locator('.geography-source time').count(),2)
+await geography.locator('summary').first().click()
+assert.equal(await geography.locator('.credit-details a:visible').count(),2)
+await geography.locator('summary').first().click()
 await page.getByLabel('城市二').selectOption('suzhou');await page.waitForFunction(()=>document.querySelectorAll('.compare-section').length===0);await page.getByRole('button',{name:'查看生活图鉴'}).click();await page.locator('.compare-section').last().waitFor();assert.equal(await page.locator('.city-return a[href="/explore/stories/suzhou"]').count(),1)
 await page.getByLabel('城市二').selectOption('guangzhou');await page.getByRole('button',{name:'查看生活图鉴'}).click();await page.locator('.compare-section').last().waitFor();assert.equal(await page.locator('.number').count(),0)
 // Contemporary housing notes are independent of missing or historical API text.
@@ -29,16 +37,27 @@ assert.match(await housing.locator('.cityscape img').last().getAttribute('alt'),
 await housing.locator('summary').last().click()
 assert.equal(await housing.locator('.credit-details a:visible').count(), 2)
 await housing.locator('summary').last().click()
-for(const [l,r] of [['shanghai','beijing'],['huangshan','lijiang'],['beijing','lijiang']]){
+for(const [l,r] of [['shanghai','beijing'],['huangshan','lijiang'],['beijing','lijiang'],['suzhou','harbin'],['guangzhou','xiamen']]){
   await page.goto(base+'/compare?left='+l+'&right='+r)
   await page.locator('#culture h2').waitFor()
+  for(const [i,slug] of [l,r].entries()){
+    const city=data.find(c=>c.id===slug)
+    const card=geography.locator('article').nth(i)
+    await card.getByText(city.climate,{exact:false}).waitFor()
+    assert.equal(await card.locator('.geography-source a').getAttribute('href'),city.sources[0].url)
+    const img=card.locator('img')
+    await img.scrollIntoViewIfNeeded()
+    await page.waitForFunction(el=>el.hasAttribute('src'),await img.elementHandle())
+    await img.evaluate(el=>el.decode())
+    assert.equal(await img.getAttribute('src'),'/images/geography/'+slug+'.jpg')
+  }
   const commute=page.locator('#transport')
   assert.equal(await commute.locator('meter,.number').count(),0)
   const routes=[l,r].filter(c=>['lijiang','huangshan'].includes(c)).length
   assert.equal(await commute.locator('.route-example .missing').count(),routes)
   assert.equal(await commute.locator('.commute-values').count(),2-routes)
   assert.equal(await commute.locator('a[href*="huiyan.baidu.com"]').count(),routes===2?0:1)
-  if(!routes){
+  if(l==='shanghai'){
     assert.deepEqual(await commute.locator('strong').allTextContents(),['37.17','10.09','41.96','12.21'])
     assert.match(await housing.locator('h4').first().textContent(),/黄浦江/)
     assert.match(await housing.locator('h4').last().textContent(),/国贸/)
@@ -49,6 +68,16 @@ for(const [l,r] of [['shanghai','beijing'],['huangshan','lijiang'],['beijing','l
     assert.equal(await culture.locator('.reading-sources a').count(),5)
   }
 }
+// Optional media and the directory can fail independently of the API and calculator.
+await page.route('**/images/geography/beijing.jpg',r=>r.fulfill({status:404}),{times:1})
+await page.route('**/data/explore-cities.json',r=>r.fulfill({status:503}),{times:1})
+await page.goto(base+'/compare?left=beijing&right=lijiang')
+await geography.locator('article').first().scrollIntoViewIfNeeded()
+await geography.locator('.fallback').waitFor()
+assert.match(await geography.innerText(),/华北平原/)
+assert.equal(await geography.locator('.geography-source a').count(),1)
+assert.equal(await geography.locator('article').last().locator('.missing').count(),1)
+assert.equal(await page.locator('.dimensions a').count(),6)
 // Synthetic numbers exercise rendering rules only; no synthetic values enter the database.
 const numeric={textValue:null,numericValue:123,period:'2025全年',unit:'元/人·年',scope:'夹具全市',method:'夹具住户调查',sourceTitle:'测试资料',sourceUrl:'https://example.invalid/',checkedAt:'2026-12-08'}
 for(const [status,right,label] of [

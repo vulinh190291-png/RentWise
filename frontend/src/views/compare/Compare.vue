@@ -7,6 +7,8 @@ import {cityLocation,learningFromCompare} from '../../data/crossBusiness'
 import RelatedReading from '../../components/content/RelatedReading.vue'
 import {cityStories} from '../../data/cityStories'
 import { readingFor, commuteReport, commuteSamples, transitExamples } from '../../data/compareReadings'
+import { landscapes } from '../../data/compareLandscapes'
+import { loadCities, type ExploreCity } from '../../data/explore'
 import PersonalBudget from '../../components/compare/PersonalBudget.vue'
 import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
 import SaveComparePlan from '../../components/workspace/SaveComparePlan.vue'
@@ -64,22 +66,57 @@ async function retry() {
  comparePage.value?.querySelector<HTMLElement>('.compare-section h2, .compare-state')?.focus({preventScroll:true})
 }
 watch(()=>[route.query.left,route.query.right,route.query.from],()=>{if(route.path==='/compare')void load()})
-onMounted(load);onUnmounted(()=>{controller?.abort()})
+// The city directory adds context only. It must not block the live comparison or the budget.
+const profiles = ref<ExploreCity[]>([])
+const profileRequest = new AbortController()
+onMounted(async () => {
+  void load()
+  try {
+    profiles.value = await loadCities(profileRequest.signal)
+  } catch {
+    // Keep the API text and its own source if the optional directory is unavailable.
+  }
+})
+onUnmounted(() => { controller?.abort(); profileRequest.abort() })
 const story = (slug: string) => cityStories.find(s => s.id === slug)
+
+function geographyFor(slug: string, value: Value | null) {
+  const profile = profiles.value.find(city => city.id === slug)
+  const reference = profile?.sources[0]
+  // Only combine climate and geography when the same reference supports both.
+  const observation = value?.textValue?.trim() ? value : null
+  const sameSource = !observation || observation.sourceUrl === reference?.url
+  // Some Explore entries append their housing example after the geographic description.
+  const text = observation?.textValue || profile?.geography.split('；')[0]
+  const source = observation
+    ? { title: observation.sourceTitle, url: observation.sourceUrl, checkedAt: observation.checkedAt }
+    : reference
+  return {
+    photo: landscapes.get(slug),
+    text: text && !text.endsWith('。') ? text + '。' : text,
+    climate: sameSource ? profile?.climate : undefined,
+    source,
+    period: observation?.period === 'UNSPECIFIED' ? undefined : observation?.period,
+  }
+}
 
 // Keep editorial text and third-party samples out of the API's comparability calculation.
 const sections = computed(() => rows.value.map(row => {
+  const isGeography = row.code === 'geography' && row.kind === 'TEXT'
   const useSamples = row.code === 'transport' && row.status === 'MISSING' && !row.left && !row.right
   const sides = [left.value, right.value].map((slug, n) => ({
     slug, name: cities.value.find(c => c.slug === slug)?.name,
     value: n === 0 ? row.left : row.right,
+    geography: isGeography ? geographyFor(slug, n === 0 ? row.left : row.right) : undefined,
     reading: readingFor(slug, row.code),
     sample: useSamples ? commuteSamples.get(slug) : undefined,
     routeExample: useSamples ? transitExamples.get(slug) : undefined,
   }))
   const hasSamples = sides.some(side => side.sample)
   let label = states[row.status]
-  if (sides.some(side => side.reading)) {
+  if (isGeography) {
+    label = '城市自然概况 · 并列阅读'
+  } else if (sides.some(side => side.reading)) {
     label = row.code === 'housing' ? '当代住宅实例' : '城市文化选读'
   } else if (useSamples) {
     if (hasSamples) label = '2024 年 · 百度地图通勤样本'
@@ -91,13 +128,20 @@ const sections = computed(() => rows.value.map(row => {
 
 <template>
   <main ref="comparePage" class="compare-page" :aria-busy="loading">
-    <header>
-      <p>COMPARE / PLACES &amp; POSSIBILITIES</p>
-      <h1>两座城市，两种日常。</h1>
-      <p>把生活的线索放在一起。没有总分，没有排名，只有值得继续了解的问题。</p>
+    <header class="compare-intro">
+      <div>
+        <p>COMPARE / PLACES &amp; POSSIBILITIES</p>
+        <h1>两座城市，两种日常。</h1>
+        <p>从窗外的风景，到每天上班的路。选两座城，看看生活会有什么不同。</p>
+      </div>
+      <img src="/images/compare-two-banks.webp" alt="" width="1942" height="809" fetchpriority="high">
     </header>
     <PersonalBudget />
-    <form @submit.prevent="submit">
+    <div class="selection-heading">
+      <h2 id="pair-heading">双城对照</h2>
+      <SaveComparePlan v-if="!loading && !error && !pendingSelection && rows.length" :left="left" :right="right" />
+    </div>
+    <form aria-labelledby="pair-heading" @submit.prevent="submit">
       <label>城市一
         <select aria-label="城市一" v-model="left" @change="selectionChanged">
           <option v-for="c in cities" :key="c.slug" :value="c.slug" :disabled="c.slug===right">{{ c.name }}</option>
@@ -110,7 +154,6 @@ const sections = computed(() => rows.value.map(row => {
       </label>
       <button :disabled="loading||cities.length<2||left===right">{{ loading ? '读取中…' : '查看生活图鉴' }}</button>
     </form>
-    <SaveComparePlan v-if="!loading && !error && !pendingSelection && rows.length" :left="left" :right="right" />
     <p v-if="paramNotice" role="status">{{ paramNotice }}</p>
     <nav v-if="cities.length>=2 && left && right" aria-label="对比城市阅读" class="city-return">
       <div v-for="slug in [left,right]" :key="slug">
@@ -135,7 +178,18 @@ const sections = computed(() => rows.value.map(row => {
           <div class="pair">
             <article v-for="side in row.sides" :key="side.slug">
               <h3>{{ side.name }}</h3>
-              <div v-if="side.reading" class="city-reading">
+              <div v-if="side.geography" class="landscape">
+                <EditorialPhoto v-if="side.geography.photo" :key="side.geography.photo.src"
+                  class="cityscape" variant="preview" v-bind="side.geography.photo" />
+                <p v-if="side.geography.text">{{ side.geography.text }}{{ side.geography.climate }}</p>
+                <p v-else class="missing">暂缺这座城市的地理资料。</p>
+                <div v-if="side.geography.source" class="geography-source">
+                  <a :href="side.geography.source.url" target="_blank" rel="noopener noreferrer">{{ side.geography.source.title }} ↗</a>
+                  <span v-if="side.geography.period">{{ side.geography.period }}</span>
+                  <time v-if="side.geography.source.checkedAt" :datetime="side.geography.source.checkedAt">核验于 {{ side.geography.source.checkedAt }}</time>
+                </div>
+              </div>
+              <div v-else-if="side.reading" class="city-reading">
                 <EditorialPhoto v-if="side.reading.photo" :key="side.reading.photo.src"
                   class="cityscape" variant="preview" v-bind="side.reading.photo" />
                 <h4>{{ side.reading.title }}</h4>
@@ -237,11 +291,75 @@ const sections = computed(() => rows.value.map(row => {
   .reading-sources { display: grid; }
 }
 
-.city-return>div{display:flex;flex-wrap:wrap;gap:12px 24px}.city-return a,.dimension-learn{display:inline-flex;align-items:center;min-height:44px;font-size:14px}.city-return{justify-content:space-between;border-bottom:1px solid var(--rw-line)}.dimension-learn{margin-top:20px}.compare-page{width:min(1200px,calc(100% - 40px));margin:auto;color:var(--rw-ink)}.compare-page nav{display:flex;flex-wrap:wrap;gap:24px;padding:20px 0}.compare-page a{color:inherit;text-underline-offset:5px}.compare-page header{padding:48px 0}.compare-page h1{font-size:clamp(34px,5vw,64px);font-weight:500}.compare-page h2{font-size:32px;font-weight:500}.compare-page p{line-height:1.9}form{display:flex;flex-wrap:wrap;gap:24px;align-items:end}label{display:grid;gap:8px}select,button{min-height:44px;padding:10px 18px;font:inherit;border:1px solid #aaa;background:var(--rw-bg);border-radius:8px}button{cursor:pointer}.dimensions{position:sticky;top:0;background:var(--rw-bg);z-index:2;border-bottom:1px solid #ccc}.dimensions a{padding:10px 0}.compare-section{padding:40px 0;border-bottom:1px solid #ccc;scroll-margin-top:130px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:40px}.pair article{min-width:0}h3{font-size:24px}.missing{font-size:22px;color:#747068}.number{font-size:48px;display:block}dl,small{font-size:12px;line-height:1.8}dd{margin:0 0 8px}small{display:block}.employment article{background:#eeece6;padding:24px}.transport article{border-left:2px solid #999;padding-left:20px}.content-enter-active{transition:opacity var(--rw-fast)}.content-enter-from{opacity:0}meter{width:100%;height:24px;transform-origin:left}@keyframes chart{from{transform:scaleX(0)}to{transform:scaleX(1)}}footer{padding:40px 0;line-height:1.8}a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #333;outline-offset:4px}@media(max-width:600px){.pair{grid-template-columns:1fr;gap:24px}.dimensions{gap:12px!important;font-size:12px}.compare-section{scroll-margin-top:160px}}@media(prefers-reduced-motion:reduce){meter{animation:none}.content-enter-active{transition:none}}
+.city-return>div{display:flex;flex-wrap:wrap;gap:12px 24px}.city-return a,.dimension-learn{display:inline-flex;align-items:center;min-height:44px;font-size:14px}.city-return{justify-content:space-between;border-bottom:1px solid var(--rw-line)}.dimension-learn{margin-top:20px}.compare-page{width:min(1200px,calc(100% - 40px));margin:auto;color:var(--rw-ink)}.compare-page nav{display:flex;flex-wrap:wrap;gap:24px;padding:20px 0}.compare-page a{color:inherit;text-underline-offset:5px}.compare-page h2{font-size:32px;font-weight:500}.compare-page p{line-height:1.9}select,button{min-height:44px;padding:10px 18px;font:inherit;border:1px solid #aaa;background:var(--rw-bg);border-radius:8px}button{cursor:pointer}.dimensions{position:sticky;top:0;background:var(--rw-bg);z-index:2;border-bottom:1px solid #ccc}.dimensions a{padding:10px 0}.compare-section{padding:40px 0;border-bottom:1px solid #ccc;scroll-margin-top:130px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:40px}.pair article{min-width:0}h3{font-size:24px}.missing{font-size:22px;color:#747068}.number{font-size:48px;display:block}dl,small{font-size:12px;line-height:1.8}dd{margin:0 0 8px}small{display:block}.employment article{background:#eeece6;padding:24px}.transport article{border-left:2px solid #999;padding-left:20px}.content-enter-active{transition:opacity var(--rw-fast)}.content-enter-from{opacity:0}meter{width:100%;height:24px;transform-origin:left}@keyframes chart{from{transform:scaleX(0)}to{transform:scaleX(1)}}footer{padding:40px 0;line-height:1.8}a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #333;outline-offset:4px}@media(max-width:600px){.pair{grid-template-columns:1fr;gap:24px}.dimensions{gap:12px!important;font-size:12px}.compare-section{scroll-margin-top:160px}}@media(prefers-reduced-motion:reduce){meter{animation:none}.content-enter-active{transition:none}}
 
-header h1{line-height:1.35;letter-spacing:-.04em;margin:20px 0 24px;text-wrap:balance}
-header>p:first-child,.compare-section>p:first-child{font-size:12px;letter-spacing:.08em;color:var(--rw-muted)}
-header>p:last-child{max-width:680px;color:var(--rw-muted)}
+.compare-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: center;
+  padding-block: clamp(24px, 2.5vw, 36px);
+}
+.compare-intro img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+.compare-intro h1 {
+  font-size: clamp(32px, 4.5vw, 58px);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -.045em;
+  margin: 14px 0 16px;
+  text-wrap: balance;
+}
+.compare-intro p { color: var(--rw-muted); margin: 0; text-wrap: pretty; }
+.compare-intro p:first-child, .compare-section>p:first-child { font-size: 12px; letter-spacing: .08em; color: var(--rw-muted); }
+
+.selection-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 44px; margin-bottom: 18px; }
+.selection-heading h2 { margin: 0; font-size: clamp(24px, 2.2vw, 30px); letter-spacing: -.025em; line-height: 1.5; }
+.selection-heading :deep(.save-plan) { margin: 0; flex-direction: row-reverse; }
+.selection-heading :deep(.save-plan span:empty) { display: none; }
+form { display: grid; grid-template-columns: 1fr 1fr auto; gap: clamp(20px, 3vw, 40px); align-items: end; }
+form label { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--rw-muted); }
+form select { flex: 1; color: var(--rw-ink); font-size: 16px; border-color: #b6b5ad; }
+form button { padding-inline: 32px; }
+.compare-page .dimensions { justify-content: space-between; padding-block: 10px; }
+.compare-page .city-return { padding: 14px 0; gap: 0 20px; }
+.compare-section.geography { padding-block: clamp(28px, 3vw, 44px); }
+.geography > p:first-child { margin-top: 0; }
+.geography .pair { align-items: stretch; }
+.geography article { display: flex; flex-direction: column; }
+.landscape { display: flex; flex-direction: column; flex: 1; }
+.geography .cityscape :deep(.photo-frame) { aspect-ratio: 2.6 / 1; }
+.geography .cityscape { margin-bottom: 12px; }
+.landscape p { margin: 0; text-wrap: pretty; flex: 1; }
+.geography-source {
+  margin-top: 16px;
+  border-top: 1px solid var(--rw-line);
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 13px;
+  color: var(--rw-muted);
+}
+.geography-source a { padding-block: 11px; min-height: 44px; line-height: 1.7; }
+.geography-source time { margin-left: auto; white-space: nowrap; }
+@media (max-width: 767px) {
+  .compare-intro { grid-template-columns: 1fr; padding: 28px 0 20px; gap: 14px; }
+  .compare-intro h1 { font-size: clamp(28px, 9vw, 44px); margin: 10px 0 12px; }
+  .compare-intro img { max-width: 410px; justify-self: center; }
+  .compare-intro p:last-child { font-size: 15px; }
+  .selection-heading { flex-wrap: nowrap; gap: 6px; }
+  .selection-heading :deep(.save-plan) { flex-direction: column; align-items: flex-end; max-width: 58%; }
+  .selection-heading :deep(.save-plan small) { display: none; }
+  .selection-heading :deep(.save-plan a), .selection-heading :deep(.save-plan button) { padding-inline: 10px; font-size: 13px; }
+  form label { display: grid; gap: 6px; }
+  .compare-page .city-return { font-size: 13px; padding-block: 8px; }
+  .city-return>div { gap: 0 14px; }
+  .city-return a { font-size: inherit; }
+  .geography-source { margin-top: 12px; }
+  .geography-source { justify-content: space-between; }
+  .geography-source time { margin-left: 0; }
+  .geography .cityscape :deep(.photo-frame) { aspect-ratio: 2.1 / 1; }
+}
 .compare-section{padding-block:var(--rw-section-space);border-color:var(--rw-line)}
 .compare-section h2{margin:16px 0 32px;text-wrap:balance}.pair h3{font-weight:500;margin:8px 0 20px}
 .missing{font-size:16px;line-height:1.85;color:var(--rw-muted);max-width:28em}
@@ -255,7 +373,7 @@ meter{height:20px;accent-color:var(--rw-ink)}
 meter::-webkit-meter-bar{background:var(--rw-line);border:0;border-radius:999px}
 meter::-webkit-meter-optimum-value{background:var(--rw-ink);border-radius:999px}
 .compare-section[data-reveal="visible"] meter{animation:chart var(--rw-reveal) var(--rw-ease)}
-@media(max-width:600px){header{padding:32px 0!important}.compare-section h2{font-size:28px;margin-bottom:24px}.pair{gap:32px}.pair article+article{border-top:1px solid var(--rw-line);padding-top:24px}.dimensions a{min-height:44px;display:inline-flex;align-items:center}.number{font-size:34px}}
+@media(max-width:600px){.compare-section h2{font-size:28px;margin-bottom:24px}.pair{gap:32px}.pair article+article{border-top:1px solid var(--rw-line);padding-top:24px}.dimensions a{min-height:44px;display:inline-flex;align-items:center}.number{font-size:34px}}
 @media(prefers-reduced-motion:reduce){.compare-section[data-reveal="visible"] meter{animation:none}}
 
 @media(max-width:767px){

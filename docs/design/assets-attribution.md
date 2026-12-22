@@ -4,8 +4,8 @@
 > Status: Draft
 > Implementation: Partial
 > Baseline: UI 0.1.1 / v0.4 (b6c6107)
-> Updated: 2026-11-14
-> Source: UI 0.1 规格、当前源码、Unsplash 作品与许可原文及本轮视觉检查
+> Updated: 2026-12-23
+> Source: UI 0.1 规格、当前源码、Unsplash 与 Wikimedia Commons 作品页、许可原文及本轮视觉检查
 
 ## UI 0.1 历史占位
 `frontend/public/images/housing-placeholder.svg` 为本轮直接编写的几何 SVG 中性占位，无第三方图片、字体、商标或房产营销素材。它不是摄影，页面与 alt 均明确标注。UI 0.1 时三种介绍共用该占位；UI 0.1.1 已使用下述摄影，原 SVG 保留用于历史追溯。
@@ -104,3 +104,22 @@ Microsoft Edge 158.0.4370.61 运行本地 Vite 提供的公开页面。采集基
 | 上海外滩建筑群 · 2014-06-14 | Ekrem Canli · [Bund Shanghai 2014](https://commons.wikimedia.org/wiki/File:Bund_Shanghai_2014.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [culture-shanghai.jpg](../../frontend/public/images/cityscapes/culture-shanghai.jpg) · 1280 × 853 |
 
 其余六城的文化选读沿用[城市故事摄影](../product/explore/city-sources.md)及逐图许可。首页 Living 入口沿用《把窗边留给生活》的[封面与许可](../../frontend/src/data/windowFeature.ts)，Learn 入口复用上文公寓摄影。
+
+## Compare 页首插画与地理摄影
+
+2026-12-23 在 `feat/living-editorial-polish` 增补。[双城插画](../../frontend/public/images/compare-two-banks.webp)使用内置 image_gen 生成，以河流和桥串联山脚街区与临水公寓。按原尺寸 1942 × 809 转为 WebP。插画只作装饰，不对应具体城市或地形测绘结果。
+
+「地理环境」使用下列实景摄影。已核对 Wikimedia Commons 作品页及其许可，保留网站等比缩略文件。页面按宽度调整取景，作者旁可展开查看原作、许可与取景说明。照片及网页裁切沿用各自的原许可，CC BY-SA 作品的衍生版本须按相同方式共享。[展示元数据](../../frontend/src/data/compareLandscapes.ts)与城市地理文字来源分别维护。
+
+| 城市与画面 | 原作、摄影与年份 | 许可 | 本地文件 |
+| --- | --- | --- | --- |
+| 北京 · 雁栖湖与远山 | [Yanqi Lake from the southern dam (20190915162857)](https://commons.wikimedia.org/wiki/File:Yanqi_Lake_from_the_southern_dam_%2820190915162857%29.jpg) · N509FZ · 2019 年 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [beijing.jpg](../../frontend/public/images/geography/beijing.jpg) · 1280 × 854 |
+| 上海 · 淀山湖上的帆影 | [Dianshan Lake](https://commons.wikimedia.org/wiki/File:Dianshan_Lake.jpg) · Drew Bates · 2010 年 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [shanghai.jpg](../../frontend/public/images/geography/shanghai.jpg) · 1280 × 720 |
+| 广州 · 海珠湿地 | [A BRIDGE IN HAIZHU WETLAND](https://commons.wikimedia.org/wiki/File:A_BRIDGE_IN_HAIZHU_WETLAND.jpg) · CRCHF · 2015 年 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [guangzhou.jpg](../../frontend/public/images/geography/guangzhou.jpg) · 1280 × 720 |
+| 苏州 · 西山远眺太湖 | [Taihu Lake, view from Xishan Island](https://commons.wikimedia.org/wiki/File:Taihu_Lake,_view_from_Xishan_Island.jpg) · Leiem · 2019 年 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [suzhou.jpg](../../frontend/public/images/geography/suzhou.jpg) · 1280 × 960 |
+| 厦门 · 鼓浪屿暮色 | [Gulangyu at dusk](https://commons.wikimedia.org/wiki/File:Gulangyu_at_dusk.jpg) · 周流劲火 · 2019 年 | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) | [xiamen.jpg](../../frontend/public/images/geography/xiamen.jpg) · 1280 × 720 |
+| 丽江 · 玉龙雪山 | [玉龙雪山 Jade Dragon Snow Mountain - panoramio](https://commons.wikimedia.org/wiki/File:玉龙雪山_Jade_Dragon_Snow_Mountain_-_panoramio.jpg) · Ma Martin · 2016 年上传 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [lijiang.jpg](../../frontend/public/images/geography/lijiang.jpg) · 1280 × 800 |
+| 黄山 · 黄山群峰 | [Panorama - HuangShan](https://commons.wikimedia.org/wiki/File:Panorama_-_HuangShan.jpg) · Stephane.janel · 2012 年 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [huangshan.jpg](../../frontend/public/images/geography/huangshan.jpg) · 1280 × 853 |
+| 哈尔滨 · 冬季的松花江 | [Songhua River in Harbin 1](https://commons.wikimedia.org/wiki/File:Songhua_River_in_Harbin_1.jpg) · EditQ · 2023 年 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [harbin.jpg](../../frontend/public/images/geography/harbin.jpg) · 1280 × 960 |
+
+淀山湖地处沪苏交界，照片标注湖名，不推断拍摄者所在岸段。[淀山湖原发布页](https://www.flickr.com/photos/triplefivechina/4881421299/)。玉龙雪山记录的是原始上传年份。厦门照片依据 Commons 的作品署名与许可，未独立复核 LOFTER 原帖。
