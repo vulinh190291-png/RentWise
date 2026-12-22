@@ -9,6 +9,12 @@
 > Updated: 2026-12-23
 > Source: 用户本轮范围、既有业务设计规格、当前Vue/CSS与实际浏览器前后对照
 
+## Compare 与 Learn 入口（2026-12-23）
+
+本地分支 `feat/living-editorial-polish` 在 `1bd682c` 后增补 [Compare 预算分区、地理摄影与来源行](compare-v0.1.md#双城阅读与预算入口2026-12-23)。装饰性页首插画与实景摄影分开使用。
+
+从 Learn 进入的[登录页](../../frontend/src/views/auth/Login.vue)在主标题下加一行「租房合同学习指南 · 押金、维修与退租」，手机仍优先显示表单。登录返回和已登录用户的学习入口保持原样。本地 Edge 在 320、390、768、1024、1280、1440px 模拟视口检查文字与布局。
+
 ## Living 与 Compare 摄影排版（2026-12-23）
 
 以下约定适用于 `feat/living-editorial-polish`（起点 `ad181c2`）。在 `a19201c` 后扩展至首页与 Explore 城市档案。浏览器后退时，已有占位尺寸的摄影不阻塞滚动恢复，内容请求仍按原有加载状态处理。
