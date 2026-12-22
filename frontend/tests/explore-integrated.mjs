@@ -50,7 +50,7 @@ try {
    await page.getByRole('heading',{name,exact:true}).waitFor()
    await page.getByRole('link',{name:'阅读 '+name+' 的住宅故事 ↗'}).click()
    await page.waitForFunction(()=>document.querySelector('.story img')?.naturalWidth>0)
-   assert.ok((await page.locator('figcaption').innerText()).includes('CC'))
+   assert.ok((await page.locator('.story-cover figcaption').innerText()).includes('CC'))
    if(out){await mkdir(out,{recursive:true});await page.screenshot({path:`${out}/integrated-story-${id}-${width}.png`,fullPage:true})}
    await returnLink.click()
    await returnToList(id,name,query)

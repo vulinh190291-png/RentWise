@@ -9,6 +9,14 @@
 > Updated: 2026-12-23
 > Source: 用户本轮范围、既有业务设计规格、当前Vue/CSS与实际浏览器前后对照
 
+## Explore 八城住宅故事阅读页（2026-12-23）
+
+本地分支 `feat/living-editorial-polish` 以 `90a6e3e` 为调整起点。[住宅故事](../../frontend/src/components/stories/CityStory.vue)在桌面并排呈现标题、导语和原幅首图，竖片单独限宽。两组正文摄影左右交替，短章成对阅读，长章独立配图，额外章节顺序保留。手机按标题、主图、各段正文及对应照片的顺序单栏阅读。首图优先加载，内文图片滚入视口再加载，保留每张照片的原始宽高比、失败占位和[署名许可](../product/explore/city-sources.md#八城住宅故事正文摄影2026-12-23)。
+
+段落用编号链接对应来源，篇末完整列出资料、核验日期及编辑状态。保留收藏、最近阅读、返回所选城市、城市比较与已有 Living 延伸阅读入口。
+
+Edge [故事回归](../../frontend/tests/city-stories.mjs)在 320、390、1024 和 1440px 模拟视口覆盖八篇故事及 24 个摄影位置。逐图检查原比例、署名展开和无横向溢出，另测失败占位、前后篇焦点和目录往返。1440 × 900 同一视口下，北京整页高度由 4496px 调整至 2785px，包含新增两幅照片。[城市目录](../../frontend/tests/explore.mjs)、[内容校验](../../frontend/tests/check-content.mjs)、[个人空间接口夹具](../../frontend/tests/personal-workspace.mjs)、TypeScript 与 Vite 生产构建通过。物理真机、地图服务及真实账号写入未在本轮复验。
+
 ## Explore 与 Compare 页首动效（2026-12-23）
 
 在本地分支 `feat/living-editorial-polish` 的 `5e369e8` 基础上，[Explore](../../frontend/src/views/explore/Explore.vue) 的标题从左侧轻移，庭院照片在固定画框内由 106% 回到原尺寸。[Compare](../../frontend/src/views/compare/Compare.vue) 的文案与插画向两侧展开。横移随视口调整为 8–16px，持续 420ms，照片在 540ms 内归位。

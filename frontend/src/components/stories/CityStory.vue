@@ -1,41 +1,182 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import { computed } from 'vue'
 import ArticleActions from '../workspace/ArticleActions.vue'
 import SourceList from '../content/SourceList.vue'
-import {vReveal} from '../../directives/reveal'
 import EditorialPhoto from '../home/EditorialPhoto.vue'
-import type {CityStory} from '../../data/cityStories'
-const props = defineProps<{story:CityStory}>()
-const sections = computed(() => props.story.sections.map(section => ({
-  title: section.title,
-  paragraphs: 'paragraphs' in section ? section.paragraphs : [section]
-})))
+import { vReveal } from '../../directives/reveal'
+import type { CityStory } from '../../data/cityStories'
+import { storyIllustrations } from '../../data/storyIllustrations'
+
+const props = defineProps<{ story: CityStory }>()
+// Keep the opening phrase together when a title needs two lines.
+const titleParts = computed(() => {
+  const { title } = props.story
+  const lead = ['在街道与屋檐', '海风吹过的', '山水之间的', '白墙黛瓦下的', '当居住遇见']
+    .find(phrase => title.startsWith(phrase))
+  const split = lead?.length ?? title.indexOf('，') + 1
+  return split ? [title.slice(0, split), title.slice(split)] : [title]
+})
+const spreads = computed(() => {
+  const { id, sections } = props.story
+  const photos = storyIllustrations.get(id)
+  // Group short, single-paragraph chapters in pairs. Longer chapters stand alone.
+  const step = sections.every(section => 'text' in section) ? 2 : 1
+  const rows = []
+  for (let start = 0; start < sections.length; start += step) {
+    rows.push({
+      photo: photos?.[rows.length],
+      chapters: sections.slice(start, start + step).map((section, offset) => ({
+        number: String(start + offset + 1).padStart(2, '0'),
+        title: section.title,
+        paragraphs: 'paragraphs' in section ? section.paragraphs : [section]
+      }))
+    })
+  }
+  return rows
+})
 </script>
+
 <template>
- <article class="story">
-  <header><p class="eyebrow">RENTWISE / 居住文化笔记 · {{story.city}}</p><h1 tabindex="-1" id="story-title">{{story.title}}</h1><p class="deck">{{story.deck}}</p><small>内容样本 · {{story.status === 'Approved' ? '已审定' : 'Draft'}} · 核验 {{story.updated}}</small><ArticleActions :key="story.id" type="story" :content-id="story.id"/></header>
-  <EditorialPhoto v-if="story.image" :key="story.id" variant="article" priority
-   :class="{portrait: story.image.height > story.image.width}"
-   :src="story.image.src" :alt="story.image.alt" :width="story.image.width" :height="story.image.height"
-   :author="story.image.author" :source="story.image.work" :license="story.image.license"
-   :license-url="story.image.licenseUrl" :description="story.image.caption" :note="story.image.changes" />
-  <div v-else class="photo-pending" role="status">
-   <span>{{story.city}} / 空间影像</span><strong>城市摄影待补充</strong><p>此处保留给经授权的城市实景。</p>
-  </div>
-  <div class="reading"><section v-reveal v-for="(section,i) in sections" :key="section.title"><p class="eyebrow">0{{i+1}} / {{section.paragraphs.every(p => p.source < 0)?'编辑观察':'空间与文化'}}</p><h2>{{section.title}}</h2><template v-for="(paragraph, index) in section.paragraphs" :key="index">
-    <p>{{paragraph.text}}</p>
-    <a v-if="paragraph.source >= 0" :href="story.sources[paragraph.source]?.url" target="_blank" rel="noopener noreferrer">依据：{{story.sources[paragraph.source]?.title}} ↗</a>
-   </template></section>
-  <aside v-if="story.observations?.length"><h2>带着问题，观察居所</h2><p>以下为 RentWise 编辑建议，非房屋检测、风险统计或法律意见。</p><ul><li v-for="item in story.observations" :key="item">{{item}}</li></ul></aside>
-  <section class="story-sources"><h2>资料来源与阅读边界</h2><p>历史样本不代表全城居民；没有提供房价、租金或房源。核验日期 {{story.updated}}，不等于原文发布日期。</p><SourceList :sources="story.sources" ordered suffix="（新窗口）"/></section></div>
- </article>
+  <article class="story">
+    <div class="opening" :class="{ portrait: story.image && story.image.height > story.image.width }">
+      <header>
+        <p class="eyebrow">{{ story.city }} · 居住文化笔记</p>
+        <h1 tabindex="-1" id="story-title" :aria-label="story.title"><span v-for="part in titleParts" :key="part">{{ part }}</span></h1>
+        <p class="deck">{{ story.deck }}</p>
+        <ArticleActions type="story" :content-id="story.id" />
+      </header>
+      <EditorialPhoto v-if="story.image" class="story-cover" variant="article" priority
+        :src="story.image.src" :alt="story.image.alt" :width="story.image.width" :height="story.image.height"
+        :author="story.image.author" :source="story.image.work" :license="story.image.license"
+        :license-url="story.image.licenseUrl" :description="story.image.caption" :note="story.image.changes" />
+      <div v-else class="photo-pending" role="status">城市摄影待补充</div>
+    </div>
+
+    <div class="reading">
+      <div v-for="(spread, i) in spreads" :key="spread.chapters[0].title" v-reveal
+        class="spread" :class="{ reverse: i % 2, 'text-only': !spread.photo }">
+        <div class="copy">
+          <section v-for="chapter in spread.chapters" :key="chapter.title">
+            <h2><span aria-hidden="true">{{ chapter.number }}</span>{{ chapter.title }}</h2>
+            <div class="passage">
+              <p v-for="(paragraph, index) in chapter.paragraphs" :key="index">
+                {{ paragraph.text }}
+                <a v-if="paragraph.source >= 0" class="reference" target="_blank" rel="noopener noreferrer"
+                  :href="story.sources[paragraph.source].url" :title="story.sources[paragraph.source].title"
+                  :aria-label="`资料 ${paragraph.source + 1}，${story.sources[paragraph.source].title}（新窗口）`"
+                >资料 {{ paragraph.source + 1 }} ↗</a>
+              </p>
+            </div>
+          </section>
+        </div>
+        <EditorialPhoto v-if="spread.photo" class="inset" variant="article" v-bind="spread.photo" />
+      </div>
+
+      <aside v-if="story.observations?.length">
+        <div>
+          <h2>带着问题，观察居所</h2>
+          <p>以下为 RentWise 编辑建议，非房屋检测、风险统计或法律意见。</p>
+        </div>
+        <ul><li v-for="item in story.observations" :key="item">{{ item }}</li></ul>
+      </aside>
+      <section class="story-sources">
+        <div>
+          <h2>资料来源与阅读边界</h2>
+          <p>{{ story.status === 'Approved' ? '已审定' : '编辑初稿' }} · 核验日期 {{ story.updated }}</p>
+          <p>核验日期与原文发布日期分开记录。历史样本不代表全城居民，本文不提供房价、租金或房源。</p>
+        </div>
+        <SourceList :sources="story.sources" ordered suffix="（新窗口）" />
+      </section>
+    </div>
+  </article>
 </template>
+
 <style scoped>
-.story{color:var(--rw-ink)}header{max-width:850px;padding:48px 0 36px}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--rw-muted)}h1{font-size:clamp(32px,4vw,58px);line-height:1.2;letter-spacing:-.04em;font-weight:550;margin:22px 0}.deck{font-size:18px;line-height:1.9;color:#55534d}small{font-size:12px;line-height:1.8;color:var(--rw-muted)}.portrait{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;max-width:850px;align-items:center}.portrait :deep(.photo-frame){max-width:440px}.photo-pending{min-height:320px;display:flex;flex-direction:column;justify-content:center;padding:36px;background:#e9e6df}.photo-pending span{font-size:12px;letter-spacing:.14em}.photo-pending strong{font-size:30px;font-weight:450;margin:22px 0}.photo-pending p{max-width:480px;line-height:1.8}a{color:inherit;text-underline-offset:4px}.reading{max-width:720px;margin:0 auto}section{padding:36px 0;border-bottom:1px solid var(--rw-line)}h2{font-weight:500;font-size:28px;line-height:1.4}section p,li,aside p{line-height:1.95;font-size:16px}section>a{font-size:12px}aside{margin:32px 0;padding:28px;background:#efede6}li{margin:12px 0}ol,ul{padding-left:22px}.story-sources :deep(a){color:inherit;text-underline-offset:4px;overflow-wrap:anywhere}.story-sources :deep(li){margin:12px 0;line-height:1.95;font-size:16px}.story-sources :deep(a:focus-visible){outline:2px solid #333;outline-offset:5px}a:focus-visible{outline:2px solid #333;outline-offset:5px}@media(max-width:767px){header{padding:28px 0}.deck{font-size:16px}.portrait{display:block}.portrait :deep(.photo-frame){max-width:390px}.photo-pending{padding:24px;min-height:260px}h2{font-size:24px}aside{padding:20px}}
-
-header h1{text-wrap:balance}
-.reading{max-width:var(--rw-reading)}.reading section{padding-block:var(--rw-section-space)}
-.reading h2{margin:12px 0 24px}.reading section>a{font-size:13px;line-height:1.85;display:inline-block;padding-block:8px}
-@media(max-width:767px){.reading section{padding-block:36px}.reading section>a{min-height:44px;display:inline-flex;align-items:center}header h1{line-height:1.4}}
-
+.story {
+  --column-gap: clamp(32px, 5vw, 78px);
+  --row-gap: clamp(32px, 3.4vw, 54px);
+  --detail: #526958;
+}
+h1, h2, p, ul { margin: 0; }
+.opening, .spread, .text-only section, aside, .story-sources {
+  display: grid;
+  gap: var(--column-gap);
+  align-items: center;
+}
+.opening {
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  padding-block: 20px var(--row-gap);
+}
+.portrait {
+  max-width: 994px;
+  margin: auto;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.portrait .story-cover { width: 100%; max-width: 355px; justify-self: center; }
+.eyebrow { display: flex; align-items: center; gap: 14px; color: var(--detail); font-size: 14px; letter-spacing: .11em; }
+.eyebrow::before { content: ''; width: 38px; height: 1px; background: currentColor; }
+h1 { margin: 20px 0; font-size: clamp(36px, 4vw, 56px); line-height: 1.24; font-weight: 550; letter-spacing: -.035em; text-wrap: balance; }
+h1 span { display: inline-block; max-width: 100%; }
+.deck { font-size: clamp(16px, 1.32vw, 18px); line-height: 1.9; color: #55534d; }
+header :deep(.article-actions) { margin-top: 24px; }
+.photo-pending { display: grid; place-items: center; aspect-ratio: 4/3; background: var(--rw-sand); }
+.story :deep(figcaption) { display: flex; gap: 0 16px; align-items: baseline; flex-wrap: wrap; line-height: 1.7; }
+.story :deep(.photo-description) { max-width: none; }
+.story :deep(.photo-credit[open]) { flex-basis: 100%; }
+.spread {
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+  padding-block: var(--row-gap);
+  border-top: 1px solid var(--rw-line);
+}
+.inset { grid-area: 1 / 1; width: 100%; max-width: 480px; justify-self: center; }
+.reverse { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); }
+.reverse .inset { grid-column: 2; }
+.text-only { display: block; }
+h2 { font-size: clamp(22px, 2vw, 28px); font-weight: 550; line-height: 1.45; letter-spacing: -.02em; text-wrap: pretty; }
+.copy h2 { display: flex; align-items: baseline; gap: 14px; }
+.copy h2 span { color: var(--detail); font-size: 14px; font-weight: 500; letter-spacing: .07em; }
+.copy section + section { margin-top: 28px; }
+.passage { margin-top: 12px; }
+.passage p, li { font-size: 17px; line-height: 1.9; }
+.passage p + p { margin-top: 12px; }
+.reference { display: inline-block; font-size: 13px; color: var(--detail); text-decoration: none; white-space: nowrap; }
+.reference:hover { text-decoration: underline; text-underline-offset: 4px; }
+.story :deep(a:focus-visible) { outline: 2px solid var(--rw-focus); outline-offset: 3px; }
+.text-only section, aside, .story-sources { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); align-items: start; }
+.text-only .passage { margin: 0; }
+aside { background: #eeefe8; padding: clamp(24px, 3vw, 44px); align-items: center; }
+aside h2, .story-sources h2 { font-size: 22px; }
+aside p, .story-sources p { font-size: 14px; line-height: 1.8; color: var(--rw-muted); margin-top: 8px; }
+aside ul { padding-left: 1.2em; }
+aside li { font-size: 16px; }
+aside li::marker, .story-sources :deep(li::marker) { color: var(--detail); }
+aside li + li { margin-top: 6px; }
+.story-sources { padding-block: var(--row-gap); border-top: 1px solid var(--rw-line); }
+aside + .story-sources { border: none; }
+.story-sources :deep(ol) { margin: 0; padding-left: 1.45em; }
+.story-sources :deep(li) { padding-left: 4px; line-height: 1.85; font-size: 15px; }
+.story-sources :deep(li + li) { margin-top: 10px; }
+.story-sources :deep(a) { color: inherit; text-decoration-color: #acaea5; text-underline-offset: 5px; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .passage p { font-size: 16px; }
+  .copy h2 { gap: 9px; }
+}
+@media (max-width: 767px) {
+  .opening, .spread, .text-only section, aside, .story-sources { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
+  .opening { padding-block: 16px 22px; }
+  .eyebrow { font-size: 13px; gap: 10px; }
+  h1 { margin: 14px 0; font-size: clamp(30px, 8.8vw, 40px); line-height: 1.32; }
+  header :deep(.article-actions) { margin-top: 16px; }
+  .portrait .story-cover { max-width: 390px; }
+  .portrait .story-cover, .spread .inset { margin: auto; }
+  .spread { padding-block: 26px 18px; }
+  .copy h2 { font-size: clamp(19px, 6vw, 22px); text-wrap: balance; }
+  .copy section + section { margin-top: 22px; }
+  .text-only { padding-bottom: 28px; }
+  .text-only section { gap: 12px; }
+  .reference { line-height: 34px; min-width: 52px; text-align: center; }
+  aside { padding: 20px; gap: 12px; }
+  .story-sources :deep(a) { display: inline-block; padding-block: 6px; vertical-align: top; }
+  .story-sources :deep(li + li) { margin-top: 2px; }
+}
 </style>

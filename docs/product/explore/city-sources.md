@@ -8,6 +8,31 @@
 > Updated: 2026-12-23
 > Source: 官方政府、文物、文旅、气象与 UNESCO 页面；逐项见下表及 JSON
 
+## 八城住宅故事正文摄影（2026-12-23）
+
+每篇保留原首图，以下按正文顺序列出两幅补充实景。上海步高里、厦门鼓浪屿暮色复用站内文件，其余 14 幅取自 Wikimedia Commons 的等比缩略图，保留原幅、原色及各自许可。页面显示摄影署名和许可名，展开即可查看作品页、许可条款与处理说明。尺寸、替代文本和图注由[正文配图清单](../../../frontend/src/data/storyIllustrations.ts)维护。
+
+| 城市 | 本地文件 | 作品原页 | 摄影署名 | 许可 |
+| --- | --- | --- | --- | --- |
+| 北京 | [beijing-yinzha.jpg](../../../frontend/public/images/story-insets/beijing-yinzha.jpg) | [Yinzha Hutong, Beijing, from Wusi Street](https://commons.wikimedia.org/wiki/File:Yinzha_Hutong,_Beijing,_from_Wusi_Street.jpg) | Daniel Case | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| 北京 | [beijing-courtyard.jpg](../../../frontend/public/images/story-insets/beijing-courtyard.jpg) | [Peking Hutong courtyard](https://commons.wikimedia.org/wiki/File:Peking_Hutong_courtyard.JPG) | Tonkie | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| 上海 | [shanghai-cite-bourgogne.jpg](../../../frontend/public/images/story-covers/shanghai-cite-bourgogne.jpg) | [Shanghai - Cité Bourgogne - 3](https://commons.wikimedia.org/wiki/File:Shanghai_-_Cit%C3%A9_Bourgogne_-_3.jpg) | © Peter Potrowl | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 上海 | [shanghai-siming.jpg](../../../frontend/public/images/story-insets/shanghai-siming.jpg) | [A Sub-Lane in Siming Cun Shanghai](https://commons.wikimedia.org/wiki/File:A_Sub-Lane_in_Siming_Cun_Shanghai.JPG) | Livelikerw | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| 苏州 | [suzhou-pingjiang.jpg](../../../frontend/public/images/story-insets/suzhou-pingjiang.jpg) | [Pingjiang Rd Area (4)](https://commons.wikimedia.org/wiki/File:Pingjiang_Rd_Area_%284%29.jpg) | Leiem | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 苏州 | [suzhou-garden.jpg](../../../frontend/public/images/story-insets/suzhou-garden.jpg) | [Master of the Nets Garden Suzhou](https://commons.wikimedia.org/wiki/File:Master_of_the_Nets_Garden_Suzhou.jpg) · [Flickr](https://www.flickr.com/photos/xiquinho/49177152807/) | xiquinhosilva | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| 广州 | [guangzhou-arcade.jpg](../../../frontend/public/images/story-insets/guangzhou-arcade.jpg) | [Guangzhou Liwan Enning Lu 20220726.105304](https://commons.wikimedia.org/wiki/File:Guangzhou_Liwan_Enning_Lu_20220726.105304.jpg) | 古海岸遗址 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 广州 | [guangzhou-street.jpg](../../../frontend/public/images/story-insets/guangzhou-street.jpg) | [Enning Lu 2026](https://commons.wikimedia.org/wiki/File:Enning_Lu_2026.jpg) | Tombus20032000 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 厦门 | [xiamen.jpg](../../../frontend/public/images/geography/xiamen.jpg) | [Gulangyu at dusk](https://commons.wikimedia.org/wiki/File:Gulangyu_at_dusk.jpg) | 周流劲火 | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
+| 厦门 | [xiamen-veranda.jpg](../../../frontend/public/images/story-insets/xiamen-veranda.jpg) | [Former Residence of HSBC Bank, Kulangsu, 2019-09-26 01](https://commons.wikimedia.org/wiki/File:Former_Residence_of_HSBC_Bank,_Kulangsu,_2019-09-26_01.jpg) | Siyuwj | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 丽江 | [lijiang-canal.jpg](../../../frontend/public/images/story-insets/lijiang-canal.jpg) | [Old Town of Lijiang canal 2](https://commons.wikimedia.org/wiki/File:Old_Town_of_Lijiang_canal_2.JPG) | © BrokenSphere / Wikimedia Commons | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| 丽江 | [lijiang-yard.jpg](../../../frontend/public/images/story-insets/lijiang-yard.jpg) | [Courtyard in Lijiang (44760743451)](https://commons.wikimedia.org/wiki/File:Courtyard_in_Lijiang_%2844760743451%29.jpg) · [Flickr](https://www.flickr.com/photos/rod_waddington/44760743451/) | Rod Waddington | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| 黄山 | [huangshan-lane.jpg](../../../frontend/public/images/story-insets/huangshan-lane.jpg) | [Xidi, Anhui 6](https://commons.wikimedia.org/wiki/File:Xidi,_Anhui_6.jpg) | EditQ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 黄山 | [huangshan-court.jpg](../../../frontend/public/images/story-insets/huangshan-court.jpg) | [Xidi, Anhui 22](https://commons.wikimedia.org/wiki/File:Xidi,_Anhui_22.jpg) | EditQ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 哈尔滨 | [harbin-street.jpg](../../../frontend/public/images/story-insets/harbin-street.jpg) | [哈尔滨道外北三道街松光电影院 20091217](https://commons.wikimedia.org/wiki/File:%E5%93%88%E5%B0%94%E6%BB%A8%E9%81%93%E5%A4%96%E5%8C%97%E4%B8%89%E9%81%93%E8%A1%97%E6%9D%BE%E5%85%89%E7%94%B5%E5%BD%B1%E9%99%A2_20091217.jpg) · [Flickr](https://www.flickr.com/photos/johanbilien/4253043370/) | Johan Bilien | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| 哈尔滨 | [harbin-wing.jpg](../../../frontend/public/images/story-insets/harbin-wing.jpg) | [萧红故居内的厢房](https://commons.wikimedia.org/wiki/File:%E8%90%A7%E7%BA%A2%E6%95%85%E5%B1%85%E5%86%85%E7%9A%84%E5%8E%A2%E6%88%BF.JPG) | 牵玉的绳 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+
+照片用于观察空间，不据此推断设施状况。北京的胡同与院落分别取景。苏州平江路和网师园分别呈现河街与特定私家园林。厦门汇丰银行公馆旧址另作外廊参照。丽江院落、黄山天井均未核实具体宅名。哈尔滨北三道街照片仅展示街区环境，正文靖宇街窗例依原始文字资料。
+
 ## 城市档案配图与排版（2026-12-23）
 
 本地分支 `feat/living-editorial-polish` 从 `a19201c` 继续调整[城市档案](../../../frontend/src/views/explore/Explore.vue)。宽栏并列展示城市名与街巷摄影，窄栏改为单栏。地理与气候、居住文化、空间样本依次分行，租住提醒和资料来源单列。选择城市后可直接进入住宅故事或带入城市比较。
