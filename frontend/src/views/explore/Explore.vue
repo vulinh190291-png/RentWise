@@ -16,6 +16,13 @@ import { useCitySelection } from '../../data/useCitySelection'
 
 const CityMap = defineAsyncComponent(() => import('../../components/housing/CityMap.vue'))
 const showMap = ref(false)
+// Local cold-start observations: even a full-width 350px canvas lost the native notice.
+// The actual client width is used, independent of device pixel ratio or orientation.
+const mapFits = ref(document.documentElement.clientWidth > 350)
+function checkMapWidth() {
+  mapFits.value = document.documentElement.clientWidth > 350
+  if (!mapFits.value) showMap.value = false
+}
 const cities = ref<ExploreCity[]>([])
 const { query, selectedId, filtered, selected, selectCity } = useCitySelection(cities)
 const loading = ref(true)
@@ -39,7 +46,7 @@ async function load() {
     cities.value = await loadCities(active.signal)
     query.value = exploreNavigation.query
     if (exploreNavigation.city) selectCity(exploreNavigation.city)
-    showMap.value = exploreNavigation.map
+    showMap.value = exploreNavigation.map && mapFits.value
     await applyCityParam()
   }
   catch { if (!active.signal.aborted) failed.value = true }
@@ -77,8 +84,18 @@ async function back() {
 }
 async function closeMap() { mapNotice.value = false; await nextTick(); mapButton.value?.focus() }
 async function clearSearch() { query.value = ''; await nextTick(); search.value?.focus() }
-onMounted(load)
+async function browseDirectory() {
+  showMap.value = false
+  detailOpen.value = false
+  await nextTick()
+  search.value?.focus()
+}
+onMounted(() => {
+  window.addEventListener('resize', checkMapWidth)
+  void load()
+})
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', checkMapWidth)
   request?.abort()
   exploreNavigation.map = showMap.value
   exploreNavigation.city = selectedId.value
@@ -97,10 +114,14 @@ onBeforeUnmount(() => {
     description="法国乡间住宅 · 空间参考" note="该摄影用于空间观察，拍摄地点与本页城市档案无关。" priority /></section>
    <div class="section-heading"><div><p class="rw-kicker">01 / CITY NOTEBOOK</p><h2>城市不同，日常各有答案。</h2></div><button ref="mapButton" class="text-button" :aria-expanded="mapNotice" aria-controls="map-notice" @click="mapNotice=!mapNotice">地图接入说明</button></div>
    <section v-if="mapNotice" id="map-notice" class="notice"><h3>地图按需连接</h3><p>点击打开交互地图后连接高德服务。连接失败时仍可使用城市目录；地图版权与审图信息保留在画布内。</p><button class="rw-button" @click="closeMap">返回城市浏览</button></section>
-   <button v-if="!showMap && cities.length" class="rw-button" @click="showMap=true">打开交互地图</button>
+   <div v-if="!mapFits && cities.length" class="narrow-map">
+    <p role="status">当前宽度下地图审图信息可能显示不全。请横屏后打开地图，或直接使用城市目录。</p>
+    <button class="text-button" @click="browseDirectory">浏览城市目录</button>
+   </div>
+   <button v-else-if="!showMap && cities.length" class="rw-button" @click="detailOpen=false; showMap=true">打开交互地图</button>
    <p v-if="cityNotice" role="status">{{cityNotice}}</p>
    <div class="workspace" :class="{ 'detail-open': detailOpen, 'map-open': showMap }" :aria-busy="loading">
-   <CityMap v-if="showMap && cities.length" :cities="cities" :selected-id="selectedId" @select="selectFromMap" @fallback="showMap=false" />
+   <CityMap v-if="showMap && cities.length" :cities="cities" :selected-id="selectedId" @select="selectFromMap" @fallback="browseDirectory" />
     <section class="city-browser" aria-label="城市浏览">
      <label for="city-search">搜索城市、拼音或住宅特点</label><div class="search-row"><input id="city-search" ref="search" v-model="query" type="search" placeholder="试试：上海、Suzhou、院落" autocomplete="off" /><button v-if="query" class="clear" @click="clearSearch">清空搜索</button></div>
      <p v-if="loading" role="status">正在加载城市资料…</p>
@@ -155,8 +176,10 @@ a { color:inherit; text-underline-offset:5px; }.skip { position:absolute; top:-1
 
 <style scoped>
 @media(max-width:767px) {
- .workspace.map-open { display:block; position:relative; }
- .map-open :deep(.city-map) { padding:8px; }
+ .narrow-map p { margin:0; font-size:14px; line-height:1.8; }
+ /* Use the visible width on phones. Keep the SDK's own attribution clear of rounded corners. */
+ .workspace.map-open { display:block; position:relative; margin-inline:calc(0px - var(--rw-gutter)); border-inline:0; border-radius:0; }
+ .map-open :deep(.city-map) { padding:0; }
  .map-open .city-browser { padding:16px; }
  .map-open .city-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
  /* Preserve the SDK viewport while the independent mobile detail is shown. */
