@@ -79,7 +79,7 @@ Microsoft Edge 158.0.4370.61 运行本地 Vite 提供的公开页面。采集基
 
 ## Compare 八城风光
 
-2026-12-23 逐一核对作品页并下载。仅用于 [Compare 住房建筑](compare-v0.1.md) 的城市环境配图，独立于 Explore 的住宅案例。图片与统计资料分别署名，照片拍摄时间与统计年份无关。
+2026-12-23 逐一核对作品页并下载。用于 [Compare 住房建筑](compare-v0.1.md) 的城市环境配图，上海照片同时用于首页 Compare 入口。图片与统计资料分别署名，照片拍摄时间与统计年份无关。
 
 北京采用原图，其余七城使用 Wikimedia Commons 提供的等比缩略图。保留原文件，网页按横向画框取景。下列许可允许商业展示和裁切，须注明作者、来源、许可与改动。涉及相同方式共享的照片，其改编图沿用原许可。页面展示信息见[配图清单](../../frontend/src/data/compareCityPhotos.ts)。
 
@@ -93,3 +93,14 @@ Microsoft Edge 158.0.4370.61 运行本地 Vite 提供的公开页面。采集基
 | 丽江 · 万古楼远眺古城 | [1 lijiang old town 2012.jpg](https://commons.wikimedia.org/wiki/File:1_lijiang_old_town_2012.jpg) · chensiyuan | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [lijiang.jpg](../../frontend/public/images/cityscapes/lijiang.jpg) · 1280 × 420 |
 | 黄山 · 屯溪滨水城区 | [18858-Huangshan](https://commons.wikimedia.org/wiki/File:18858-Huangshan_%2845740265012%29.jpg) · xiquinhosilva · [原发布页](https://www.flickr.com/photos/xiquinho/45740265012/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [huangshan.jpg](../../frontend/public/images/cityscapes/huangshan.jpg) · 1280 × 853 |
 | 哈尔滨 · 松花江沿岸 | [哈尔滨和松花江.jpg](https://commons.wikimedia.org/wiki/File:哈尔滨和松花江.jpg) · EditQ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [harbin.jpg](../../frontend/public/images/cityscapes/harbin.jpg) · 1280 × 960 |
+
+## Compare 文化摄影
+
+2026-12-23 核对作品与许可。采用 Wikimedia Commons 的等比缩略图，保留 JPEG 文件，网页以 2:1 横幅取景。可展开摄影署名查阅原作、许可和取景说明。照片按表内许可提供，上海照片及其裁切版本沿用相同许可。
+
+| 画面与拍摄日 | 摄影与作品 | 许可 | 本地文件 |
+| --- | --- | --- | --- |
+| 北京国家大剧院 · 2024-05-15 | Xiquinho Silva（xiquinhosilva）· [National Centre for the Performing Arts](https://commons.wikimedia.org/wiki/File:National_Centre_for_the_Performing_Arts.jpg) · [原发布页](https://www.flickr.com/photos/xiquinho/54446726699/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [culture-beijing.jpg](../../frontend/public/images/cityscapes/culture-beijing.jpg) · 1280 × 853 |
+| 上海外滩建筑群 · 2014-06-14 | Ekrem Canli · [Bund Shanghai 2014](https://commons.wikimedia.org/wiki/File:Bund_Shanghai_2014.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [culture-shanghai.jpg](../../frontend/public/images/cityscapes/culture-shanghai.jpg) · 1280 × 853 |
+
+其余六城的文化选读沿用[城市故事摄影](../product/explore/city-sources.md)及逐图许可。首页 Living 入口沿用《把窗边留给生活》的[封面与许可](../../frontend/src/data/windowFeature.ts)，Learn 入口复用上文公寓摄影。

@@ -92,7 +92,7 @@ cmd /c "mysql --default-character-set=utf8mb4 -u CONTENT_USER -p --database=rent
 
 公开页面 `/compare` 支持双城市选择、六维并列阅读和吸顶导航。切换城市时清空旧结果，避免标题与数据错配。加载、失败、重试和缺失状态可见。保留减少动效偏好和原有城市故事入口。页面不提供总分、排名或预测。
 
-2026-12-23 在 `feat/living-editorial-polish`（起点 `ad181c2`）为「住房建筑」选用独立的[八城风光摄影](assets-attribution.md#compare-八城风光)。按城市 slug 在名称下展示同尺寸横幅，地点与摄影署名随图显示。资料范围另列在文字上方。照片仅供观察城市局部环境，缺少住宅资料时仍显示缺失提示。统计值、来源和可比状态均沿用 Content 响应。
+2026-12-23 在 `feat/living-editorial-polish` 的 `a19201c` 为「住房建筑」选用独立的[八城风光摄影](assets-attribution.md#compare-八城风光)。按城市 slug 在名称下展示同尺寸横幅，地点与摄影署名随图显示。该版使用接口原有住房摘要，后续选读见下节。
 
 本地 Edge 通过真实接口按北京与上海、广州与厦门、苏州与哈尔滨、丽江与黄山四组检查八城图片，在 1440px 和 390px 模拟视口核对两侧归属、加载与布局。异常与缺失状态另用浏览器夹具验证。
 
@@ -100,11 +100,34 @@ cmd /c "mysql --default-character-set=utf8mb4 -u CONTENT_USER -p --database=rent
 
 新增content-service，Java17/Spring Boot3.5.16，默认8084，Nacos注册名content-service，JdbcTemplate只读查询。Gateway增加更高优先级/api/content/** → lb://content-service；学习/api/**与认证代码不变。前端路由懒加载，无新动画库。
 
+## 当代住宅、通勤参考与文化选读（2026-12-23）
+
+本地分支在 `a19201c` 后按城市 slug 补充[图文资料](../../frontend/src/data/compareReadings.ts)。住宅栏写一处具体住宅和一个看房时可以核对的问题。风景照说明拍摄地点，不据此认定画面中的楼栋或可租房源。Explore 保留原有传统住宅故事。以下取样资料与上方 2025 年居民收支分开。
+
+| 城市 | 当代住宅资料 | 单程均值（分钟） | 单程均值（公里） | 通勤取样范围或接驳实例 |
+| --- | --- | ---: | ---: | --- |
+| 北京 | [中国国际贸易中心 · 国贸公寓](https://www.cwtc.com/gmgy.html) | 41.96 | 12.21 | 主城区 |
+| 上海 | [新鸿基地产 · 滨江凯旋门项目介绍](https://www.shkp.com/zh-CN/our-business/mainland-and-other-properties/shanghai-arch) | 37.17 | 10.09 | 主城区 |
+| 广州 | [南方+ · 海珠青年居住社区](https://pc.nfnews.com/38/2253783.html) | 32.20 | 7.99 | 主城区 |
+| 苏州 | [苏州工业园区 · 金鸡湖街道嘉怡苑](https://www.sipac.gov.cn/szghjswyh/gzdt/202312/e632a7732602486c87cb2be39fd1b981.shtml) | 29.88 | 6.97 | 市辖区 |
+| 厦门 | [厦门安居集团 · 观音山公寓](https://www.xmanju.com/project.php?sub_id=13&type_id=30) | 30.95 | 6.92 | 市辖区 |
+| 丽江 | [丽江融媒 · 古城区公共租赁住房走访](https://www.lijiang.cn/article/165490.html) | — | — | [2023 年 4 路](https://www.lijiang.cn/article/119637.html) |
+| 黄山 | [中安在线 · 屯溪区柏山社区](https://szah.anhuinews.com/xxsz/202011/t20201113_4957445.html) | — | — | [2025 年 21 路](https://www.thepaper.cn/newsDetail_forward_30574432) |
+| 哈尔滨 | [黑龙江省工信厅 · 群力新城社区服务](https://gxt.hlj.gov.cn/gxt/c107056/202410/c00_31773984.shtml) | 32.39 | 9.33 | 市辖区 |
+
+**行业样本。** 2026-12-23 核对[百度地图《2024 年度中国城市交通报告》附件 3，第 22 页](https://huiyan.baidu.com/cms/report/2024annualtrafficreport/百度地图《2024年度中国城市交通报告》.pdf#page=22)。统计工作日高峰期居住地与工作地之间的多种出行方式，至少一端在表列范围内。国家中心城市与其他城市的取样边界不同。只列时耗、距离和来源，不据此排名或预测个人通勤。丽江、黄山未列入该表，保留均值空缺，仅举已公布的公交线路，乘车前需另核当前线路。
+
+仅当交通行状态为 `MISSING` 且两侧都没有观察值时使用上述补充资料。接口任一侧有值时沿用接口状态与原有展示，不用行业均值补齐另一侧。住宅与文化使用选读标签，不生成同口径可比结论。原九条定性观察、十四条收支数值与个人预算的输入规则均保持原状。
+
+**文化选读。** 北京从北大红楼、箭杆胡同写到国家大剧院，依据[北京东城区 · 红色文化路线](https://www.beijing.gov.cn/ywdt/gqrd/202312/t20231220_3505946.html)和[国家大剧院 · 周末音乐会](https://www.beijing.gov.cn/renwen/sy/whkb/202301/t20230116_2901026.html)。上海从西式建筑写到露天咖啡座与 2025 年演出，依据[上海市政府 · 外滩建筑](https://www.shanghai.gov.cn/citywalk/20260625/9dfb6f86b9664e018607b5cc9ec9a53c.html)、[黄浦区 · 九江路咖啡外摆](https://www.shanghai.gov.cn/nw17239/20250722/e95b0a456e354f86a92db1a49d88e259.html)与[解放日报 · 外滩音乐节](https://www.shanghai.gov.cn/nw4411/20251018/70f842c557a8474385eee6c082ccb587.html)。既往活动仅作生活实例。两地[摄影许可](assets-attribution.md#compare-文化摄影)独立列明，其他六城复用城市故事导语和来源入口。
+
+**本地验证。** 通过本机前端代理只读核对八城档案、56 个有序组合的六维响应和无效参数。Edge 检查 1440、390px 下的城市归属、来源、署名、统计条和返回路径，京沪另查 1024、320px。浏览器夹具覆盖交通单侧有值、不同口径、加载失败和预算。上述尺寸均为模拟视口。
+
 ## 数据及比较契约
 
 [初始化SQL](../../sql/compare-v0.1.sql)仅作用于rentwise_content_v04：city（slug唯一）、metric（code唯一、dimension索引）、source、city_metric_value（city/metric唯一，外键与source索引）。本版每城每指标一个当前观察值，不支持多时期历史选择。INSERT IGNORE用于保留已有行，更新资料须单独审查，不能据重复导入宣称更新成功。
 
-复用八城slug。北京/上海/苏州地理、住房、文化共9条定性摘要，来源来自[既有城市核验记录](../product/explore/city-sources.md)，保留2026-11-14核验日，不宣称本轮重新核验网页。统计时期未明确时写UNSPECIFIED，不将核验日期假作统计时期。住房范围限定具体历史样本，不概括全城。其他城市在这些定性维度仍无审核观察。居民收支按上方八城表单独覆盖。
+Content 接口复用八城slug。北京/上海/苏州地理、住房、文化共9条定性摘要，来源来自[既有城市核验记录](../product/explore/city-sources.md)，保留2026-11-14核验日，不宣称本轮重新核验网页。统计时期未明确时写UNSPECIFIED，不将核验日期假作统计时期。住房范围限定具体历史样本，不概括全城。其他城市在这些定性维度仍无入库观察。居民收支按上方八城表单独覆盖。
 
 服务按metric匹配并聚合。状态优先级：任一侧无值→MISSING；单位、范围、方法为空或不同→INCOMPARABLE；时期未知→INCOMPARABLE；有效时期不同→DIFFERENT_PERIOD；全部相同→COMPARABLE。对比结论不代表来源精度或城市优劣；指标录入者仍需保证相同口径字符串代表相同定义。
 
