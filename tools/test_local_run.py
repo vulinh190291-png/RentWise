@@ -54,6 +54,30 @@ class LocalRunTest(unittest.TestCase):
         self.assertEqual(l["SENTINEL_ENABLED"], "true")
         self.assertEqual(l["PROFILE_CLIENT_MODE"], "discovery")
 
+    def test_archive_is_explicit_and_only_the_two_participants_receive_it(self):
+        self.assertFalse(run.archive_port(self.c, self.ports, False))
+        self.assertEqual(run.archive_port(self.c, self.ports, True), 18991)
+        for value in ('invalid', '80899', '5179', '0'):
+            with self.assertRaises(RuntimeError):
+                run.archive_port(dict(self.c, RW_SEATA_PORT=value), self.ports, True)
+        c = dict(self.c, RW_SEATA_ENABLED='true', RW_SEATA_PORT='19127')
+        for role in run.NAMES:
+            env, _ = run.role_config(c, role, self.ports, False)
+            if role in ('learning', 'profile'):
+                self.assertEqual(env['RW_SEATA_PORT'], '19127')
+                self.assertEqual(env['RW_SEATA_ENABLED'], 'true')
+            else:
+                self.assertNotIn('RW_SEATA_PORT', env)
+                self.assertNotIn('RW_SEATA_ENABLED', env)
+        with self.assertRaises(RuntimeError):
+            run.archive_port(dict(c, RW_SEATA_ENABLED='false'), self.ports, True)
+
+    def test_checks_new_schema_on_both_participants(self):
+        with patch.object(run, "require_port_free"), patch.object(run, "mysql_check") as db, patch.object(run,"applications"):
+            run.check(self.c, self.ports, False)
+        self.assertIn("2,3,4,5", db.call_args_list[0].args[-1])
+        self.assertIn("1,2", db.call_args_list[1].args[-1])
+
     def test_invalid_schema_and_ports_fail_closed(self):
         with self.assertRaises(RuntimeError):
             run.db_settings({"RW_DB_SUFFIX":"legacy/schema"})

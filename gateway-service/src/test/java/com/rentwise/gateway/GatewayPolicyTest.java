@@ -30,6 +30,7 @@ class GatewayPolicyTest {
         client = WebTestClient.bindToWebHandler(exchange -> {
             var request = exchange.getRequest();
             assertThat(request.getHeaders().getFirst("X-Internal-Key")).isNull();
+            assertThat(request.getHeaders().getFirst("TX_XID")).isNull();
             assertThat(request.getHeaders().getFirst("X-User-Id")).isNull();
             var response = exchange.getResponse();
             response.getHeaders().set("Retained-Bearer",
@@ -64,6 +65,7 @@ class GatewayPolicyTest {
         client.get().uri("/api/users/me")
                 .headers(h -> h.setBearerAuth(token(key, Instant.now().plusSeconds(60))))
                 .header("X-User-Id", "42").header("X-Internal-Key", "untrusted")
+                .header("TX_XID", "untrusted")
                 .exchange().expectStatus().isOk().expectHeader().valueEquals("Retained-Bearer", "true");
     }
 

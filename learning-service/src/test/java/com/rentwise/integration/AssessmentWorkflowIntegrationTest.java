@@ -20,6 +20,29 @@ class AssessmentWorkflowIntegrationTest {
     @Autowired TrainingFacade trainingFacade;
     @Autowired DiagnosisWorkflowService diagnosisWorkflowService;
     @Autowired AssessmentWorkflowService assessmentWorkflowService;
+    @Autowired com.rentwise.training.repository.DiagnosisSessionRepository sessions;
+    @Autowired com.rentwise.training.service.LearningFactRevisionService revisions;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void completedAssessmentKeepsItsOriginalRevisionAfterTrainingAndFinishReplay() {
+        long user = 612L;
+        var diagnosis = trainingFacade.startDiagnosis(user);
+        diagnosis.cases().forEach(c -> trainingFacade.submitDiagnosisAnswer(user, diagnosis.sessionId(), c.caseId(), false));
+        diagnosisWorkflowService.finish(user, diagnosis.sessionId());
+        var exam = assessmentWorkflowService.start(user);
+        var request = new AssessmentFinishRequest(exam.cases().stream()
+                .map(c -> new AssessmentAnswerInput(c.caseId(), true)).toList());
+        assessmentWorkflowService.finish(user, exam.sessionId(), request);
+        long captured = revisions.current(user);
+        trainingFacade.recordAnswer(user, null, exam.cases().get(0).caseId(), false,
+                com.rentwise.training.domain.AnswerSource.TRAINING);
+        assessmentWorkflowService.finish(user, exam.sessionId(), request);
+        sessions.flush();
+        assertThat(revisions.current(user)).isEqualTo(captured + 1);
+        assertThat(jdbc.queryForObject("select assessment_revision from diagnosis_session where id=?",
+                Long.class, exam.sessionId())).isEqualTo(captured);
+    }
 
     @Test
     void mixedTopicAssessmentPersistsAnswersUpdatesMasteryAndReturnsNextStageRecommendation() {

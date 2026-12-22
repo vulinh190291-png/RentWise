@@ -19,7 +19,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
 
   sql:
@@ -32,3 +32,20 @@ server:
 
 rentwise:
   internal-key: ${INTERNAL_API_KEY}
+
+seata:
+  enabled: ${RW_SEATA_ENABLED:false}
+  application-id: ${spring.application.name}
+  tx-service-group: rentwise
+  registry.type: file
+  config.type: file
+  service.vgroup-mapping.rentwise: default
+  service.grouplist.default: ${RW_SEATA_HOST:127.0.0.1}:${RW_SEATA_PORT:18991}
+  enable-auto-data-source-proxy: true
+  data-source-proxy-mode: AT
+  # Only the authenticated snapshot POST may bind a transaction.
+  client.http.interceptor-enabled: false
+  client.rm.report-success-enable: true
+  client.rm.table-meta-check-enable: false
+
+logging.level.org.apache.seata: "OFF"

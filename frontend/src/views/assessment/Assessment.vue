@@ -14,9 +14,11 @@ import 'element-plus/es/components/message/style/css'
 import {useLearningReceipts} from '../../stores/learningReceipts'
 import {useAuthStore} from '../../stores/auth'
 const receiptStore = useLearningReceipts()
-const receiptOwner = useAuthStore().token
+const auth = useAuthStore()
+const receiptOwner = auth.token
 import { completionNotice, type CompletionNotice } from '../../api/completion'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
+import AssessmentReport from '../../components/learning/AssessmentReport.vue'
 import { computed, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -403,6 +405,8 @@ async function handleFinish() {
               :show-text="false"
           />
         </div>
+
+        <AssessmentReport v-if="receiptOwner === auth.token" :key="completion.sessionId" :session-id="completion.sessionId" />
 
         <el-divider />
 

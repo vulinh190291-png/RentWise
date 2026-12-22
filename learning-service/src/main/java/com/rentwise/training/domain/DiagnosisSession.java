@@ -19,6 +19,8 @@ public class DiagnosisSession {
     private Instant finishedAt;
     @Column(name = "finish_fingerprint", length = 64)
     private String finishFingerprint;
+    @Column(name = "assessment_revision")
+    private Long assessmentRevision;
 
     protected DiagnosisSession() {}
 
@@ -40,6 +42,14 @@ public class DiagnosisSession {
     public Long getUserId() { return userId; }
     public SessionType getSessionType() { return sessionType; }
     public SessionStatus getStatus() { return status; }
+    public Long getAssessmentRevision() { return assessmentRevision; }
+    public void bindAssessmentRevision(long value) {
+        if (sessionType != SessionType.ASSESSMENT || status != SessionStatus.FINISHED
+                || assessmentRevision != null || value <= 0) {
+            throw new IllegalStateException("Invalid assessment revision binding");
+        }
+        assessmentRevision = value;
+    }
     public String getFinishFingerprint() { return finishFingerprint; }
     public void setFinishFingerprint(String fingerprint) { this.finishFingerprint = fingerprint; }
 }

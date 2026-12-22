@@ -15,6 +15,7 @@ import time
 from urllib.parse import urlencode
 from uuid import uuid4
 import backend_foundation as foundation
+from seata import coordinator
 from init_databases import schema_names
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,6 +181,19 @@ def nacos_hosts(c, service):
     need(code == 200, f"Nacos naming API rejected local lookup ({code})")
     return json.loads(body)["hosts"]
 
+def archive_port(c, ports, demo):
+    enabled = c.get("RW_SEATA_ENABLED", "true" if demo else "false").lower()
+    need(enabled in ("true", "false"), "Invalid RW_SEATA_ENABLED")
+    need(not demo or enabled == "true", "Technical demo requires Seata")
+    if enabled == "false":
+        return None
+    value = c.get("RW_SEATA_PORT", "18991")
+    need(bool(re.fullmatch("[0-9]{4,5}", value)), "Invalid RW_SEATA_PORT")
+    port = int(value)
+    need(1024 <= port <= 65535 and port not in ports.values() and
+         (not demo or port not in (11800, 12800, 18080)), "Conflicting or invalid RW_SEATA_PORT")
+    return port
+
 def check(c, ports, demo):
     for key in ("DB", "CONTENT_DB", "PROFILE_DB"):
         for part in ("_USERNAME", "_PASSWORD"):
@@ -191,12 +205,18 @@ def check(c, ports, demo):
     dbport, schemas = db_settings(c)
     for port in ports.values():
         require_port_free(port)
+    tc = archive_port(c, ports, demo)
+    if tc:
+        require_port_free(tc)
+        need(bool(c.get("RW_SEATA_HOME")), "Set RW_SEATA_HOME to a verified local kit")
     mysql_check(c, "learning", schemas["learning"], dbport,
                 "SELECT GROUP_CONCAT(version ORDER BY version),(SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible) "
-                "FROM rentwise_schema_history", "2,3,4\t10")
+                "FROM rentwise_schema_history", "2,3,4,5\t10")
     mysql_check(c, "profile", schemas["profile"], dbport,
-                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
-                "AND table_name IN ('user_mastery','profile_sync_checkpoint')", "2")
+                "SELECT GROUP_CONCAT(version ORDER BY version),(SELECT COUNT(*) FROM information_schema.tables "
+                "WHERE table_schema=DATABASE() AND table_name IN "
+                "('user_mastery','profile_sync_checkpoint','assessment_snapshot','undo_log')) "
+                "FROM rentwise_schema_history", "1,2\t4")
     mysql_check(c, "content", schemas["content"], dbport,
                 "SELECT COUNT(*),(SELECT COUNT(*) FROM metric) FROM city", "8\t6")
     jars = applications(runtime_home(c))
@@ -226,6 +246,10 @@ def role_config(c, role, ports, demo):
         env["JWT_SECRET"] = c["JWT_SECRET"]
     if role in ("profile", "learning"):
         env["INTERNAL_API_KEY"] = c["INTERNAL_API_KEY"]
+        tc = archive_port(c, ports, demo)
+        env["RW_SEATA_ENABLED"] = str(bool(tc)).lower()
+        if tc:
+            env["RW_SEATA_PORT"] = str(tc)
     args = []
     if role == "learning":
         env.update(PROFILE_CLIENT_MODE="discovery" if demo else "fixed", PROFILE_SYNC_WORKER_ENABLED="true",
@@ -278,6 +302,12 @@ def supervise(c, mode, run_id, home):
             record["dbPort"] = int(c.get("RW_DB_PORT",3306))
             with ExitStack() as stack:
                 started = datetime.now(timezone.utc)
+                tc_port = archive_port(c, ports, mode == "demo")
+                record["seataPort"] = tc_port
+                if tc_port:
+                    save("Seata TC startup")
+                    tc = stack.enter_context(coordinator(tc_port, work, Path(c["RW_SEATA_HOME"])))
+                    track("seata", tc)
                 if mode == "demo":
                     save("SkyWalking startup")
                     kit = Path(c["RW_SKYWALKING_KIT"]).resolve()

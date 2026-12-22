@@ -12,7 +12,7 @@ public class ProfileSnapshotService {
 
     private static final int WINDOW_SIZE = 8;
 
-    private static final List<String> TOPICS = List.of(
+    static final List<String> TOPICS = List.of(
             "DEPOSIT_RETURN",
             "EARLY_TERMINATION",
             "REPAIR_RESPONSIBILITY",
