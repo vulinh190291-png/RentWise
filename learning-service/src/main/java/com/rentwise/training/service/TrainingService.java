@@ -43,12 +43,20 @@ public class TrainingService implements TrainingFacade {
     @Override
     public AnswerResult submitDiagnosisAnswer(Long userId, Long sessionId, Long caseId, boolean selectedClarify) {
         DiagnosisSession session = findOpenSession(userId, sessionId, SessionType.DIAGNOSIS, "Diagnosis session not found");
+        // The owned session is locked. A retry must reproduce the stored result, not re-grade today's case.
+        var previous = answerRepository.findBySessionIdAndCaseId(sessionId, caseId);
+        if (previous.isPresent()) {
+            AnswerRecord answer = previous.get();
+            if (!userId.equals(answer.getUserId()) || answer.getSource() != AnswerSource.DIAGNOSIS
+                    || !Objects.equals(answer.getSelectedClarify(), selectedClarify)) {
+                throw new DomainException(HttpStatus.CONFLICT, "Diagnosis answer differs or cannot be verified");
+            }
+            return new AnswerResult(answer.getId(), answer.getCaseId(), answer.getTopic(),
+                    answer.getDifficulty(), answer.isCorrect());
+        }
         TrainingCase trainingCase = findCase(caseId);
         if (!trainingCase.isDiagnosisEligible()) {
             throw new DomainException(HttpStatus.BAD_REQUEST, "Case is not part of diagnosis");
-        }
-        if (answerRepository.existsBySessionIdAndCaseId(sessionId, caseId)) {
-            throw new DomainException(HttpStatus.CONFLICT, "Case already answered in this session");
         }
         return saveAnswer(session.getUserId(), sessionId, trainingCase, selectedClarify, AnswerSource.DIAGNOSIS);
     }
