@@ -26,8 +26,12 @@ for i in 0 1 2; do
   [[ ${!k:-} =~ ^[0-9a-fA-F]{64}$ ]] || { echo 'Invalid scoped DB password format.' >&2; exit 1; }
   versions=$(query "SELECT GROUP_CONCAT(version ORDER BY version) FROM \`$db\`.rentwise_schema_history")
   expected=1
-  if [[ $i == 0 ]]; then expected=2,3,4; fi
+  if [[ $i == 0 ]]; then expected=2,3,4,5; fi
+  if [[ $i == 1 ]]; then expected=1,2; fi
   [[ $versions == "$expected" ]] || { echo "Unexpected schema history in $db." >&2; exit 1; }
+  if [[ $i != 2 && $(query "SELECT COUNT(*) FROM \`$db\`.undo_log") != 0 ]]; then
+    echo "AT cleanup incomplete in $db." >&2; exit 1
+  fi
   [[ $(query "SELECT COUNT(*) FROM mysql.user WHERE user='$u'") == 0 ]] || {
     echo "Restore principal $u already exists; inspect grants manually. No changes made." >&2; exit 1;
   }

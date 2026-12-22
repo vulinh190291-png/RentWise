@@ -9,15 +9,15 @@ import re
 import subprocess
 import sys
 
-from init_databases import BASELINES, SQL, V004, schema_names
+from init_databases import ARCHIVE, BASELINES, SQL, V004, schema_names
 
 ROOT = SQL.parent
 UTC = "SET time_zone='+00:00'; SET SESSION information_schema_stats_expiry=0;"
-FORMAT = "rentwise-fresh-v2"
-VERSIONS = {"training": "2,3,4", "profile": "1", "content": "1"}
-# MySQL 8.0.46 SHOW CREATE signatures for the supported 23 tables, with dynamic
+FORMAT = "rentwise-fresh-v3"
+VERSIONS = {"training": "2,3,4,5", "profile": "1,2", "content": "1"}
+# MySQL 8.0.46 SHOW CREATE signatures for the supported 27 tables, with dynamic
 # auto-increment positions stripped by describe(). Check before target DDL.
-LAYOUT_SIGNATURE = "23122c019c04aa3c4d0e1d187987fe337d216d646ba3af0b196f54e0eec8a6f1"
+LAYOUT_SIGNATURE = "249afd2040119a9d01f5ac59483b4fdad4ed98e01043af5b3ee2d2520915373e"
 HEX = re.compile(r"(?:[0-9A-F]{2})*\Z")
 
 
@@ -28,10 +28,18 @@ def layout():
         source = (SQL / "fresh" / (file + ".sql")).read_text(encoding="utf-8")
         if role == "training":
             source += "\n" + V004.read_text(encoding="utf-8")
+        if role in ARCHIVE:
+            source += "\n" + ARCHIVE[role].read_text(encoding="utf-8")
         tables = re.findall(r"^(CREATE TABLE ([a-z][a-z_0-9]*)\s*\(.*?;)$", source, re.M | re.S)
         if not tables or len(tables) != source.count("CREATE TABLE "):
             raise ValueError("unsupported fresh DDL in " + file)
         out[role] = {name: ddl for ddl, name in tables}
+        if role == "training":
+            # Apply the same trusted ALTER before loading any session rows or child tables.
+            alter = re.findall(r"^ALTER TABLE diagnosis_session\s+.*?;", source, re.M | re.S)
+            if len(alter) != 1:
+                raise ValueError("Missing or ambiguous assessment revision migration")
+            out[role]["diagnosis_session"] += "\n" + alter[0]
     return out
 
 
@@ -61,7 +69,7 @@ class Client:
         if proc.returncode:
             # Client diagnostics can contain field values from rejected inserts.
             code = re.search(rb"ERROR (\d+)", proc.stderr)
-            guard = re.search(rb"'(ck_v004_(?:target|history|partial|structure|objects|catalogue|d1))'", proc.stderr)
+            guard = re.search(rb"'(ck_(?:v004|archive)_(?:target|history|partial|structure|objects|catalogue|d1))'", proc.stderr)
             detail = " (error " + code[1].decode() + ")" if code else ""
             raise ValueError("mysql command failed" + detail + (": " + guard[1].decode() if guard else ""))
         return proc.stdout.replace(b"\r\n", b"\n").decode("utf-8").rstrip("\n")
@@ -122,6 +130,8 @@ def describe(db, schema, table):
               WHERE table_schema=DATABASE() AND table_name='{table}' ORDER BY ordinal_position"""
     cols = [line.split("\t") for line in db.query(sql, schema).splitlines()]
     keys = [ident(n) for n, _, key in cols if key == "PRI"]
+    if table == "undo_log":
+        keys = [ident("xid"), ident("branch_id")]  # Seata's unique key. Only empty tables can be archived.
     if not keys or not cols:
         raise ValueError("missing primary key on " + table)
     ddl = db.query("SHOW CREATE TABLE " + ident(table), schema)
@@ -167,6 +177,21 @@ def archive_dir(path):
     return path
 
 
+def check_archive_pair(db, names):
+    learning, profile = ident(names["training"]), ident(names["profile"])
+    for schema in (learning, profile):
+        if db.query(f"SELECT COUNT(*) FROM {schema}.undo_log") != "0":
+            raise ValueError("AT undo_log must be empty; wait for coordinator cleanup")
+    # A confirmation flag can lag the global commit. Both branch rows must match either way.
+    counts = db.query(f"""SELECT
+        (SELECT COUNT(*) FROM {learning}.assessment_report),
+        (SELECT COUNT(*) FROM {profile}.assessment_snapshot),
+        (SELECT COUNT(*) FROM {learning}.assessment_report r JOIN {profile}.assessment_snapshot s
+         USING(session_id,user_id,profile_revision))""").split("\t")
+    if len(counts) != 3 or len(set(counts)) != 1:
+        raise ValueError("assessment reports and snapshots do not match")
+
+
 def backup(db, names, path):
     tables = layout()
     private_dir(path)
@@ -174,6 +199,7 @@ def backup(db, names, path):
     for role, ts in tables.items():
         inventory(db, names[role], ts)
     with db.locked(names, tables):
+        check_archive_pair(db, names)
         for role, ts in tables.items():
             versions = db.query("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", names[role])
             if versions != VERSIONS[role]:
@@ -239,6 +265,8 @@ def restore(db, names, path):
         raise ValueError("target already exists; refusing before any CREATE")
     for key in sorted(keys):
         m = manifest["tables"][key]
+        if key.endswith(".undo_log") and m["rows"] != 0:
+            raise ValueError("AT undo_log must be empty in the archive")
         if m["next_id"] is not None and (type(m["next_id"]) is not int or not 0 < m["next_id"] < 2**64):
             raise ValueError("invalid auto increment")
         history = []
@@ -276,6 +304,7 @@ def restore(db, names, path):
                 db.query("ALTER TABLE " + ident(t) + " AUTO_INCREMENT=" + str(meta["next_id"]), schema)
             if snapshot(db, schema, t) != meta:
                 raise ValueError("restored data, structure or sequence differs: " + key)
+    check_archive_pair(db, names)
     return manifest
 
 

@@ -1,4 +1,5 @@
 -- Fresh installation only; MySQL >= 8.0.16, dedicated connection, never --force.
+-- Base step only: init_databases.py / init-mysql.sh then apply Profile V002.
 SET NAMES utf8mb4;
 CREATE TEMPORARY TABLE rw_fresh_guard (
     ok BOOLEAN NOT NULL CONSTRAINT ck_empty_profile_target CHECK (ok = TRUE)

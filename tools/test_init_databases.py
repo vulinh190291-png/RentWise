@@ -5,6 +5,37 @@ from init_databases import SQL, provision, schema_names
 
 
 class FreshInstallationTests(unittest.TestCase):
+    def test_report_migrations_are_applied_after_the_supported_bases(self):
+        writes = {key: [] for key in schema_names("review").values()}
+        def execute(sql, db=None):
+            if db is None:
+                return "8.0.46" if sql == "SELECT VERSION()" else ""
+            if not sql.startswith("SELECT"):
+                writes[db].append(sql)
+                return ""
+            if "training_case" in sql:
+                self.assertIn("CREATE TABLE assessment_report", writes[db][-1])
+                return "2,3,4,5\t10\t5\t5\t0\t30\t40\t0\t0"
+            if "user_mastery" in sql:
+                return "1,2\t0\t0\t0\t0"
+            return "8\t6\t17\t23\t14"
+        provision("review", execute)
+        names = schema_names("review")
+        for role, table in (("training", "assessment_report"), ("profile", "assessment_snapshot")):
+            db = names[role]
+            sql = writes[db][-1]
+            self.assertIn(f"SET @rw_archive_target='{db}'", sql)
+            prefix, marker, ddl = sql.partition("-- End of read-only preflight")
+            self.assertTrue(marker)
+            self.assertIn("ck_archive_target", prefix)
+            self.assertIn("ck_archive_history", prefix)
+            self.assertIn("ck_archive_structure", prefix)
+            self.assertIn("CREATE TABLE " + table, ddl)
+            self.assertIn("CREATE TABLE undo_log", ddl)
+            self.assertEqual(ddl.count("INSERT INTO rentwise_schema_history"), 1)
+        self.assertIn("CREATE TABLE personal_compare", writes[names["training"]][-2])
+        self.assertNotIn("undo_log", "".join(writes[names["content"]]))
+
     def test_schema_names_confined(self):
         for invalid in ("", "rentwise; USE mysql", "a.b", "Demo", "a" * 33):
             with self.assertRaises(ValueError):

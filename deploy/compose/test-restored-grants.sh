@@ -16,8 +16,10 @@ cat > "$sandbox/mysql" <<'MOCK'
 set -eu
 case "${*: -1}" in
   *@@GLOBAL.partial_revokes*) echo 0;;
-  *GROUP_CONCAT*rentwise_training_test_*) echo 2,3,4;;
+  *GROUP_CONCAT*rentwise_training_test_*) echo "${LEARNING_VERSION:-2,3,4,5}";;
+  *GROUP_CONCAT*rentwise_profile_test_*) echo "${PROFILE_VERSION:-1,2}";;
   *GROUP_CONCAT*) echo 1;;
+  *undo_log*) echo "${UNDO_COUNT:-0}";;
   *mysql.user*) echo "${EXISTS:-0}";;
   *"SELECT 1 FROM"*) echo 1;;
   *"SHOW GRANTS"*) :;;
@@ -30,6 +32,9 @@ suffix=restore_20261208
 tag=$(printf '%s' "$suffix" | sha256sum)
 tag=${tag:0:16}
 if EXISTS=1 bash authorize-restored.sh "$suffix" >/dev/null 2>&1; then exit 1; fi
+if LEARNING_VERSION=2,3,4 bash authorize-restored.sh "$suffix" >/dev/null 2>&1; then exit 1; fi
+if PROFILE_VERSION=1 bash authorize-restored.sh "$suffix" >/dev/null 2>&1; then exit 1; fi
+if UNDO_COUNT=1 bash authorize-restored.sh "$suffix" >/dev/null 2>&1; then exit 1; fi
 [[ ! -e "$CAPTURE" ]]
 bash authorize-restored.sh "$suffix" >/dev/null
 for spec in 'training t SELECT,INSERT,UPDATE,DELETE' 'profile p SELECT,INSERT,UPDATE,DELETE' 'content c SELECT'; do

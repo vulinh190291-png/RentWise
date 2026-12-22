@@ -1,5 +1,5 @@
 -- Fresh installation only; MySQL >= 8.0.16, dedicated connection, never --force.
--- Base step for current Learning: init_databases.py / init-mysql.sh then apply approved D1 and V004.
+-- Base step only: init_databases.py / init-mysql.sh then apply approved D1, V004 and V005.
 SET NAMES utf8mb4;
 CREATE TEMPORARY TABLE rw_fresh_guard (
     ok BOOLEAN NOT NULL CONSTRAINT ck_empty_training_target CHECK (ok = TRUE)

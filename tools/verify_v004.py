@@ -1,11 +1,11 @@
-"""Exercise V004 with synthetic data in randomly named, newly created MySQL schemas."""
+"""Exercise V004, then report migrations, only in randomly named new MySQL schemas."""
 import argparse
 import hashlib
 from pathlib import Path
 import secrets
 
-from database_recovery import Client
-from init_databases import schema_names, SQL
+from database_recovery import Client, check_archive_pair
+from init_databases import archive_sql, schema_names, SQL
 from migrate_personal_workspace import migration
 
 
@@ -36,6 +36,73 @@ def legacy_snapshot(db, name):
     queries = [f"SELECT * FROM {t} " + ("WHERE version < 4 " if t == "rentwise_schema_history" else "")
                + "ORDER BY 1;" for t in tables]
     return hashlib.sha256(db.query("\n".join(queries), name).encode()).hexdigest()
+
+
+def verify_archive(db, name, profile):
+    old = ("SELECT id,user_id,session_type,status,started_at,finished_at,finish_fingerprint "
+           "FROM diagnosis_session ORDER BY id; SELECT * FROM answer_record ORDER BY id; "
+           "SELECT * FROM personal_favorite ORDER BY id; SELECT * FROM personal_compare ORDER BY id")
+    old_profile = "SELECT * FROM user_mastery ORDER BY id; SELECT * FROM profile_sync_checkpoint ORDER BY user_id"
+    db.query("INSERT INTO diagnosis_session VALUES (2,3,'ASSESSMENT','FINISHED',NOW(6),NOW(6),NULL)", name)
+    before = db.query(old, name), db.query(old_profile, profile)
+    targets = {"training": name, "profile": profile}
+    for role, schema in targets.items():
+        def apply():
+            db.query(archive_sql(role, schema), schema)
+        refused(lambda: db.query(archive_sql(role, schema + "_wrong"), schema), "wrong target", "ck_archive_target")
+        db.query("INSERT INTO rentwise_schema_history(version,description) VALUES (98,'fixture')", schema)
+        refused(apply, "unknown version", "ck_archive_history")
+        db.query("DELETE FROM rentwise_schema_history WHERE version=98", schema)
+        db.query("ALTER TABLE rentwise_schema_history ADD fixture_extra INT", schema)
+        refused(apply, "schema drift", "ck_archive_structure")
+        db.query("ALTER TABLE rentwise_schema_history DROP COLUMN fixture_extra", schema)
+        db.query("ALTER TABLE rentwise_schema_history ADD CONSTRAINT ck_drift CHECK(version > 0)", schema)
+        refused(apply, "unknown constraints", "ck_archive_objects")
+        db.query("ALTER TABLE rentwise_schema_history DROP CHECK ck_drift", schema)
+        db.query(archive_sql(role, schema, preflight=True), schema)
+    for role, schema in targets.items():
+        db.query(archive_sql(role, schema), schema)
+        refused(lambda: db.query(archive_sql(role, schema), schema), "replay", "ck_archive_history")
+        expected = "2,3,4,5" if role == "training" else "1,2"
+        if db.query("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", schema) != expected:
+            raise AssertionError("unexpected report migration version")
+        if db.query("SELECT COUNT(*) FROM undo_log", schema) != "0":
+            raise AssertionError("new AT table must be empty")
+    if (db.query(old, name), db.query(old_profile, profile)) != before:
+        raise AssertionError("legacy sessions, facts, personal data or profile rows changed")
+    if db.query("SELECT COUNT(*), COUNT(assessment_revision) FROM diagnosis_session", name) != "2\t0":
+        raise AssertionError("legacy revisions must remain unknown")
+
+    def report(owner, version):
+        db.query(f"INSERT INTO assessment_report(session_id,user_id,profile_revision) VALUES (3,{owner},{version})", name)
+
+    refused(lambda: db.query("UPDATE diagnosis_session SET assessment_revision=1 WHERE id=1", name),
+            "revision on diagnosis", "3819")
+    refused(lambda: db.query("INSERT INTO diagnosis_session VALUES (3,3,'ASSESSMENT','STARTED',NOW(6),NULL,NULL,6)", name),
+            "revision before finish", "3819")
+    db.query("INSERT INTO diagnosis_session VALUES (3,3,'ASSESSMENT','FINISHED',NOW(6),NOW(6),NULL,6)", name)
+    refused(lambda: report(4, 6), "report for other user", "1452")
+    refused(lambda: report(3, 7), "wrong revision", "1452")
+    report(3, 6)
+    refused(lambda: report(3, 6), "duplicate report", "1062")
+    refused(lambda: db.query("INSERT INTO assessment_snapshot VALUES (3,3,6,'[]')", profile),
+            "incomplete topic array", "3819")
+    refused(lambda: check_archive_pair(db, targets), "report missing snapshot", "do not match")
+    db.query("INSERT INTO assessment_snapshot SELECT 3,3,6,JSON_ARRAYAGG(JSON_OBJECT('topic',topic)) "
+             f"FROM `{name}`.learning_card", profile)
+    check_archive_pair(db, targets)
+
+    class PendingUndo:
+        @staticmethod
+        def query(sql):
+            # Only the probe sees this temporary row, even in the isolated fixture.
+            return db.query("START TRANSACTION; INSERT INTO undo_log VALUES "
+                            "(1,'fixture','fixture',X'01',0,NOW(6),NOW(6)); " + sql + "; ROLLBACK", profile)
+    refused(lambda: check_archive_pair(PendingUndo(), targets), "AT cleanup pending", "undo_log")
+    check_archive_pair(db, targets)
+    print("Migration fixture suffix:", name[len("rentwise_training_test_"):])
+    print("PASS isolated Learning V004 -> V005 and Profile V001 -> V002: scope, history, schema, "
+          "repeat, legacy NULL, owner, revision, duplicate, topic array, unmatched pair and pending AT checks.")
 
 
 def verify(db):
@@ -103,6 +170,7 @@ def verify(db):
     reject("partially applied migration", "ck_v004_partial")
     print("PASS isolated V003+D1 -> V004: legacy rows preserved; repeat, ten-only, changed D1, "
           "wrong history, schema drift and partial migration refused; ownership and uniqueness enforced.")
+    verify_archive(db, name, profile)
 
 
 if __name__ == "__main__":

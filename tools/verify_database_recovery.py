@@ -24,15 +24,21 @@ def main():
     db.query("""
         START TRANSACTION;
         INSERT INTO users VALUES(1,'restore-fixture','unusable-fixture','LEARNER',0,NOW(6));
-        INSERT INTO diagnosis_session VALUES(1,1,'DIAGNOSIS','FINISHED',NOW(6),NOW(6),NULL);
+        INSERT INTO diagnosis_session VALUES
+          (1,1,'DIAGNOSIS','FINISHED',NOW(6),NOW(6),NULL,NULL),
+          (2,1,'ASSESSMENT','FINISHED',NOW(6),NOW(6),NULL,7);
         INSERT INTO answer_record VALUES
           (1,1,1,1,'DEPOSIT_RETURN','EASY',1,1,'DIAGNOSIS',NOW(6)),
           (2,1,NULL,1001,'DEPOSIT_RETURN','EASY',0,0,'TRAINING',NOW(6));
         INSERT INTO training_answer_submission VALUES
           (1,1,'fixture-request',1001,0,2,'DEPOSIT_RETURN','EASY',0,NOW(6));
-        INSERT INTO training_plan VALUES(1,1,'DEPOSIT_RETURN','EASY',NOW(6),2);
+        INSERT INTO answer_record
+          SELECT (id+1) DIV 2+2,1,2,id,topic,difficulty,1,should_clarify,'ASSESSMENT',NOW(6)
+          FROM training_case WHERE id IN (1,3,5,7,9);
+        INSERT INTO assessment_report VALUES(2,1,7,TRUE);
+        INSERT INTO training_plan VALUES(1,1,'DEPOSIT_RETURN','EASY',NOW(6),7);
         INSERT INTO profile_sync_outbox VALUES(1,1,'DONE',1,NOW(6),NOW(6),NOW(6),NULL,NULL,NULL);
-        INSERT INTO learning_fact_revision VALUES(1,2);
+        INSERT INTO learning_fact_revision VALUES(1,7);
         INSERT INTO personal_favorite VALUES (1,1,'story','beijing',NOW(6));
         INSERT INTO personal_reading VALUES (1,1,'living','life-by-the-window',NOW(6));
         INSERT INTO personal_preference VALUES (1,TRUE);
@@ -41,8 +47,15 @@ def main():
     """, names["training"])
     db.query("""
         START TRANSACTION;
-        INSERT INTO user_mastery VALUES(1,1,'DEPOSIT_RETURN',50,1,'EASY',NOW(6));
-        INSERT INTO profile_sync_checkpoint VALUES(1,2,0);
+        INSERT INTO user_mastery VALUES
+          (1,1,'DEPOSIT_RETURN',50,1,'EASY',NOW(6)),(2,1,'EARLY_TERMINATION',70,0,'EASY',NOW(6)),
+          (3,1,'REPAIR_RESPONSIBILITY',70,0,'EASY',NOW(6)),(4,1,'COST_BEARING',70,0,'EASY',NOW(6)),
+          (5,1,'BREACH_LIABILITY',70,0,'EASY',NOW(6));
+        INSERT INTO profile_sync_checkpoint VALUES(1,7,0);
+        INSERT INTO assessment_snapshot
+          SELECT 2,1,7,JSON_ARRAYAGG(JSON_OBJECT('topic',topic,'topicName',topic,'masteryScore',mastery_score,
+             'level','NORMAL','consecutiveWrong',consecutive_wrong,'lastDifficulty',last_difficulty))
+          FROM user_mastery;
         COMMIT;
     """, names["profile"])
     stored = backup(db, names, path)
@@ -74,10 +87,18 @@ def main():
         raise RuntimeError("restore accepted existing targets")
     learning = db.query("SELECT COUNT(*),SUM(active),SUM(diagnosis_eligible) FROM training_case", targets["training"])
     content = db.query("SELECT COUNT(*),COUNT(numeric_value) FROM city_metric_value", targets["content"])
-    assert learning == "40\t40\t10" and content == "23\t14"
+    facts = db.query("SELECT COUNT(*),(SELECT COUNT(*) FROM assessment_report WHERE confirmed),"
+                     "(SELECT profile_revision FROM training_plan),(SELECT revision FROM learning_fact_revision),"
+                     "(SELECT COUNT(*) FROM profile_sync_outbox WHERE status='DONE') FROM answer_record", targets["training"])
+    snapshot = db.query("SELECT COUNT(*),(SELECT JSON_LENGTH(topics_json) FROM assessment_snapshot),"
+                        "(SELECT last_answer_id FROM profile_sync_checkpoint) FROM user_mastery", targets["profile"])
+    if (learning, content, facts, snapshot) != ("40\t40\t10", "23\t14", "7\t1\t7\t7\t1", "5\t5\t7"):
+        raise RuntimeError("restored fixture counts or revisions differ")
     print("PASS. Re-read schema signatures, ordered data digests and next IDs for",
           sum(len(v) for v in layout().values()), "tables; existing-target restore rejected.")
     print("Learning all/active/diagnostic:", learning, "Content observations/numeric:", content)
+    print("Rows:", sum(m["rows"] for m in stored["tables"].values()), "Facts/report/plan/revision/DONE:", facts,
+          "Mastery/topics/checkpoint:", snapshot)
     print("Protected backup:", path, "; isolated schema suffixes:", suffix, suffix + "_r")
 
 
