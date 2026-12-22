@@ -37,6 +37,7 @@ watch(()=>props.src,()=>failed.value=false)
       <div v-else class="fallback" role="status">摄影暂时无法加载，文字内容仍可阅读。</div>
     </div>
     <figcaption>
+      <slot name="label" />
       <p v-if="description" class="photo-description">{{ description }}</p>
       <details class="photo-credit">
         <summary :aria-label="`摄影来源与许可：${author}，${license}`">{{ author }} · {{ license }}</summary>

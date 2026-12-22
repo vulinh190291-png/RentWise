@@ -20,7 +20,8 @@ export const readingScroll:RouterScrollBehavior=async(to,from,saved)=>{
   function tick(){
    if(current!==generation){finish(false);return}
    const enough=document.documentElement.scrollHeight-window.innerHeight>=position!.top
-   const busy=document.querySelector('[aria-busy="true"]')
+   // Living reserves its photo frames up front. Offscreen previews may stay lazy indefinitely.
+   const busy=document.querySelector('[aria-busy="true"]:not(.living-page .photo-preview img)')
    if((enough&&!busy)||performance.now()-started>4000){finish(position);return}
    frame=requestAnimationFrame(tick)
   }
