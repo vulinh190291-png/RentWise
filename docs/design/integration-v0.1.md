@@ -15,6 +15,8 @@
 
 Learn 与其他登录入口共用的登录页采用 [Kelly Sikkema 的书桌摄影](assets-attribution.md#learn-登录页摄影)。Living 精选沿用 Christian 的公寓室内照。
 
+登录后进入 [My RentWise](../../frontend/src/views/dashboard/Dashboard.vue)，页首左侧保留标题和欢迎语，右侧的[纸笔桌面照](assets-attribution.md#my-rentwise-学习空间摄影)与掌握度卡片等宽对齐。手机端将照片放在欢迎语下方，署名可展开，图片加载失败时仍可进入学习。
+
 从 Learn 进入的[登录页](../../frontend/src/views/auth/Login.vue)在主标题下加一行「租房合同学习指南 · 押金、维修与退租」，手机仍优先显示表单。登录返回和已登录用户的学习入口保持原样。本地 Edge 在 320、390、768、1024、1280、1440px 模拟视口检查文字与布局。
 
 ## Living 与 Compare 摄影排版（2026-12-23）

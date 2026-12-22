@@ -6,8 +6,20 @@ import 'element-plus/es/components/skeleton/style/css'
 import 'element-plus/es/components/message/style/css'
 
 import {vReveal} from '../../directives/reveal'
+import EditorialPhoto from '../../components/home/EditorialPhoto.vue'
 import RelatedReading from '../../components/content/RelatedReading.vue'
 import {housingStories} from '../../data/housingShowcase'
+const studyPhoto = {
+  src: '/images/learning-notes.webp',
+  width: 1280,
+  height: 540,
+  alt: '深色桌面上整齐摆放着银色圆珠笔、空白线圈本和手机',
+  author: 'dlxmedia.hu',
+  source: 'https://unsplash.com/photos/a-notebook-and-a-pen-pakTZIspHO0',
+  license: 'Unsplash License',
+  licenseUrl: 'https://unsplash.com/license',
+  note: '横幅取景，用于个人学习空间页首。',
+}
 const explorePhoto = housingStories.find(item=>item.id==='courtyard')!
 const continueLinks = [
  {key:'explore',label:'EXPLORE / 城市文化',title:'从一座城，读懂一种生活',reason:'八城档案与八篇居住故事，继续观察空间里的日常。',to:'/explore'},
@@ -167,7 +179,14 @@ function goResults() {
 <template>
 <LearningFrame :focus="false">
 <main class="my-space">
- <section class="space-heading"><div><p class="learning-kicker">YOUR PERSONAL SPACE</p><h1 ref="pageHeading" tabindex="-1">My RentWise</h1><p>欢迎回来，{{authStore.user?.username || '学习者'}}。按自己的节奏，把问题看得更清楚。</p></div><span class="space-note">了解自己，<br>再迈出下一步。</span></section>
+ <section class="space-heading">
+  <div>
+   <p class="learning-kicker">YOUR PERSONAL SPACE</p>
+   <h1 ref="pageHeading" tabindex="-1">My RentWise</h1>
+   <p>欢迎回来，{{authStore.user?.username || '学习者'}}。<span>按自己的节奏，把问题看得更清楚。</span></p>
+  </div>
+  <EditorialPhoto class="space-photo" variant="banner" priority v-bind="studyPhoto"/>
+ </section>
  <section v-if="accountUnavailable" class="bento" aria-labelledby="account-status">
   <h2 id="account-status">账号资料暂时无法读取</h2>
   <p role="alert">请检查网络后重试。在确认账号前，个人学习记录不会显示。</p>
@@ -190,11 +209,18 @@ function goResults() {
 </LearningFrame>
 </template>
 <style scoped>
-.my-space{width:min(var(--rw-container),calc(100% - 80px));margin:auto;padding:56px 0 72px}.space-heading{display:flex;justify-content:space-between;align-items:end;gap:32px;margin-bottom:40px}.space-heading h1{font-size:clamp(38px,4.5vw,64px);font-weight:500;letter-spacing:-.05em;margin:16px 0}.space-heading p{max-width:580px}.space-note{color:var(--rw-muted);line-height:1.9;font-size:14px;padding-bottom:8px}.bento-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}.bento{min-width:0;border:1px solid var(--rw-line);border-radius:24px;background:var(--rw-surface);padding:32px;}.bento:nth-child(2){animation-delay:40ms}.bento:nth-child(3){animation-delay:80ms}.bento:nth-child(4){animation-delay:120ms}.bento:nth-child(5){animation-delay:160ms}.stage{grid-column:span 8;background:var(--learn-sage-light)}.overview{grid-column:span 4}.profile-panel{grid-column:span 7}.next-task{grid-column:span 5}.receipt-panel{grid-column:1/-1}.bento h2{font-size:26px;font-weight:500;line-height:1.5;margin:14px 0 20px}.big-number{font-size:72px;font-weight:450;letter-spacing:-.06em}.big-number small{font-size:22px;margin-left:6px}.task-topic{font-size:24px}.assessment-entry{border-top:1px solid var(--rw-line);margin-top:32px;padding-top:20px}.receipt-list{list-style:none;margin:24px 0 0;padding:0}.receipt-list li{display:grid;grid-template-columns:140px 1fr auto;gap:20px;padding:20px 0;border-top:1px solid var(--rw-line);line-height:1.8}.receipt-list small{color:var(--rw-muted)}.receipt-empty{padding:20px 0;border-top:1px solid var(--rw-line)}@media(max-width:767px){.my-space{width:calc(100% - 40px);padding:32px 0 40px}.space-heading{display:block}.space-note{display:none}.bento-grid{display:block}.bento{padding:24px;margin-bottom:16px}.big-number{font-size:56px}.receipt-list li{display:flex;flex-direction:column;gap:6px}}
+.my-space{width:min(var(--rw-container),calc(100% - 80px));margin:auto;padding:36px 0 72px}
+.space-heading,.bento-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}
+.space-heading{align-items:center;margin-bottom:24px}
+.space-heading>div{grid-column:span 8;overflow-wrap:anywhere}
+.space-photo{grid-column:span 4}
+.space-photo :deep(.photo-frame){aspect-ratio:var(--photo-ratio);max-height:none}
+.space-heading h1{font-size:clamp(38px,4.5vw,64px);font-weight:500;letter-spacing:-.05em;margin:16px 0}.space-heading p{max-width:580px;text-wrap:balance}
+.bento{min-width:0;border:1px solid var(--rw-line);border-radius:24px;background:var(--rw-surface);padding:32px;}.bento:nth-child(2){animation-delay:40ms}.bento:nth-child(3){animation-delay:80ms}.bento:nth-child(4){animation-delay:120ms}.bento:nth-child(5){animation-delay:160ms}.stage{grid-column:span 8;background:var(--learn-sage-light)}.overview{grid-column:span 4}.profile-panel{grid-column:span 7}.next-task{grid-column:span 5}.receipt-panel{grid-column:1/-1}.bento h2{font-size:26px;font-weight:500;line-height:1.5;margin:14px 0 20px}.big-number{font-size:72px;font-weight:450;letter-spacing:-.06em}.big-number small{font-size:22px;margin-left:6px}.task-topic{font-size:24px}.assessment-entry{border-top:1px solid var(--rw-line);margin-top:32px;padding-top:20px}.receipt-list{list-style:none;margin:24px 0 0;padding:0}.receipt-list li{display:grid;grid-template-columns:140px 1fr auto;gap:20px;padding:20px 0;border-top:1px solid var(--rw-line);line-height:1.8}.receipt-list small{color:var(--rw-muted)}.receipt-empty{padding:20px 0;border-top:1px solid var(--rw-line)}@media(max-width:767px){.my-space{width:calc(100% - 40px);padding:32px 0 40px}.space-heading{display:block}.space-photo{margin-top:16px}.bento-grid{display:block}.bento{padding:24px;margin-bottom:16px}.big-number{font-size:56px}.receipt-list li{display:flex;flex-direction:column;gap:6px}}
 
 .space-heading h1{text-wrap:balance}.big-number{font-variant-numeric:tabular-nums;font-size:clamp(56px,5.5vw,80px);font-weight:450;line-height:1.2}
 .overview p{max-width:24em;color:var(--rw-muted)}.topic-header strong{font-variant-numeric:tabular-nums;font-weight:500}
 .stage h2{max-width:22em}.receipt-panel{background:transparent}.receipt-empty{color:var(--rw-muted)}
-@media(max-width:767px){.bento{padding:24px 20px}.space-heading{margin-bottom:28px}.bento h2{font-size:24px}}
+@media(max-width:767px){.bento{padding:24px 20px}.space-heading{margin-bottom:12px}.space-heading p span{display:block}.bento h2{font-size:24px}.stage h2+p{font-size:15px;text-wrap:balance}}
 
 </style>

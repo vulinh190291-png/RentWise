@@ -105,6 +105,10 @@ Microsoft Edge 158.0.4370.61 运行本地 Vite 提供的公开页面。采集基
 
 其余六城的文化选读沿用[城市故事摄影](../product/explore/city-sources.md)及逐图许可。首页 Living 入口沿用《把窗边留给生活》的[封面与许可](../../frontend/src/data/windowFeature.ts)，Learn 入口复用上文公寓摄影。
 
+## My RentWise 学习空间摄影
+
+2026-12-23 核验并下载 dlxmedia.hu 的 [A notebook and a pen](https://unsplash.com/photos/a-notebook-and-a-pen-pakTZIspHO0)。作品页标注免费 [Unsplash License](https://unsplash.com/license)，允许裁切、格式转换及商业展示。使用 Unsplash 提供的 1280 × 540 像素横幅 [learning-notes.webp](../../frontend/public/images/learning-notes.webp)，仅用于登录后的个人学习空间。照片展示纸笔与手机，图下可展开原作和许可链接。
+
 ## Learn 登录页摄影
 
 2026-12-23 核验并下载 Kelly Sikkema 的[木桌上的笔记本、笔、耳机与咖啡](https://unsplash.com/photos/notebook-pen-headphones-and-coffee-on-a-wooden-desk-wl2qQ2JHMXA)。作品页标注免费 [Unsplash License](https://unsplash.com/license)，允许裁切、转换格式及商业展示。采用 Unsplash 提供的 1400 × 788 像素横向裁切版 [learn-desk.webp](../../frontend/public/images/learn-desk.webp)，仅用于共享登录页。Living 精选仍使用 Christian 的公寓摄影。
