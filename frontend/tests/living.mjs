@@ -46,7 +46,10 @@ for(const width of [1440,1024,390,320]){
  }
 }
 await page.goto(base+'/living/missing');await page.getByRole('heading',{name:'专题尚未发布'}).waitFor()
-await page.goto(base+'/');await page.getByRole('navigation',{name:'首页导航'}).getByRole('link',{name:'Living',exact:true}).click();await page.waitForURL('**/living')
+await page.goto(base+'/')
+await page.getByRole('button',{name:'菜单',exact:true}).click()
+await page.getByRole('navigation',{name:'主导航'}).getByRole('link',{name:'Living',exact:true}).click()
+await page.waitForURL('**/living')
 await page.route('**/images/**',r=>r.abort());await page.goto(base+'/living/room-for-everyday');await page.getByText('摄影暂时无法加载，文字内容仍可阅读。').waitFor();await page.getByRole('heading',{name:'先走一遍，再决定摆放'}).waitFor()
 assert.deepEqual(errors,[]);console.log('PASS Living: 4 widths, categories/keyboard, 12 articles, credits/placeholder, missing slug, home navigation, image fallback')
 }finally{await browser.close()}
