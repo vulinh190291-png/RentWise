@@ -8,7 +8,15 @@
 > Updated: 2026-11-15
 > Source: 高德 JS API 2.0 官方文档与本机联调
 
-## 启动
+## 答辩分支的同源入口
+
+普通业务和技术演示按[运行指南](local-run.md)使用 `tools/local_run.py`。启动前在私有环境配置 `AMAP_WEB_KEY` 与 `AMAP_SECURITY_JS_CODE`。启动器管理 Vite 与独立 Node 代理，默认从 `http://127.0.0.1:5179` 打开 Explore，代理只监听回环的 `RW_MAP_PORT`（默认 5175）。修改前端端口时允许来源随之变化。使用启动器时无需另开代理。
+
+Compose 网页默认端口 18081。Nginx 将地图两组路径转发给内网的 `map-proxy`，只转发来源校验所需的请求头。代理无宿主端口。凭据只传给代理进程，不能写入前端构建参数。未配置时 `/map-local/health` 返回 configured=false，`/map-local/config` 返回 JSON 503，目录可用。配置后应返回 JSON 200，浏览器只能拿到 Web Key 和同源路径。服务启动检查不代表 SDK、底图与原生署名通过。
+
+在已启动的网页设置 `UI_BASE_URL`、`PLAYWRIGHT_MODULE` 与工程外的 `UI_SCREENSHOT_DIR`，执行 `node frontend/tests/map-live.mjs` 和 `node frontend/tests/map-attribution.mjs`。保留窄屏原生异常，分别核对标记、Logo 和审图信息。端口 4173 静态预览只用于目录。公开部署仍需核对展示授权、域名和访问控制。
+
+## 独立开发联调
 
 在仓库根目录执行 `powershell.exe -NoProfile -File frontend/tools/start-map-proxy.ps1`。启动器优先使用当前进程变量，缺失时只读取用户保存的 AMAP_WEB_KEY、AMAP_SECURITY_JS_CODE，注入子进程，不修改持久环境。代理只监听 127.0.0.1:5175，与 Java/Gateway 无关。前端运行 `npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174 --strictPort`。
 

@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-APPS = ('gateway', 'learning', 'profile', 'content', 'frontend')
+APPS = ('gateway', 'learning', 'profile', 'content', 'frontend', 'map-proxy')
 DIGEST = r'sha256:[0-9a-f]{64}'
 FIELDS = '{{println .Id}}{{.Os}}/{{println .Architecture}}'
 DIGESTS = '{{json (index . "RepoDigests")}}'
@@ -32,7 +32,7 @@ def command(argv, env=None):
 
 
 def app_refs(project, revision, tracing):
-    return {f'{project}-{app}:{revision}' + ('-tracing' if tracing and app != 'frontend' else '')
+    return {f'{project}-{app}:{revision}' + ('-tracing' if tracing and app not in ('frontend', 'map-proxy') else '')
             for app in APPS}
 
 

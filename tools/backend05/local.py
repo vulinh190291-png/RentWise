@@ -53,8 +53,11 @@ def agent_args(source, work, role, instance):
 @contextmanager
 def java(name, args, directory, base_env, extra=None):
     log = directory / (name + ".log")
+    # A long Windows TEMP can break JDK 17 Selector.open() before the first TCP request.
+    # Use the process's dedicated working directory for transient local sockets only.
+    nio = ["-Djdk.net.unixdomain.tmpdir=."] if os.name == "nt" else []
     with log.open("wb") as output:
-        process = subprocess.Popen(["java", "-XX:ActiveProcessorCount=2", "-Xms64m", *args],
+        process = subprocess.Popen(["java", *nio, "-XX:ActiveProcessorCount=2", "-Xms64m", *args],
                                    cwd=directory, env={**base_env, **(extra or {})},
                                    stdout=output, stderr=subprocess.STDOUT,
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

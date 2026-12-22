@@ -32,6 +32,20 @@ class LocalRunTest(unittest.TestCase):
         self.assertEqual(learn["PROFILE_CLIENT_MODE"], "fixed")
         self.assertIn(f"instances.training-service[0].uri=http://127.0.0.1:{self.ports['learning']}", args[1])
 
+    def test_map_proxy_isolated_and_bound_to_selected_frontend(self):
+        c = dict(self.c, AMAP_WEB_KEY=' public ', AMAP_SECURITY_JS_CODE=' private ', RW_FRONTEND_PORT='5317')
+        env = run.map_environment(c, run.configured_ports(c))
+        self.assertEqual(env['AMAP_SECURITY_JS_CODE'], 'private')
+        self.assertEqual(env['AMAP_WEB_KEY'], 'public')
+        self.assertEqual(env['RW_MAP_ORIGINS'], 'http://127.0.0.1:5317')
+        self.assertNotIn('JWT_SECRET', env)
+        self.assertNotIn('DB_PASSWORD', env)
+        self.assertNotIn('AMAP_SECURITY_JS_CODE', run.role_config(c, 'learning', self.ports, False)[0])
+        self.assertNotIn('AMAP_SECURITY_JS_CODE', run.map_environment(self.c, self.ports))
+        self.assertEqual(run.configured_ports(c)['map'], 5175)
+        with self.assertRaises(RuntimeError):
+            run.configured_ports(dict(c, RW_MAP_PORT='5317'))
+
     def test_demo_discovery_and_config(self):
         g, args = run.role_config(self.c, "gateway", self.ports, True)
         l, _ = run.role_config(self.c, "learning", self.ports, True)
@@ -94,6 +108,8 @@ class LocalRunTest(unittest.TestCase):
                 owned.append(proc)
                 return proc
             def page(url):
+                if url.endswith("/map-local/health"):
+                    return 200, b'{"configured":false}'
                 if url.endswith("/api/content/cities"):
                     return 200, b"[1,2,3,4,5,6,7,8]"
                 return (401, b"") if url.endswith("/api/users/me") else (200, b"/src/main.ts")
@@ -109,7 +125,9 @@ class LocalRunTest(unittest.TestCase):
                     time.sleep(.05)
                 self.assertEqual(run.state(home)["status"], "ready")
                 self.assertEqual(run.control("stop", "business", c), 0)
-                self.assertEqual(len(owned), 5)
+                self.assertEqual(len(owned), 6)
+                self.assertFalse(run.state(home)["mapConfigured"])
+                self.assertEqual(run.state(home)["dbSuffix"], "delivery")
                 self.assertTrue(all(p.poll() is not None for p in owned))
                 self.assertIsNone(unrelated.poll())
                 self.assertEqual(run.state(home)["status"], "stopped")

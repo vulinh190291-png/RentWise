@@ -23,7 +23,7 @@ import local as sky
 import verify as probes
 
 NAMES = {"profile": probes.P, "content": probes.C, "learning": probes.L, "gateway": probes.G}
-DEFAULT_PORTS = {"profile": 8783, "content": 8784, "learning": 8782, "gateway": 8780, "frontend": 5179}
+DEFAULT_PORTS = {"profile": 8783, "content": 8784, "learning": 8782, "gateway": 8780, "frontend": 5179, "map": 5175}
 DB_KEYS = {"learning": ("DB", "training"), "profile": ("PROFILE_DB", "profile"), "content": ("CONTENT_DB", "content")}
 LOCAL = {k: v for k, v in os.environ.items() if k.upper() in {
     "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "HOME", "JAVA_HOME",
@@ -93,6 +93,30 @@ def configured_ports(c):
     need(len(set(ports.values())) == len(ports) and all(0 < n < 65536 for n in ports.values()),
          "Application ports must be unique and between 1 and 65535")
     return ports
+
+def map_environment(c, ports):
+    env = {**LOCAL, "RW_MAP_PORT":str(ports["map"]),
+           "RW_MAP_ORIGINS":f"http://127.0.0.1:{ports['frontend']}"}
+    for name in ("AMAP_WEB_KEY", "AMAP_SECURITY_JS_CODE"):
+        if c.get(name, "").strip():
+            env[name] = c[name].strip()
+    return env
+
+@contextmanager
+def node_service(args, env, log):
+    with log.open("wb") as stream:
+        proc = subprocess.Popen(["node", *args], cwd=ROOT / "frontend", env=env, stdout=stream,
+                               stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            yield proc
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
 
 def db_settings(c):
     suffix = c.get("RW_DB_SUFFIX", "")
@@ -250,6 +274,8 @@ def supervise(c, mode, run_id, home):
             ports = configured_ports(c)
             jars = check(c, ports, mode == "demo")
             record["ports"] = ports
+            record["dbSuffix"] = c["RW_DB_SUFFIX"]
+            record["dbPort"] = int(c.get("RW_DB_PORT",3306))
             with ExitStack() as stack:
                 started = datetime.now(timezone.utc)
                 if mode == "demo":
@@ -275,21 +301,24 @@ def supervise(c, mode, run_id, home):
                         return re.search(rb"Started \S+ in [\d.]+ seconds", log)
                     wait(booted, 90)
                 continuing()
+                save("map proxy startup")
+                proxy_env = map_environment(c, ports)
+                configured = all(proxy_env.get(k) for k in ("AMAP_WEB_KEY","AMAP_SECURITY_JS_CODE"))
+                proxy = stack.enter_context(node_service(["tools/map-proxy.mjs"], proxy_env, work / "map.log"))
+                track("map", proxy)
+                def map_health(base):
+                    try:
+                        status, body = probes.call(base + "/map-local/health")
+                        return status == 200 and json.loads(body) == {"configured":configured}
+                    except (OSError, ValueError):
+                        return False
+                wait(lambda: map_health(f"http://127.0.0.1:{ports['map']}"), 10)
+                record["mapConfigured"] = configured
                 save("frontend startup")
-                log = stack.enter_context((work / "frontend.log").open("wb"))
-                front = subprocess.Popen(["node", "node_modules/vite/bin/vite.js", "--host", "127.0.0.1",
-                    "--port", str(ports["frontend"]), "--strictPort"], cwd=ROOT / "frontend",
-                    env={**LOCAL, "RENTWISE_API_PROXY":f"http://127.0.0.1:{ports['gateway']}"},
-                    stdout=log, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                def stop_front():
-                    if front.poll() is None:
-                        front.terminate()
-                        try:
-                            front.wait(timeout=10)
-                        except subprocess.TimeoutExpired:
-                            front.kill()
-                            front.wait()
-                stack.callback(stop_front)
+                front = stack.enter_context(node_service(["node_modules/vite/bin/vite.js", "--host", "127.0.0.1",
+                    "--port", str(ports["frontend"]), "--strictPort"],
+                    {**LOCAL, "RENTWISE_API_PROXY":f"http://127.0.0.1:{ports['gateway']}",
+                     "RW_MAP_PORT":str(ports["map"])}, work / "frontend.log"))
                 track("frontend", front)
                 save("public page and Gateway probes")
                 origin = f"http://127.0.0.1:{ports['frontend']}"
@@ -304,7 +333,7 @@ def supervise(c, mode, run_id, home):
                         need(len(json.loads(body)) == 8, "Expected eight cities through the Gateway")
                         status, _ = probes.call(origin + "/api/users/me")
                         need(status == 401, "Expected 401 on protected API")
-                        return True
+                        return map_health(origin)
                     except OSError:
                         return False
                 wait(smoke, 35)

@@ -138,6 +138,26 @@ services:
     healthcheck:
       <<: *health
       test: ["CMD", "bash", "/app/http-status.sh", "8080", "/api/content/cities", "200"]
+  map-proxy:
+    logging: *runtime-logging
+    image: ${COMPOSE_PROJECT_NAME}-map-proxy:${RW_IMAGE_TAG:-v0.4-local}
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: deploy/compose/web.Dockerfile
+      target: map-proxy
+      args: {RW_BUILD_REVISION: "${RW_BUILD_REVISION:-unknown}"}
+    environment:
+      RW_MAP_CONTAINER: "1"
+      RW_MAP_ORIGINS: "${RW_WEB_ORIGIN:-http://localhost:${RW_WEB_PORT:-18081},http://127.0.0.1:${RW_WEB_PORT:-18081}}"
+      AMAP_WEB_KEY: "${AMAP_WEB_KEY:-}"
+      AMAP_SECURITY_JS_CODE: "${AMAP_SECURITY_JS_CODE:-}"
+    networks: [stack]
+    read_only: true
+    cap_drop: [ALL]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "require('http').get({host:'127.0.0.1',port:5175,path:'/map-local/health',headers:{Host:'map-proxy:5175'}},r=>process.exit(r.statusCode===200?0:1))"]
   frontend:
     logging: *runtime-logging
     image: ${COMPOSE_PROJECT_NAME}-frontend:${RW_IMAGE_TAG:-v0.4-local}
@@ -148,6 +168,7 @@ services:
       args: {RW_BUILD_REVISION: "${RW_BUILD_REVISION:-unknown}"}
     depends_on:
       gateway: {condition: service_healthy}
+      map-proxy: {condition: service_healthy}
     networks: [stack]
     ports: ["127.0.0.1:${RW_WEB_PORT:-18081}:8080"]
     healthcheck:

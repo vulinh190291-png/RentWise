@@ -10,14 +10,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = "rw-config-check"
 REVISION = "1" * 40
-APPS = ("frontend", "gateway", "learning", "profile", "content")
+APPS = ("frontend", "gateway", "learning", "profile", "content", "map-proxy")
 SECRETS = ("MYSQL_ROOT", "TRAINING_PASSWORD", "PROFILE_PASSWORD", "CONTENT_PASSWORD",
            "JWT_SECRET", "INTERNAL_KEY", "NACOS_PASSWORD", "NACOS_IDENTITY", "NACOS_TOKEN")
 
 
 def rendered(tracing, versioned, overlay=None):
     # Discard inherited Compose overrides. All interpolated inputs use synthetic values.
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("RW_", "COMPOSE_"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("RW_", "COMPOSE_", "AMAP_"))}
+    if versioned:
+        env.update(AMAP_WEB_KEY='test-map-web', AMAP_SECURITY_JS_CODE='test-map-server')
     env.update({"RW_" + k: "check-only-" + k.lower() for k in SECRETS})
     if versioned:
         env.update(RW_BUILD_REVISION=REVISION, RW_IMAGE_TAG=REVISION,
@@ -36,6 +38,19 @@ def rendered(tracing, versioned, overlay=None):
 
 def check(tracing, versioned=True):
     services = rendered(tracing, versioned)
+    assert 'map-proxy' in services, 'Same-origin map backend missing'
+    proxy = services['map-proxy']
+    assert not proxy.get('ports') and proxy['healthcheck']['test']
+    assert services['frontend']['depends_on']['map-proxy']['condition'] == 'service_healthy'
+    assert proxy['environment']['AMAP_SECURITY_JS_CODE'] == ('test-map-server' if versioned else '')
+    for service, model in services.items():
+        if service != 'map-proxy':
+            assert 'test-map-server' not in json.dumps(model), service
+    assert 'test-map-server' not in json.dumps(proxy['build'])
+    nginx = (ROOT / 'deploy/compose/nginx.conf').read_text(encoding='utf-8')
+    for route in ('/map-local/', '/_AMapService/'):
+        block = nginx.split('location '+route+' {', 1)[1].split('}',1)[0]
+        assert 'proxy_pass' in block and 'map-proxy:5175' in block and 'return 503' not in block
     allowed = {"frontend": [8080], "nacos": [8080]}
     if tracing:
         allowed["skywalking-ui"] = [8080]
@@ -46,16 +61,17 @@ def check(tracing, versioned=True):
         assert service["logging"]["driver"] == "local", name + " rotated logs"
     for name in APPS:
         svc = services[name]
-        observed = tracing and name != "frontend"
+        java = name not in ("frontend", "map-proxy")
+        observed = tracing and java
         tag = (REVISION if versioned else ("v0.4" if observed else "v0.4-local")) + ("-tracing" if observed else "")
         assert svc["image"] == f"{PROJECT}-{name}:{tag}", name + " versioned image"
         assert svc["build"]["args"]["RW_BUILD_REVISION"] == (REVISION if versioned else "unknown")
         assert svc["healthcheck"]["test"], name + " healthcheck"
         assert svc["pull_policy"] == "never", name + " must use the selected application image"
-        if name != "frontend":
+        if java:
             assert svc["build"]["target"] == ("observed" if tracing else "service")
             assert svc["environment"]["SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD"] == "check-only-nacos_password"
-        if tracing and name != "frontend":
+        if observed:
             assert svc["depends_on"]["oap"]["condition"] == "service_healthy"
     assert services["gateway"]["environment"]["CORS_ALLOWED_ORIGINS"] == (
         "https://review.invalid" if versioned else "http://localhost:18081,http://127.0.0.1:18081")
