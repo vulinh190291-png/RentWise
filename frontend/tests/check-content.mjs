@@ -75,6 +75,57 @@ try {
   cityStories.forEach(s=>story(s,cityIds)); livingArticles.forEach(a=>article(a,livingCategories,livingPhoto))
   assert.equal(livingArticles.filter(a=>a.featured).length,1,'Living directory needs one featured article')
   for(const [id,p] of homeStoryCovers){assert.ok(stories.has(id),'home cover unknown story '+id);photo(p,'homeStoryCovers/'+id)}
+  const {compareCityPhotos}=await load('compareCityPhotos')
+  const {storyIllustrations}=await load('storyIllustrations')
+  assert.deepEqual(new Set(storyIllustrations.keys()),stories,'Story photos must match the published cities')
+  for(const story of cityStories) {
+    const pair=storyIllustrations.get(story.id)
+    assert.equal(pair.length,2,story.id+' needs two illustrations')
+    const works=new Set([story.image?.work])
+    for(const [i,image] of pair.entries()) {
+      const label='storyIllustrations/'+story.id+'/'+i
+      photo(image,label)
+      required(image.description,label+'.description')
+      assert.ok(!works.has(image.source),label+' repeated work')
+      works.add(image.source)
+    }
+  }
+  const {landscapes}=await load('compareLandscapes')
+  assert.deepEqual(new Set(landscapes.keys()),cityIds,'Compare needs one landscape per city')
+  for(const [slug,image] of landscapes) {
+    photo(image,'landscapes/'+slug)
+    required(image.description,'landscapes/'+slug+'.description')
+    assert.notEqual(image.src,compareCityPhotos.get(slug)?.src)
+  }
+  assert.deepEqual(new Set(compareCityPhotos.keys()),cityIds,'Compare needs one cityscape per city')
+  for (const [slug,p] of compareCityPhotos) {
+    photo(p,'compareCityPhotos/'+slug)
+    assert.equal(p.src,'/images/cityscapes/'+slug+'.jpg')
+    required(p.description,'compareCityPhotos/'+slug+'.description')
+  }
+  const {homes,culture,culturePhotos,commuteReport,commuteSamples,transitExamples,readingFor}=await load('compareReadings')
+  assert.deepEqual(new Set(homes.keys()),cityIds)
+  assert.deepEqual(new Set(culture.keys()),new Set(culturePhotos.keys()))
+  for(const [slug,note] of [...homes,...culture]){
+    assert.ok(cityIds.has(slug))
+    fields(note,'title text','reading/'+slug)
+    sources(note.sources,'reading/'+slug)
+  }
+  url(commuteReport,'commuteReport')
+  assert.equal(commuteSamples.size,6)
+  assert.equal(transitExamples.size,2)
+  for(const slug of cityIds){
+    for(const dimension of ['housing','culture']) photo(readingFor(slug,dimension)?.photo,dimension+'/'+slug)
+    const sample=commuteSamples.get(slug),route=transitExamples.get(slug)
+    assert.notEqual(!!sample,!!route,'expected one commute source for '+slug)
+    if(sample){
+      for(const n of [sample.minutes,sample.km])assert.ok(Number.isFinite(n)&&n>0,slug+' commute mean')
+      assert.ok(['主城区','市辖区'].includes(sample.area))
+    }else{
+      fields(route,'route text title',slug)
+      url(route.url,slug+' route source')
+    }
+  }
   for(const x of editorialConnections){assert.ok(stories.has(x.city)&&articles.has(x.article),'broken related reading '+x.city+'/'+x.article);required(x.reason,'editorial connection reason')}
   const allowed = new Set(['/dashboard',...Array.from(cityIds,id=>'/explore?city='+id),
     ...Array.from(stories,id=>'/explore/stories/'+id),...Array.from(articles,id=>'/living/'+id)])

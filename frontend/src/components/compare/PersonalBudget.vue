@@ -11,7 +11,11 @@ const ratio=(n:number|null)=>n===null?'无可计算比例':n.toLocaleString('zh-
 
 <template>
 <details class="budget">
-  <summary>算一算我的居住预算</summary>
+  <summary>
+    <span class="budget-title">算一算我的居住预算</span>
+    <span class="budget-caption">按个人收支估算每月结余和入住资金。</span>
+    <span class="budget-toggle" aria-hidden="true"></span>
+  </summary>
   <p>只填写自己的金额，单位为元。每项月度费用分开填写，没有支出可填 0。输入仅用于本页计算，离开后不会保存。</p>
   <div class="inputs">
     <div v-for="[key,label] in budgetFields" :key="key">
@@ -42,8 +46,53 @@ const ratio=(n:number|null)=>n===null?'无可计算比例':n.toLocaleString('zh-
 </template>
 
 <style scoped>
-.budget{margin:1.5rem 0 2.5rem;border-block:1px solid var(--rw-line);padding:1rem 0}
-summary{min-height:44px;align-content:center;font-size:1.2rem;font-weight:600;cursor:pointer}
+.budget {
+  --inset: clamp(18px, 2.6vw, 36px);
+  margin-bottom: clamp(32px, 4vw, 52px);
+  padding-inline: var(--inset);
+  background: #e8ece4;
+  border-radius: var(--rw-radius);
+}
+.budget[open] { padding-bottom: var(--inset); }
+summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px 28px;
+  list-style: none;
+  padding: 24px var(--inset);
+  margin-inline: calc(-1 * var(--inset));
+  border-radius: inherit;
+  cursor: pointer;
+}
+summary::-webkit-details-marker { display: none; }
+.budget-title { font-size: clamp(21px, 2vw, 28px); font-weight: 500; line-height: 1.45; letter-spacing: -.025em; }
+.budget-caption { font-size: 14px; line-height: 1.7; color: #50594c; }
+.budget-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  aspect-ratio: 1;
+  border: 1px solid #889384;
+  border-radius: 50%;
+  transition: color var(--rw-fast), background var(--rw-fast);
+}
+.budget-toggle::before, .budget-toggle::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 2px;
+  background: currentColor;
+}
+.budget-toggle::after { transform: rotate(90deg); }
+[open] .budget-toggle::after { display: none; }
+summary:is(:hover, :focus-visible) .budget-toggle { color: var(--rw-surface); background: var(--rw-ink); }
+.budget[open] summary { border-bottom: 1px solid #cad1c5; border-bottom-right-radius: 0; border-bottom-left-radius: 0; }
+@media(max-width: 860px) {
+  summary { grid-template-columns: 1fr auto; column-gap: 12px; padding-block: 18px; }
+  .budget-toggle { grid-area: 1 / 2; width: 32px; }
+  .budget-caption { grid-column: 1 / -1; font-size: 13px; text-wrap: pretty; }
+}
 p{max-width:54em;line-height:1.8;color:var(--rw-muted)}
 .inputs,.totals{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));margin-block:1.5rem}
 label{display:grid;gap:.4rem}input,button{font:inherit;min-height:44px;padding:.5rem .75rem;color:var(--rw-ink);border:1px solid var(--rw-line);border-radius:8px;background:var(--rw-surface)}input{min-width:0}input[aria-invalid=true]{border-color:#97523a}

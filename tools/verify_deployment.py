@@ -5,6 +5,7 @@ Runs the existing real browser journey, then verifies retained rows read-only af
 The generated private environment and named volumes are retained. Never prints raw Compose logs.
 """
 from pathlib import Path
+from http.client import HTTPConnection
 import os
 import json
 import re
@@ -58,7 +59,31 @@ def local_socket(host):
 
 
 def clean_env():
-    return {k:v for k,v in os.environ.items() if not k.upper().startswith(('RW_', 'COMPOSE_'))}
+    return {k:v for k,v in os.environ.items() if not k.upper().startswith(('RW_', 'COMPOSE_', 'AMAP_'))}
+
+
+def check_map_routes(port, configured=False):
+    """Require a real same-origin proxy even in a credential-free deployment."""
+    for path, expected in [('/map-local/health', 200),
+                           ('/map-local/config', 200 if configured else 503),
+                           ('/_AMapService/unknown', 404 if configured else 503)]:
+        conn = HTTPConnection('127.0.0.1', int(port), timeout=5)
+        try:
+            conn.request('GET', path, headers={'Origin': f'http://127.0.0.1:{port}'})
+            response = conn.getresponse()
+            require(response.status == expected and response.headers.get_content_type() == 'application/json',
+                    'Incorrect map route status or content type')
+            data = json.loads(response.read(4096))
+            if path.endswith('/health'):
+                require(data == {'configured': configured}, 'Map configuration mismatch')
+            elif not configured:
+                require(data.get('code') == 'unconfigured', 'Missing explicit map fallback')
+            elif path.endswith('/config'):
+                require(set(data) == {'key', 'serviceHost'} and data['key'] and data['serviceHost'] == '/_AMapService',
+                        'Incorrect public map configuration')
+        finally:
+            conn.close()
+    print('PASS map proxy routes', flush=True)
 
 
 def check_personal_backup(backup):
@@ -130,6 +155,7 @@ def main():
         compose(['build'],'image build',1500)
         start=['up','-d','--no-build','--wait','--wait-timeout','320']
         compose(start,'initial service health',480)
+        check_map_routes(web)
         cmd(manifest+['record']+manifest_args,'record image identities')
         output=cmd(browser,'new installation and personal workspace browser journeys',300)
         for step in re.findall(r'^PASS ([\w ,;().:>\-]{1,120})$',output,re.M):

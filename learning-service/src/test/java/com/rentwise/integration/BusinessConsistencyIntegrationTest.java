@@ -105,14 +105,29 @@ class BusinessConsistencyIntegrationTest {
         assertThat(jobCount(user)).isEqualTo(1);
     }
 
-    @Test void simultaneousDiagnosisAnswersPreserveDuplicateConflict() throws Exception {
+    @Test void simultaneousIdenticalDiagnosisAnswersAllReturnTheOnePersistedResult() throws Exception {
         long user = USERS.incrementAndGet();
         var s = training.startDiagnosis(user);
         var results = parallel(8, () -> training.submitDiagnosisAnswer(user, s.sessionId(), s.cases().get(0).caseId(), true));
-        assertThat(results.stream().filter(AnswerResult.class::isInstance).count()).isEqualTo(1);
+        assertThat(results).hasSize(8).allMatch(AnswerResult.class::isInstance).containsOnly(results.get(0));
+        assertThat(answers.findBySessionId(s.sessionId())).extracting(AnswerRecord::getId)
+                .containsExactly(((AnswerResult) results.get(0)).answerId());
+        assertThat(revision(user)).isOne();
+        assertThat(jobCount(user)).isZero();
+    }
+
+    @Test void simultaneousDifferentDiagnosisChoicesHaveOneWinner() throws Exception {
+        long user = USERS.incrementAndGet();
+        var s = training.startDiagnosis(user);
+        var counter = new AtomicLong();
+        var results = parallel(2, () -> training.submitDiagnosisAnswer(user, s.sessionId(),
+                s.cases().get(0).caseId(), counter.incrementAndGet() == 1));
+        assertThat(results.stream().filter(AnswerResult.class::isInstance)).hasSize(1);
         assertThat(results.stream().filter(DomainException.class::isInstance).map(DomainException.class::cast))
-                .hasSize(7).allMatch(e -> e.status() == HttpStatus.CONFLICT);
+                .hasSize(1).allMatch(e -> e.status() == HttpStatus.CONFLICT);
         assertThat(answers.countBySessionId(s.sessionId())).isEqualTo(1);
+        assertThat(revision(user)).isOne();
+        assertThat(jobCount(user)).isZero();
     }
 
     @Test void diagnosisFinishIsAtomicIdempotentAndRejectsNewAnswers() throws Exception {
@@ -122,7 +137,11 @@ class BusinessConsistencyIntegrationTest {
         assertThat(results).allMatch(DiagnosisFinishResult.class::isInstance);
         assertThat(results.stream().map(DiagnosisFinishResult.class::cast).filter(r -> !r.alreadyFinished()).count()).isEqualTo(1);
         assertThat(jobCount(user)).isEqualTo(1);
+        assertStatus(() -> training.submitDiagnosisAnswer(user, s.sessionId(), s.cases().get(0).caseId(), true), HttpStatus.BAD_REQUEST);
         assertStatus(() -> training.submitDiagnosisAnswer(user, s.sessionId(), s.cases().get(0).caseId(), false), HttpStatus.BAD_REQUEST);
+        assertThat(snapshots.build(user).snapshotVersion()).isEqualTo(10);
+        assertThat(answers.countBySessionId(s.sessionId())).isEqualTo(10);
+        assertThat(jobCount(user)).isEqualTo(1);
     }
 
     @Test void invalidAssessmentRollsBackAllFactsAndStateAndOutbox() {
@@ -297,6 +316,7 @@ class BusinessConsistencyIntegrationTest {
         return new AssessmentFinishRequest(s.cases().stream().map(c -> new AssessmentAnswerInput(c.caseId(), value)).toList());
     }
     private long jobCount(long user) { return jdbc.queryForObject("select count(*) from profile_sync_outbox where user_id=?", Long.class, user); }
+    private long revision(long user) { return jdbc.queryForObject("select revision from learning_fact_revision where user_id=?", Long.class, user); }
     private void assertStatus(Runnable action, HttpStatus status) {
         assertThatThrownBy(action::run).isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.status()).isEqualTo(status));
     }

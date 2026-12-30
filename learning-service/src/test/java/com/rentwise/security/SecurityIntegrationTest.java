@@ -46,6 +46,20 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void reportIsPrivateAndDisabledWithoutAnArchiveCoordinator() throws Exception {
+        String path = "/api/me/assessments/77/report";
+        mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+        UserAccount user = userRepository.save(new UserAccount("ReportTest",
+                passwordEncoder.encode(java.util.UUID.randomUUID().toString()), UserRole.LEARNER, true));
+        String token = jwtService.generateToken(user);
+        for (var request : java.util.List.of(get(path), post(path))) {
+            mockMvc.perform(request.header("Authorization", "Bearer " + token))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.success").value(false));
+        }
+    }
+
+    @Test
     void protectedRouteWithoutTokenReturnsJson401() throws Exception {
         mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized())

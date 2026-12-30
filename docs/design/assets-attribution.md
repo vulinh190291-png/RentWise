@@ -4,8 +4,8 @@
 > Status: Draft
 > Implementation: Partial
 > Baseline: UI 0.1.1 / v0.4 (b6c6107)
-> Updated: 2026-11-14
-> Source: UI 0.1 规格、当前源码、Unsplash 作品与许可原文及本轮视觉检查
+> Updated: 2026-12-23
+> Source: UI 0.1 规格、当前源码、Unsplash 与 Wikimedia Commons 作品页、许可原文及本轮视觉检查
 
 ## UI 0.1 历史占位
 `frontend/public/images/housing-placeholder.svg` 为本轮直接编写的几何 SVG 中性占位，无第三方图片、字体、商标或房产营销素材。它不是摄影，页面与 alt 均明确标注。UI 0.1 时三种介绍共用该占位；UI 0.1.1 已使用下述摄影，原 SVG 保留用于历史追溯。
@@ -76,3 +76,58 @@ Microsoft Edge 158.0.4370.61 运行本地 Vite 提供的公开页面。采集基
 - Living：Gabriel Beaudry，《NY loft bedroom》；[作品](https://commons.wikimedia.org/?curid=61724267)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。正文封面已按审核选择裁成 4:3，截图保留实际页面展示；见[Living 规格](living-v0.1.md)。
 
 均为真实浏览器渲染的公开静态内容，无账户登录态、JWT、密钥、地址栏、本机私人路径或数据库画面。首页是区域截图，另外两张为 1440px 模拟视口的全页截图；不能视为物理设备验证、地图运行证据或业务接口验收。原截图文件没有 PNG 文本/EXIF 元数据（本轮静态核对）；本轮不重新核验远程授权网页，沿用已审批逐图来源记录。
+
+## Compare 八城风光
+
+2026-12-23 逐一核对作品页并下载。用于 [Compare 住房建筑](compare-v0.1.md) 的城市环境配图，上海照片同时用于首页 Compare 入口。图片与统计资料分别署名，照片拍摄时间与统计年份无关。
+
+北京采用原图，其余七城使用 Wikimedia Commons 提供的等比缩略图。保留原文件，网页按横向画框取景。下列许可允许商业展示和裁切，须注明作者、来源、许可与改动。涉及相同方式共享的照片，其改编图沿用原许可。页面展示信息见[配图清单](../../frontend/src/data/compareCityPhotos.ts)。
+
+| 城市与实景 | 作品与摄影作者 | 采用许可 | 仓库文件与尺寸 |
+| --- | --- | --- | --- |
+| 北京 · 国贸天际线 | [Guomao Skyline.jpg](https://commons.wikimedia.org/wiki/File:Guomao_Skyline.jpg) · 郭友柏 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [beijing.jpg](../../frontend/public/images/cityscapes/beijing.jpg) · 1600 × 1017 |
+| 上海 · 黄浦江与陆家嘴 | [Shanghai skyline Pudong.jpg](https://commons.wikimedia.org/wiki/File:Shanghai_skyline_Pudong.jpg) · Ernest Jourdier | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [shanghai.jpg](../../frontend/public/images/cityscapes/shanghai.jpg) · 1280 × 853 |
+| 广州 · 珠江与广州塔 | [Canton Tower 20220626.jpg](https://commons.wikimedia.org/wiki/File:Canton_Tower_20220626.jpg) · Tim Wu | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [guangzhou.jpg](../../frontend/public/images/cityscapes/guangzhou.jpg) · 1280 × 853 |
+| 苏州 · 苏州工业园区湖畔 | [Suzhou Industrial Park, Suzhou, Jiangsu.jpg](https://commons.wikimedia.org/wiki/File:Suzhou_Industrial_Park,_Suzhou,_Jiangsu.jpg) · 钉钉 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [suzhou.jpg](../../frontend/public/images/cityscapes/suzhou.jpg) · 1280 × 633 |
+| 厦门 · 隔海望世茂双塔 | [从鼓浪屿上看世茂海峡大厦.jpg](https://commons.wikimedia.org/wiki/File:从鼓浪屿上看世茂海峡大厦.jpg) · Liuxingy | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [xiamen.jpg](../../frontend/public/images/cityscapes/xiamen.jpg) · 1280 × 960 |
+| 丽江 · 万古楼远眺古城 | [1 lijiang old town 2012.jpg](https://commons.wikimedia.org/wiki/File:1_lijiang_old_town_2012.jpg) · chensiyuan | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [lijiang.jpg](../../frontend/public/images/cityscapes/lijiang.jpg) · 1280 × 420 |
+| 黄山 · 屯溪滨水城区 | [18858-Huangshan](https://commons.wikimedia.org/wiki/File:18858-Huangshan_%2845740265012%29.jpg) · xiquinhosilva · [原发布页](https://www.flickr.com/photos/xiquinho/45740265012/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [huangshan.jpg](../../frontend/public/images/cityscapes/huangshan.jpg) · 1280 × 853 |
+| 哈尔滨 · 松花江沿岸 | [哈尔滨和松花江.jpg](https://commons.wikimedia.org/wiki/File:哈尔滨和松花江.jpg) · EditQ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [harbin.jpg](../../frontend/public/images/cityscapes/harbin.jpg) · 1280 × 960 |
+
+## Compare 文化摄影
+
+2026-12-23 核对作品与许可。采用 Wikimedia Commons 的等比缩略图，保留 JPEG 文件，网页以 2:1 横幅取景。可展开摄影署名查阅原作、许可和取景说明。照片按表内许可提供，上海照片及其裁切版本沿用相同许可。
+
+| 画面与拍摄日 | 摄影与作品 | 许可 | 本地文件 |
+| --- | --- | --- | --- |
+| 北京国家大剧院 · 2024-05-15 | Xiquinho Silva（xiquinhosilva）· [National Centre for the Performing Arts](https://commons.wikimedia.org/wiki/File:National_Centre_for_the_Performing_Arts.jpg) · [原发布页](https://www.flickr.com/photos/xiquinho/54446726699/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [culture-beijing.jpg](../../frontend/public/images/cityscapes/culture-beijing.jpg) · 1280 × 853 |
+| 上海外滩建筑群 · 2014-06-14 | Ekrem Canli · [Bund Shanghai 2014](https://commons.wikimedia.org/wiki/File:Bund_Shanghai_2014.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [culture-shanghai.jpg](../../frontend/public/images/cityscapes/culture-shanghai.jpg) · 1280 × 853 |
+
+其余六城的文化选读沿用[城市故事摄影](../product/explore/city-sources.md)及逐图许可。首页 Living 入口沿用《把窗边留给生活》的[封面与许可](../../frontend/src/data/windowFeature.ts)，Learn 入口复用上文公寓摄影。
+
+## My RentWise 学习空间摄影
+
+2026-12-23 核验并下载 dlxmedia.hu 的 [A notebook and a pen](https://unsplash.com/photos/a-notebook-and-a-pen-pakTZIspHO0)。作品页标注免费 [Unsplash License](https://unsplash.com/license)，允许裁切、格式转换及商业展示。使用 Unsplash 提供的 1280 × 540 像素横幅 [learning-notes.webp](../../frontend/public/images/learning-notes.webp)，仅用于登录后的个人学习空间。照片展示纸笔与手机，图下可展开原作和许可链接。
+
+## Learn 登录页摄影
+
+2026-12-23 核验并下载 Kelly Sikkema 的[木桌上的笔记本、笔、耳机与咖啡](https://unsplash.com/photos/notebook-pen-headphones-and-coffee-on-a-wooden-desk-wl2qQ2JHMXA)。作品页标注免费 [Unsplash License](https://unsplash.com/license)，允许裁切、转换格式及商业展示。采用 Unsplash 提供的 1400 × 788 像素横向裁切版 [learn-desk.webp](../../frontend/public/images/learn-desk.webp)，仅用于共享登录页。Living 精选仍使用 Christian 的公寓摄影。
+
+## Compare 页首插画与地理摄影
+
+2026-12-23 在 `feat/living-editorial-polish` 增补。[双城插画](../../frontend/public/images/compare-two-banks.webp)使用内置 image_gen 生成，以河流和桥串联山脚街区与临水公寓。按原尺寸 1942 × 809 转为 WebP。插画只作装饰，不对应具体城市或地形测绘结果。
+
+「地理环境」使用下列实景摄影。已核对 Wikimedia Commons 作品页及其许可，保留网站等比缩略文件。页面按宽度调整取景，作者旁可展开查看原作、许可与取景说明。照片及网页裁切沿用各自的原许可，CC BY-SA 作品的衍生版本须按相同方式共享。[展示元数据](../../frontend/src/data/compareLandscapes.ts)与城市地理文字来源分别维护。
+
+| 城市与画面 | 原作、摄影与年份 | 许可 | 本地文件 |
+| --- | --- | --- | --- |
+| 北京 · 雁栖湖与远山 | [Yanqi Lake from the southern dam (20190915162857)](https://commons.wikimedia.org/wiki/File:Yanqi_Lake_from_the_southern_dam_%2820190915162857%29.jpg) · N509FZ · 2019 年 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [beijing.jpg](../../frontend/public/images/geography/beijing.jpg) · 1280 × 854 |
+| 上海 · 淀山湖上的帆影 | [Dianshan Lake](https://commons.wikimedia.org/wiki/File:Dianshan_Lake.jpg) · Drew Bates · 2010 年 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [shanghai.jpg](../../frontend/public/images/geography/shanghai.jpg) · 1280 × 720 |
+| 广州 · 海珠湿地 | [A BRIDGE IN HAIZHU WETLAND](https://commons.wikimedia.org/wiki/File:A_BRIDGE_IN_HAIZHU_WETLAND.jpg) · CRCHF · 2015 年 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [guangzhou.jpg](../../frontend/public/images/geography/guangzhou.jpg) · 1280 × 720 |
+| 苏州 · 西山远眺太湖 | [Taihu Lake, view from Xishan Island](https://commons.wikimedia.org/wiki/File:Taihu_Lake,_view_from_Xishan_Island.jpg) · Leiem · 2019 年 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [suzhou.jpg](../../frontend/public/images/geography/suzhou.jpg) · 1280 × 960 |
+| 厦门 · 鼓浪屿暮色 | [Gulangyu at dusk](https://commons.wikimedia.org/wiki/File:Gulangyu_at_dusk.jpg) · 周流劲火 · 2019 年 | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) | [xiamen.jpg](../../frontend/public/images/geography/xiamen.jpg) · 1280 × 720 |
+| 丽江 · 玉龙雪山 | [玉龙雪山 Jade Dragon Snow Mountain - panoramio](https://commons.wikimedia.org/wiki/File:玉龙雪山_Jade_Dragon_Snow_Mountain_-_panoramio.jpg) · Ma Martin · 2016 年上传 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [lijiang.jpg](../../frontend/public/images/geography/lijiang.jpg) · 1280 × 800 |
+| 黄山 · 黄山群峰 | [Panorama - HuangShan](https://commons.wikimedia.org/wiki/File:Panorama_-_HuangShan.jpg) · Stephane.janel · 2012 年 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [huangshan.jpg](../../frontend/public/images/geography/huangshan.jpg) · 1280 × 853 |
+| 哈尔滨 · 冬季的松花江 | [Songhua River in Harbin 1](https://commons.wikimedia.org/wiki/File:Songhua_River_in_Harbin_1.jpg) · EditQ · 2023 年 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [harbin.jpg](../../frontend/public/images/geography/harbin.jpg) · 1280 × 960 |
+
+淀山湖地处沪苏交界，照片标注湖名，不推断拍摄者所在岸段。[淀山湖原发布页](https://www.flickr.com/photos/triplefivechina/4881421299/)。玉龙雪山记录的是原始上传年份。厦门照片依据 Commons 的作品署名与许可，未独立复核 LOFTER 原帖。

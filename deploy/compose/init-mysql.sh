@@ -18,6 +18,10 @@ for spec in "training learning" "profile profile" "content content"; do
   if [[ $domain == training ]]; then
     "${mysql[@]}" "$db" < /opt/rentwise/sql/learning-approved-d1.sql
     "${mysql[@]}" --init-command="SET @rw_v004_target='$db'" "$db" < /opt/rentwise/sql/migrations/V004__personal_workspace.sql
+    "${mysql[@]}" --init-command="SET @rw_archive_target='$db'" "$db" < /opt/rentwise/sql/migrations/V005__assessment_report.sql
+  fi
+  if [[ $domain == profile ]]; then
+    "${mysql[@]}" --init-command="SET @rw_archive_target='$db'" "$db" < /opt/rentwise/sql/migrations/profile/V002__assessment_snapshot.sql
   fi
   if [[ $domain == content ]]; then
     "${mysql[@]}" "$db" < /opt/rentwise/sql/compare-households-2025.sql

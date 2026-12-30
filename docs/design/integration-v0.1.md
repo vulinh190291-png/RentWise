@@ -6,8 +6,44 @@
 > Project: RentWise v0.4 / Phase 02
 > Baseline: feat/integration-v0.4 / 01ac580（C实施起点，完整保留A/B）
 > Owner: 项目负责人
-> Updated: 2026-12-08
+> Updated: 2026-12-23
 > Source: 用户本轮范围、既有业务设计规格、当前Vue/CSS与实际浏览器前后对照
+
+## Explore 八城住宅故事阅读页（2026-12-23）
+
+本地分支 `feat/living-editorial-polish` 以 `90a6e3e` 为调整起点。[住宅故事](../../frontend/src/components/stories/CityStory.vue)在桌面并排呈现标题、导语和原幅首图，竖片单独限宽。两组正文摄影左右交替，短章成对阅读，长章独立配图，额外章节顺序保留。手机按标题、主图、各段正文及对应照片的顺序单栏阅读。首图优先加载，内文图片滚入视口再加载，保留每张照片的原始宽高比、失败占位和[署名许可](../product/explore/city-sources.md#八城住宅故事正文摄影2026-12-23)。
+
+段落用编号链接对应来源，篇末完整列出资料、核验日期及编辑状态。保留收藏、最近阅读、返回所选城市、城市比较与已有 Living 延伸阅读入口。
+
+Edge [故事回归](../../frontend/tests/city-stories.mjs)在 320、390、1024 和 1440px 模拟视口覆盖八篇故事及 24 个摄影位置。逐图检查原比例、署名展开和无横向溢出，另测失败占位、前后篇焦点和目录往返。1440 × 900 同一视口下，北京整页高度由 4496px 调整至 2785px，包含新增两幅照片。[城市目录](../../frontend/tests/explore.mjs)、[内容校验](../../frontend/tests/check-content.mjs)、[个人空间接口夹具](../../frontend/tests/personal-workspace.mjs)、TypeScript 与 Vite 生产构建通过。物理真机、地图服务及真实账号写入未在本轮复验。
+
+## Explore 与 Compare 页首动效（2026-12-23）
+
+在本地分支 `feat/living-editorial-polish` 的 `5e369e8` 基础上，[Explore](../../frontend/src/views/explore/Explore.vue) 的标题从左侧轻移，庭院照片在固定画框内由 106% 回到原尺寸。[Compare](../../frontend/src/views/compare/Compare.vue) 的文案与插画向两侧展开。横移随视口调整为 8–16px，持续 420ms，照片在 540ms 内归位。
+
+每次进入页面播放一次，选城和更新对比结果时不重播。地图、摄影署名和操作区保持静止。系统开启减少动态效果时直接展示最终布局。
+
+## Compare 与 Learn 入口（2026-12-23）
+
+本地分支 `feat/living-editorial-polish` 在 `1bd682c` 后增补 [Compare 预算分区、地理摄影与来源行](compare-v0.1.md#双城阅读与预算入口2026-12-23)。装饰性页首插画与实景摄影分开使用。
+
+Learn 与其他登录入口共用的登录页采用 [Kelly Sikkema 的书桌摄影](assets-attribution.md#learn-登录页摄影)。Living 精选沿用 Christian 的公寓室内照。
+
+登录后进入 [My RentWise](../../frontend/src/views/dashboard/Dashboard.vue)，页首左侧保留标题和欢迎语，右侧的[纸笔桌面照](assets-attribution.md#my-rentwise-学习空间摄影)与掌握度卡片等宽对齐。手机端将照片放在欢迎语下方，署名可展开，图片加载失败时仍可进入学习。
+
+从 Learn 进入的[登录页](../../frontend/src/views/auth/Login.vue)在主标题下加一行「租房合同学习指南 · 押金、维修与退租」，手机仍优先显示表单。登录返回和已登录用户的学习入口保持原样。本地 Edge 在 320、390、768、1024、1280、1440px 模拟视口检查文字与布局。
+
+## Living 与 Compare 摄影排版（2026-12-23）
+
+以下约定适用于 `feat/living-editorial-polish`（起点 `ad181c2`）。在 `a19201c` 后扩展至首页与 Explore 城市档案。浏览器后退时，已有占位尺寸的摄影不阻塞滚动恢复，内容请求仍按原有加载状态处理。
+
+| 场景 | 摄影与署名 |
+| --- | --- |
+| [Living 专题](living-v0.1.md#视觉与交互) | 目录和同栏目预览按 4:3 取景，精选与阅读页主图保留原比例。段落插图复用已授权的 4:3 照片。署名独立于整图点击区域，键盘可展开。 |
+| [Compare 城市风光](assets-attribution.md#compare-八城风光) | 同一组城市使用 16:9 横幅，按各自拍摄主体调整取景位置。城市名、拍摄地点和许可随图展示，住宅资料及其来源单独排版。 |
+| [首页](homepage-v0.1.md) | 三城故事以 4:3 对齐，专题保留原比例，两项工具配 16:9 场景照。手机按文章顺序单列阅读。 |
+| [Explore 城市档案](../product/explore/city-sources.md) | 题名与入口旁配 4:3 城市照片。下方按地理、文化、空间样本分行，单列看房建议。按面板可用宽度改为上下排列，保留地图区域。 |
+| [Compare 文化生活](assets-attribution.md#compare-文化摄影) | 两城各用 2:1 图片配一段选读。京沪独立选图，其他城市沿用原故事与署名。 |
 
 ## D2 实际使用约定（2026-12-08）
 

@@ -12,10 +12,11 @@ import 'element-plus/es/components/message/style/css'
 
 import {useLearningReceipts} from '../../stores/learningReceipts'
 import {useAuthStore} from '../../stores/auth'
-const receiptStore = useLearningReceipts()
-const receiptOwner = useAuthStore().token
+import {
+  clearPendingTraining, hasPendingTraining, readPendingTraining, savePendingTraining, type PendingTraining,
+} from '../../stores/pendingTraining'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
@@ -30,6 +31,16 @@ import type {
 } from '../../types/api'
 
 const router = useRouter()
+const receiptStore = useLearningReceipts()
+const auth = useAuthStore()
+const receiptOwner = auth.token
+let active = true
+let submitNotice: ReturnType<typeof ElMessage> | undefined
+onBeforeUnmount(() => {
+  active = false
+  submitNotice?.close()
+})
+const isCurrentPage = () => active && !!receiptOwner && auth.token === receiptOwner
 const submissionUncertain = ref(false)
 const loading = ref(true)
 const submitting = ref(false)
@@ -42,67 +53,7 @@ const result = ref<TrainingAnswerResponse | null>(null)
 // 当前页面会话中完成的训练题数
 const completedCount = ref(0)
 
-const PENDING_SUBMISSION_KEY =
-    'rentwise_training_pending_submission'
-
-interface PendingSubmission {
-  requestId: string
-  caseId: number
-  selectedClarify: boolean
-}
-
-function readPendingSubmission(): PendingSubmission | null {
-  const raw = sessionStorage.getItem(PENDING_SUBMISSION_KEY)
-
-  if (!raw) return null
-
-  try {
-    const value = JSON.parse(raw) as PendingSubmission
-
-    if (
-        typeof value.requestId === 'string' &&
-        typeof value.caseId === 'number' &&
-        typeof value.selectedClarify === 'boolean'
-    ) {
-      return value
-    }
-  } catch {
-    // 忽略格式不正确的本地数据
-  }
-
-  sessionStorage.removeItem(PENDING_SUBMISSION_KEY)
-  return null
-}
-
-function getOrCreateSubmission(
-    caseId: number,
-    selectedClarify: boolean,
-): PendingSubmission {
-  const existing = readPendingSubmission()
-
-  if (existing && existing.caseId === caseId) {
-    if (existing.selectedClarify !== selectedClarify) {
-      throw new Error(
-          '本题已有未确认的提交，请使用原来的答案重试',
-      )
-    }
-
-    return existing
-  }
-
-  const submission: PendingSubmission = {
-    requestId: crypto.randomUUID(),
-    caseId,
-    selectedClarify,
-  }
-
-  sessionStorage.setItem(
-      PENDING_SUBMISSION_KEY,
-      JSON.stringify(submission),
-  )
-
-  return submission
-}
+const pending = ref<PendingTraining | null>(null)
 
 
 const topicNames: Record<RiskTopic, string> = {
@@ -120,7 +71,7 @@ const difficultyNames: Record<Difficulty, string> = {
 }
 
 const currentCase = computed(() => {
-  return recommendation.value?.trainingCase ?? null
+  return pending.value?.trainingCase ?? recommendation.value?.trainingCase ?? null
 })
 
 function getErrorMessage(error: unknown): string {
@@ -129,99 +80,78 @@ function getErrorMessage(error: unknown): string {
       : '操作失败，请稍后重试'
 }
 
-// 加载后端推荐的第一道题
+// A pending request belongs to its original question. The current recommendation may have moved on.
 async function loadTraining() {
-  if (loading.value && recommendation.value) return
-
+  if (!isCurrentPage()) return
   loading.value = true
   errorMessage.value = ''
 
   try {
-    const next = await getNextTraining()
-
-    recommendation.value = next
-    result.value = null
-
-    const pending = readPendingSubmission()
-
-    if (
-        pending &&
-        pending.caseId === next.trainingCase.caseId
-    ) {
-      selectedClarify.value = pending.selectedClarify
-      submissionUncertain.value = true
-
-      errorMessage.value =
-          '检测到一笔尚未确认的提交，可以安全重试。'
-    } else {
-      selectedClarify.value = null
-      submissionUncertain.value = false
+    if (hasPendingTraining()) {
+      if (!auth.user) await auth.loadCurrentUser()
+      if (!isCurrentPage() || !auth.user) return
+      pending.value = readPendingTraining(auth.user.id)
+      if (pending.value) {
+        selectedClarify.value = pending.value.request.selectedClarify
+        submissionUncertain.value = true
+        errorMessage.value = '检测到一笔尚未确认的提交，可以安全重试。'
+        return
+      }
     }
 
-    result.value = null
+    const next = await getNextTraining()
+    if (!isCurrentPage()) return
+    if (!Number.isSafeInteger(next.userId) || next.userId <= 0 || (auth.user && next.userId !== auth.user.id)) {
+      throw new Error('无法确认训练题所属账号，请重新登录。')
+    }
+    recommendation.value = next
   } catch (error) {
-    errorMessage.value = getErrorMessage(error)
+    if (isCurrentPage()) errorMessage.value = getErrorMessage(error)
   } finally {
     loading.value = false
   }
 }
 
-// 提交用户选择
-
-
 async function handleSubmit() {
   if (
+      !isCurrentPage() ||
       submitting.value ||
       result.value ||
       selectedClarify.value === null ||
       !currentCase.value
-  ) {
-    return
-  }
+  ) return
 
+  if (!pending.value && recommendation.value) {
+    try {
+      pending.value = savePendingTraining(recommendation.value.userId, currentCase.value, selectedClarify.value)
+    } catch {
+      errorMessage.value = '无法保留重试信息，尚未提交答案。请检查浏览器存储设置后重试。'
+      return
+    }
+  }
+  const submission = pending.value?.request
+  if (!submission) return
   submitting.value = true
   errorMessage.value = ''
 
   try {
-    const submission = getOrCreateSubmission(
-        currentCase.value.caseId,
-        selectedClarify.value,
-    )
-
-    const response = await submitTrainingAnswer(
-        submission,
-    )
+    const response = await submitTrainingAnswer(submission)
+    if (!isCurrentPage()) return
 
     result.value = response
     receiptStore.record(receiptOwner, {kind:'训练',id:response.answer.answerId,count:1,detail:response.syncStatus === 'SYNCED' ? '答案已保存，画像已同步' : '答案已保存，画像待同步'})
     completedCount.value++
     submissionUncertain.value = false
+    clearPendingTraining()
 
-    // 已经得到明确的后端响应，
-    // 不再保留待确认请求
-    sessionStorage.removeItem(PENDING_SUBMISSION_KEY)
-
-    if (response.syncStatus === 'PENDING') {
-      ElMessage.warning(
-          '答案已保存，学习画像正在后台同步',
-      )
-    } else {
-      ElMessage.success(
-          '答案已提交，学习画像已更新',
-      )
-    }
-
-  } catch (error) {
-    // 不能确定服务端是否已提交成功；
-    // 但下一次请求会使用同一个 requestId。
+    submitNotice?.close()
+    submitNotice = response.syncStatus === 'PENDING'
+        ? ElMessage.warning('答案已保存，学习画像正在后台同步')
+        : ElMessage.success('答案已提交，学习画像已更新')
+  } catch {
+    if (!isCurrentPage()) return
     submissionUncertain.value = true
-
-    errorMessage.value =
-        '提交结果尚未确认，可使用原请求编号安全重试。'
-
-    ElMessage.warning(errorMessage.value)
-    console.error(error)
-
+    errorMessage.value = '提交结果尚未确认，可使用原请求编号安全重试。'
   } finally {
     submitting.value = false
   }
@@ -233,17 +163,20 @@ async function handleSubmit() {
 async function handleNext() {
   if (!result.value) return
 
+  pending.value = null
+  selectedClarify.value = null
+  submissionUncertain.value = false
+  errorMessage.value = ''
   if (result.value.nextTraining) {
     recommendation.value = result.value.nextTraining
     result.value = null
-    selectedClarify.value = null
-    errorMessage.value = ''
-    submissionUncertain.value = false
     return
   }
 
   // 画像同步中：尝试重新获取推荐题
   // 如果 Profile 尚未恢复，页面会展示加载错误
+  result.value = null
+  recommendation.value = null
   await loadTraining()
 }
 
@@ -276,7 +209,7 @@ onMounted(loadTraining)
 
       <!-- 未获得推荐题 -->
       <el-card
-          v-else-if="!recommendation"
+          v-else-if="!currentCase"
           shadow="never"
       >
         <el-alert
@@ -319,21 +252,21 @@ onMounted(loadTraining)
 
           <div class="tags">
             <el-tag type="primary">
-              {{ topicNames[recommendation.topic] }}
+              {{ topicNames[currentCase.topic] }}
             </el-tag>
 
             <el-tag type="warning">
-              {{ difficultyNames[recommendation.difficulty] }}难度
+              {{ difficultyNames[currentCase.difficulty] }}难度
             </el-tag>
           </div>
 
-          <p class="reason">
+          <p v-if="recommendation" class="reason">
             推荐原因：{{ recommendation.reason }}
           </p>
 
           <!-- 可选的学习卡片 -->
           <div
-              v-if="recommendation.learningCard"
+              v-if="recommendation?.learningCard"
               class="learning-card"
           >
             <h3>{{ recommendation.learningCard.title }}</h3>

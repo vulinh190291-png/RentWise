@@ -28,14 +28,16 @@ function sql(query) {
 function assertFresh() {
   const tables = { [training]:['users','answer_record','diagnosis_session','training_answer_submission',
     'training_plan','profile_sync_outbox','learning_fact_revision','user_mastery',
-    'personal_favorite','personal_reading','personal_preference','personal_compare'],
-    [profile]:['user_mastery','profile_sync_checkpoint'] };
+    'personal_favorite','personal_reading','personal_preference','personal_compare','assessment_report','undo_log'],
+    [profile]:['user_mastery','profile_sync_checkpoint','assessment_snapshot','undo_log'] };
   for (const [db, names] of Object.entries(tables)) {
     const counts = sql('SELECT '+names.map(t=>' (SELECT COUNT(*) FROM '+db+'.'+t+')').join(','));
     if (counts !== names.map(()=>'0').join('\t')) throw new Error('learning or profile contains records; refusing a write');
   }
-  if (sql('SELECT MAX(version) FROM '+training+'.rentwise_schema_history') !== '4')
-    throw new Error('Learning V004 not confirmed');
+  for (const [db, versions] of [[training,'2,3,4,5'], [profile,'1,2']]) {
+    if (sql('SELECT GROUP_CONCAT(version ORDER BY version) FROM '+db+'.rentwise_schema_history') !== versions)
+      throw new Error('Missing report archive migration');
+  }
   assert.equal(sql('SELECT SUM(active),SUM(active AND diagnosis_eligible),SUM(active AND NOT diagnosis_eligible AND id BETWEEN 1001 AND 1030) FROM '+training+'.training_case'),'40\t10\t30','D1 training qualifications differ');
 }
 function preflight() {

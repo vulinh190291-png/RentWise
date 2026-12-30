@@ -14,6 +14,8 @@
 !frontend/src/**
 !frontend/public/
 !frontend/public/**
+!frontend/tools/
+!frontend/tools/map-proxy.mjs
 !deploy/
 !deploy/compose/
 !deploy/compose/run-service.sh

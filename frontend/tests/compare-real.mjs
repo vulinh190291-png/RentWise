@@ -131,7 +131,14 @@ try{
       await page.evaluate(()=>document.fonts.ready);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       if(out)await page.screenshot({path:out+'/'+pairSlug+'-'+code+'-'+width+'.png'})
     }
-    await page.locator('#transport .missing').first().waitFor()
+    // An empty Content metric enables separately sourced public reference data.
+    const sampleValues = {guangzhou:['32.20','7.99'],xiamen:['30.95','6.92'],beijing:['41.96','12.21'],
+      shanghai:['37.17','10.09'],suzhou:['29.88','6.97'],harbin:['32.39','9.33']}
+    for(const [i,slug] of [left,right].entries()){
+      const article=page.locator('#transport article').nth(i)
+      if(sampleValues[slug])assert.deepEqual(await article.locator('strong').allTextContents(),sampleValues[slug])
+      else await article.locator('.route-example .missing').waitFor()
+    }
     assert.equal(await page.locator('#transport .number, #transport meter').count(),0)
   }
   await page.locator('.city-return a[href="/explore/stories/'+right+'"]').click();await page.locator('#story-title').waitFor()
@@ -146,5 +153,5 @@ try{
     assert.equal(await section.locator('meter').count(),0)
   }
   assert.deepEqual(errors,[])
-  console.log('PASS live Edge '+browser.version()+' at 1440x900 and 390x844: '+pairSlug+' observations, exact source links, meters, missing transport and story return.')
+  console.log('PASS live Edge '+browser.version()+' at 1440x900 and 390x844: '+pairSlug+' observations, exact source links, meters, commute references and story return.')
 }finally{await browser.close()}

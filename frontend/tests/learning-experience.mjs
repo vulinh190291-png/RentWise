@@ -14,12 +14,13 @@ try{
  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(6000)
  await page.addInitScript(()=>sessionStorage.setItem('rentwise_access_token','learning-ui-fixture'))
  let mode='empty',answerCalls=0,release
+ const profileGate = Promise.withResolvers()
  await page.route(url=>url.pathname.startsWith('/api/'),async r=>{
   const p=new URL(r.request().url()).pathname
   const reply=(status,data,message='fixture')=>r.fulfill({status,json:{success:status===200,data,message}})
   if(p==='/api/users/me')return reply(200,{id:42,username:'fixture',role:'LEARNER'})
   if(p==='/api/profile/me'){
-   if(mode==='loading')await new Promise(resolve=>release=resolve)
+   if(mode==='loading')await profileGate.promise
    return reply(200,mode==='empty'?{userId:42,topics:[]}:profile)
   }
   if(p==='/api/training/next')return reply(200,next)
@@ -36,7 +37,10 @@ try{
   return reply(503,null,'fixture service unavailable')
  })
  for(const route of ['dashboard','results']){await page.goto(base+'/'+route);await page.getByRole('heading',{name:'暂无主题数据',exact:true}).waitFor();assert.equal(await page.locator('.el-progress').count(),0);checks++}
- mode='loading';await page.goto(base+'/dashboard');await page.locator('.el-skeleton').first().waitFor();checks++;mode='profile';release();await page.locator('.topic-row').first().waitFor()
+ // The skeleton renders before /users/me settles. Wait for the profile request itself.
+ mode='loading';const profileStarted=page.waitForRequest(r=>r.url().endsWith('/api/profile/me'))
+ await page.goto(base+'/dashboard');await profileStarted;await page.locator('.el-skeleton').first().waitFor();checks++
+ mode='profile';profileGate.resolve();await page.locator('.topic-row').first().waitFor()
  await page.goto(base+'/diagnosis');await page.getByRole('button',{name:'开始学习诊断',exact:true}).click();const yes=page.getByRole('button',{name:'需要进一步澄清',exact:true});await yes.focus();await page.keyboard.press('Enter');assert.equal(await yes.getAttribute('aria-pressed'),'true');checks++
  await page.getByRole('button',{name:'提交答案',exact:true}).click();await page.waitForTimeout(100);assert.equal(await yes.isDisabled(),true);assert.equal(answerCalls,1);release();await page.getByText('回答正确',{exact:true}).waitFor();assert.equal(await page.locator('.el-progress').getAttribute('aria-valuenow'),'10');checks++
  assert.equal(await page.locator('.el-progress-bar__inner').evaluate(e=>getComputedStyle(e).transitionDuration),'0.45s');checks++

@@ -1,12 +1,12 @@
 # RentWise Product Roadmap｜唯一总体开发路线
 
-> Version: 1.25（个人居住知识空间）
+> Version: 1.26（本地答辩候选）
 > Status: Approved（五阶段框架保留，2026-12-02 确认下一阶段为 Phase 03 内容与数据体系建设）
 > Implementation: Partial（Backend Foundation 本地验收完成，生产部署、全站人工与真机验收待完成）
 > Project: RentWise v0.4 及后续演进
-> Baseline: `fe48938`（周期 E 已集成），周期 F 基于此提交单独评审
+> Baseline: `fe48938`（周期 E 已集成），个人空间已随 PR #39 进入开发分支 `54a7055`
 > Owner: 项目负责人（阶段执行与验收负责人待指定）
-> Updated: 2026-12-09
+> Updated: 2026-12-22
 > Source: 用户确认的五阶段路线、既有规划审计与模块规格；Backend 01本地阶段收尾与Backend 02明确授权，历史验收保留原日期与环境
 
 2026-12-08，D1–D3 已同步至开发分支和 main。周期 E 的宿主机隔离 MySQL 恢复及托管 Ubuntu 普通 Compose 安装、浏览器业务闭环、停启和三库恢复均通过，部署 PR 待审。[周期 E 检查点](../engineering/delivery-e.md)保留成功、失败及回滚边界。Phase 05 的公网、生产密钥、地图授权和物理设备仍需另行确认。
@@ -14,6 +14,8 @@
 2026-12-09，周期 E 随 PR #38 合入。周期 F 在 Phase 04 范围内实现三类个人资料，沿用 Phase 05 的隔离部署与恢复验收。交付边界为一个待人工评审的 PR。物理真机、地图生产授权、跨版本生产回退与正式部署仍需独立验收。[个人空间与验收检查点](../design/personal-workspace.md)
 
 ## 当前优先级与状态口径
+
+2026-12-22，候选版在 Phase 04/05 范围内修复诊断同选项重放和训练换号隔离，完善真实地图同源请求，新增[测评报告归档](../engineering/report-archive.md)。学习事实仍走 Outbox，归档另用 Seata AT。首轮隔离实测两次提交、两次回滚通过。新库 Learning V005、Profile V002。现场模式、最终包与解压复查按本次交付证据分别签收。原生窄屏版权、物理真机、地图生产授权与正式部署仍待独立确认。
 
 2026-12-08，D3 完成 Compare 2025 年居民收支扩充。八城收入、六城消费共 14 条数值在隔离 Content 库完成核验，保留原 9 条定性观察。哈尔滨未核到全体居民消费合计，黄山消费尚待核到官方原件。既有业务库未写入。来源、维护口径及 56 个有向组合的真实接口结果见[Compare 规格](../design/compare-v0.1.md#2025-全年居民收支)。
 
@@ -90,7 +92,7 @@ Phase 04中的Redis是后续路线方向；缓存对象、TTL、失效策略及�
 - Explore全部目标城市覆盖、世界居住文化图鉴、主题图层与国际化：原[Explore提案](explore/overview.md)。城市范围、内容能力、地图授权及来源需要另行确认。
 - Living Picks场景热点、商品外链或商业合作：原[Living Picks提案](explore/living-picks.md)。它不是当前Living定位的替代品；不得直接启动电商交易。
 - F07情境模拟、F08决策复盘、F09学习路径：历史索引中的学习构想，尚缺独立现行规格；本次不批准算法或新学习规则。
-- User/Training/Profile/Plan进一步独立、服务发现改造、Seata 等历史候选仍按专项确认。SkyWalking 和 Sentinel 的本地实施范围分别见 Backend 05、06。
+- User/Training/Profile/Plan进一步独立仍为历史候选。服务发现已按 Backend 01 落地，Seata 限于本地测评报告。SkyWalking 和 Sentinel 的本地实施范围分别见 Backend 05、06。
 - 内容CMS、收藏、个性化推荐、多时期城市比较：按真实需要另行定义，不因数据模型可扩展就视为承诺。
 
 ## 阶段确认与维护

@@ -18,6 +18,7 @@ import { completionNotice, type CompletionNotice } from '../../api/completion'
 import LearningFrame from '../../components/learning/LearningFrame.vue'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { isAxiosError } from 'axios'
 import { useRouter } from 'vue-router'
 
 import {
@@ -52,6 +53,7 @@ const currentIndex = ref(0)
 
 const selectedClarify = ref<boolean | null>(null)
 const answerResult = ref<AnswerResult | null>(null)
+const answerUncertain = ref(false)
 const correctCount = ref(0)
 const completion = ref<DiagnosisCompleteResponse | null>(null)
 
@@ -151,6 +153,8 @@ async function handleStart() {
 // 提交答案
 async function handleSubmit() {
   if (
+      submitting.value ||
+      answerResult.value ||
       sessionId.value === null ||
       currentCase.value === null ||
       selectedClarify.value === null
@@ -170,13 +174,27 @@ async function handleSubmit() {
         },
     )
 
+    if (result.caseId !== currentCase.value.caseId || !Number.isSafeInteger(result.answerId) ||
+        result.answerId <= 0 || typeof result.correct !== 'boolean') {
+      throw new Error('无法核对本题的提交结果')
+    }
+    answerUncertain.value = false
     answerResult.value = result
     if (result.correct) {
       correctCount.value++
     }
   } catch (error) {
-    errorMessage.value = getErrorMessage(error)
-    ElMessage.error(errorMessage.value)
+    const status = isAxiosError(error) ? error.response?.status : undefined
+    if (status && status >= 400 && status < 500 && status !== 408) {
+      answerUncertain.value = false
+      errorMessage.value = status === 409
+          ? '提交冲突（409），请确认本题的原始选择后重试。'
+          : '本题提交被拒绝（' + status + '），请检查当前会话。'
+    } else {
+      // The server may have saved the answer. Keep the exact session, question and choice.
+      answerUncertain.value = true
+      errorMessage.value = '暂时无法确认本题是否提交成功，请在此页用原选择重试。'
+    }
   } finally {
     submitting.value = false
   }
@@ -378,7 +396,7 @@ function goDashboard() {
                   :type="selectedClarify === true ? 'primary' : 'default'"
                 :aria-pressed="selectedClarify === true"
                   :plain="selectedClarify !== true"
-                  :disabled="submitting || !!answerResult"
+                  :disabled="submitting || !!answerResult || answerUncertain"
                   @click="selectedClarify = true"
               >
                 需要进一步澄清
@@ -389,7 +407,7 @@ function goDashboard() {
                   :type="selectedClarify === false ? 'primary' : 'default'"
                 :aria-pressed="selectedClarify === false"
                   :plain="selectedClarify !== false"
-                  :disabled="submitting || !!answerResult"
+                  :disabled="submitting || !!answerResult || answerUncertain"
                   @click="selectedClarify = false"
               >
                 不需要进一步澄清
@@ -439,7 +457,7 @@ function goDashboard() {
                   :loading="submitting"
                   @click="handleSubmit"
               >
-                提交答案
+                {{ answerUncertain ? '重试本题提交' : '提交答案' }}
               </el-button>
 
               <el-button

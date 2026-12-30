@@ -7,9 +7,17 @@ from database_recovery import Client
 from init_databases import schema_names
 from upgrade_learning_cases_d1 import FINAL, fingerprint
 
+AT_LAYOUT = (
+    "SELECT (SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns "
+    "WHERE table_schema=DATABASE() AND table_name='undo_log'),"
+    "(SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics "
+    "WHERE table_schema=DATABASE() AND table_name='undo_log' AND index_name='ux_undo_log' AND non_unique=0)",
+    "branch_id,xid,context,rollback_info,log_status,log_created,log_modified\txid,branch_id",
+)
+
 TARGETS = {
     'training': {
-        'schema versions': ("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", "2,3,4"),
+        'schema versions': ("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", "2,3,4,5"),
         'approved training inputs': ("SELECT COUNT(*),SUM(active),SUM(diagnosis_eligible),"
             "SUM(id BETWEEN 1 AND 10 AND active AND diagnosis_eligible),"
             "SUM(id BETWEEN 1001 AND 1030 AND active AND NOT diagnosis_eligible),"
@@ -17,9 +25,19 @@ TARGETS = {
         'approved D1 text and eligibility': ('SELECT ' + fingerprint('training_case'), FINAL),
         'personal workspace tables': ("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
             "AND engine='InnoDB' AND table_name IN ('personal_favorite','personal_reading','personal_preference','personal_compare')", "4"),
+        'assessment report binding': ("SELECT GROUP_CONCAT(CONCAT(column_name,'=',referenced_column_name) "
+            "ORDER BY ordinal_position) FROM information_schema.key_column_usage WHERE table_schema=DATABASE() "
+            "AND table_name='assessment_report' AND referenced_table_schema=DATABASE() "
+            "AND referenced_table_name='diagnosis_session' AND constraint_name='fk_report_session_version'",
+            "session_id=id,user_id=user_id,profile_revision=assessment_revision"),
+        'AT undo layout': AT_LAYOUT,
     },
     'profile': {
-        'schema versions': ("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", "1"),
+        'schema versions': ("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", "1,2"),
+        'assessment snapshot': ("SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) "
+            "FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='assessment_snapshot'",
+            "session_id,user_id,profile_revision,topics_json"),
+        'AT undo layout': AT_LAYOUT,
     },
     'content': {
         'schema versions': ("SELECT GROUP_CONCAT(version ORDER BY version) FROM rentwise_schema_history", "1"),

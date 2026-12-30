@@ -63,7 +63,7 @@ final class GatewayAccessFilter implements WebFilter {
             // External clients never supply internal credentials or trusted identities.
             headers.keySet().removeIf(name -> {
                 String lower = name.toLowerCase(Locale.ROOT);
-                return lower.startsWith("x-") || lower.equals("remote-user");
+                return lower.startsWith("x-") || lower.equals("remote-user") || lower.equals("tx_xid");
             });
             if (anonymous) {
                 headers.remove(HttpHeaders.AUTHORIZATION);

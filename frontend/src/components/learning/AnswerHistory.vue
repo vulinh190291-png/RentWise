@@ -2,7 +2,11 @@
 import {nextTick,onUnmounted,ref} from 'vue'
 import {readHistory,readStats,readDetail,type HistoryPage,type HistoryStats,type AnswerDetail,type Source} from '../../api/history'
 import type {RiskTopic} from '../../types/api'
+import AssessmentReport from './AssessmentReport.vue'
+import {useAuthStore} from '../../stores/auth'
 
+const auth=useAuthStore()
+const owner=auth.token
 const labels:Record<Source,string>={DIAGNOSIS:'诊断',TRAINING:'训练',ASSESSMENT:'测评'}
 const topics:Record<RiskTopic,string>={DEPOSIT_RETURN:'押金返还',EARLY_TERMINATION:'提前退租',REPAIR_RESPONSIBILITY:'维修责任',COST_BEARING:'费用承担',BREACH_LIABILITY:'违约责任'}
 const source=ref(''),topic=ref(''),correct=ref(''),page=ref(0)
@@ -75,6 +79,9 @@ onUnmounted(()=>{listReq?.abort();detailReq?.abort();statsReq?.abort()})
           <button :aria-expanded="active===row.id" @click="active===row.id?closeDetail():detail(row.id)">{{active===row.id?'收起详情':row.correct?'查看详情':'复习错题'}}</button></div>
         <div v-if="active===row.id" class="review">
           <template v-if="details"><p><strong>当时的选择</strong> · {{details.selectedClarify==null?'未留存':details.selectedClarify?'需要进一步澄清':'不需要进一步澄清'}}</p>
+            <AssessmentReport v-if="owner===auth.token && row.source==='ASSESSMENT' && row.sessionId!=null &&
+              details.record.id===row.id && details.record.source===row.source && details.record.sessionId===row.sessionId"
+              :key="row.sessionId" :session-id="row.sessionId" />
             <h3>当前题库参考</h3><p>未保存作答时的题目快照。以下内容按现在的题库展示。</p>
             <template v-if="details.currentCase"><blockquote>{{details.currentCase.clauseText}}</blockquote><p>{{details.currentCase.question}}</p><p><strong>解析</strong> · {{details.currentCase.explanation}}</p><p v-if="details.currentCase.followUpQuestion"><strong>建议核对</strong> · {{details.currentCase.followUpQuestion}}</p></template><p v-else>当前题目参考不可用。</p>
           </template>

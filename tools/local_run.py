@@ -15,6 +15,7 @@ import time
 from urllib.parse import urlencode
 from uuid import uuid4
 import backend_foundation as foundation
+from seata import coordinator
 from init_databases import schema_names
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ import local as sky
 import verify as probes
 
 NAMES = {"profile": probes.P, "content": probes.C, "learning": probes.L, "gateway": probes.G}
-DEFAULT_PORTS = {"profile": 8783, "content": 8784, "learning": 8782, "gateway": 8780, "frontend": 5179}
+DEFAULT_PORTS = {"profile": 8783, "content": 8784, "learning": 8782, "gateway": 8780, "frontend": 5179, "map": 5175}
 DB_KEYS = {"learning": ("DB", "training"), "profile": ("PROFILE_DB", "profile"), "content": ("CONTENT_DB", "content")}
 LOCAL = {k: v for k, v in os.environ.items() if k.upper() in {
     "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "HOME", "JAVA_HOME",
@@ -74,7 +75,16 @@ def ownership(home):
 
 def state(home):
     path = home / "state.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    # Windows can deny the open briefly while the supervisor replaces state.json.
+    for retry in range(4):
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return {}
+        except PermissionError:
+            if retry == 3:
+                raise
+            time.sleep(.05)
 
 def write_state(home, record):
     tmp = home / "state.next"
@@ -93,6 +103,30 @@ def configured_ports(c):
     need(len(set(ports.values())) == len(ports) and all(0 < n < 65536 for n in ports.values()),
          "Application ports must be unique and between 1 and 65535")
     return ports
+
+def map_environment(c, ports):
+    env = {**LOCAL, "RW_MAP_PORT":str(ports["map"]),
+           "RW_MAP_ORIGINS":f"http://127.0.0.1:{ports['frontend']}"}
+    for name in ("AMAP_WEB_KEY", "AMAP_SECURITY_JS_CODE"):
+        if c.get(name, "").strip():
+            env[name] = c[name].strip()
+    return env
+
+@contextmanager
+def node_service(args, env, log):
+    with log.open("wb") as stream:
+        proc = subprocess.Popen(["node", *args], cwd=ROOT / "frontend", env=env, stdout=stream,
+                               stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            yield proc
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
 
 def db_settings(c):
     suffix = c.get("RW_DB_SUFFIX", "")
@@ -156,6 +190,19 @@ def nacos_hosts(c, service):
     need(code == 200, f"Nacos naming API rejected local lookup ({code})")
     return json.loads(body)["hosts"]
 
+def archive_port(c, ports, demo):
+    enabled = c.get("RW_SEATA_ENABLED", "true" if demo else "false").lower()
+    need(enabled in ("true", "false"), "Invalid RW_SEATA_ENABLED")
+    need(not demo or enabled == "true", "Technical demo requires Seata")
+    if enabled == "false":
+        return None
+    value = c.get("RW_SEATA_PORT", "18991")
+    need(bool(re.fullmatch("[0-9]{4,5}", value)), "Invalid RW_SEATA_PORT")
+    port = int(value)
+    need(1024 <= port <= 65535 and port not in ports.values() and
+         (not demo or port not in (11800, 12800, 18080)), "Conflicting or invalid RW_SEATA_PORT")
+    return port
+
 def check(c, ports, demo):
     for key in ("DB", "CONTENT_DB", "PROFILE_DB"):
         for part in ("_USERNAME", "_PASSWORD"):
@@ -167,12 +214,18 @@ def check(c, ports, demo):
     dbport, schemas = db_settings(c)
     for port in ports.values():
         require_port_free(port)
+    tc = archive_port(c, ports, demo)
+    if tc:
+        require_port_free(tc)
+        need(bool(c.get("RW_SEATA_HOME")), "Set RW_SEATA_HOME to a verified local kit")
     mysql_check(c, "learning", schemas["learning"], dbport,
                 "SELECT GROUP_CONCAT(version ORDER BY version),(SELECT COUNT(*) FROM training_case WHERE active AND diagnosis_eligible) "
-                "FROM rentwise_schema_history", "2,3,4\t10")
+                "FROM rentwise_schema_history", "2,3,4,5\t10")
     mysql_check(c, "profile", schemas["profile"], dbport,
-                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
-                "AND table_name IN ('user_mastery','profile_sync_checkpoint')", "2")
+                "SELECT GROUP_CONCAT(version ORDER BY version),(SELECT COUNT(*) FROM information_schema.tables "
+                "WHERE table_schema=DATABASE() AND table_name IN "
+                "('user_mastery','profile_sync_checkpoint','assessment_snapshot','undo_log')) "
+                "FROM rentwise_schema_history", "1,2\t4")
     mysql_check(c, "content", schemas["content"], dbport,
                 "SELECT COUNT(*),(SELECT COUNT(*) FROM metric) FROM city", "8\t6")
     jars = applications(runtime_home(c))
@@ -202,6 +255,10 @@ def role_config(c, role, ports, demo):
         env["JWT_SECRET"] = c["JWT_SECRET"]
     if role in ("profile", "learning"):
         env["INTERNAL_API_KEY"] = c["INTERNAL_API_KEY"]
+        tc = archive_port(c, ports, demo)
+        env["RW_SEATA_ENABLED"] = str(bool(tc)).lower()
+        if tc:
+            env["RW_SEATA_PORT"] = str(tc)
     args = []
     if role == "learning":
         env.update(PROFILE_CLIENT_MODE="discovery" if demo else "fixed", PROFILE_SYNC_WORKER_ENABLED="true",
@@ -250,8 +307,16 @@ def supervise(c, mode, run_id, home):
             ports = configured_ports(c)
             jars = check(c, ports, mode == "demo")
             record["ports"] = ports
+            record["dbSuffix"] = c["RW_DB_SUFFIX"]
+            record["dbPort"] = int(c.get("RW_DB_PORT",3306))
             with ExitStack() as stack:
                 started = datetime.now(timezone.utc)
+                tc_port = archive_port(c, ports, mode == "demo")
+                record["seataPort"] = tc_port
+                if tc_port:
+                    save("Seata TC startup")
+                    tc = stack.enter_context(coordinator(tc_port, work, Path(c["RW_SEATA_HOME"])))
+                    track("seata", tc)
                 if mode == "demo":
                     save("SkyWalking startup")
                     kit = Path(c["RW_SKYWALKING_KIT"]).resolve()
@@ -263,6 +328,15 @@ def supervise(c, mode, run_id, home):
                     continuing()
                     save(role + " startup")
                     env, spring = role_config(c, role, ports, mode == "demo")
+                    # Tomcat request timing only. Never collect paths, IPs, headers or bodies.
+                    if mode == "demo" and role in ("profile", "content"):
+                        spring.extend(["--server.tomcat.accesslog.enabled=true",
+                                       f"--server.tomcat.accesslog.directory={work.resolve()}",
+                                       f"--server.tomcat.accesslog.prefix={role}-status",
+                                       "--server.tomcat.accesslog.suffix=.txt",
+                                       "--server.tomcat.accesslog.rotate=false",
+                                       "--server.tomcat.accesslog.buffered=false",
+                                       "--server.tomcat.accesslog.pattern=%{begin:msec}t %m %s"])
                     agent = sky.agent_args(kit / "skywalking-agent", work, service, run_id) if mode == "demo" else []
                     proc = stack.enter_context(sky.java(role, ["-Xmx384m", f"-Dcsp.sentinel.log.dir={work / role}",
                         *agent, "-jar", str(jars[role]), "--server.address=127.0.0.1", f"--server.port={ports[role]}",
@@ -275,21 +349,24 @@ def supervise(c, mode, run_id, home):
                         return re.search(rb"Started \S+ in [\d.]+ seconds", log)
                     wait(booted, 90)
                 continuing()
+                save("map proxy startup")
+                proxy_env = map_environment(c, ports)
+                configured = all(proxy_env.get(k) for k in ("AMAP_WEB_KEY","AMAP_SECURITY_JS_CODE"))
+                proxy = stack.enter_context(node_service(["tools/map-proxy.mjs"], proxy_env, work / "map.log"))
+                track("map", proxy)
+                def map_health(base):
+                    try:
+                        status, body = probes.call(base + "/map-local/health")
+                        return status == 200 and json.loads(body) == {"configured":configured}
+                    except (OSError, ValueError):
+                        return False
+                wait(lambda: map_health(f"http://127.0.0.1:{ports['map']}"), 10)
+                record["mapConfigured"] = configured
                 save("frontend startup")
-                log = stack.enter_context((work / "frontend.log").open("wb"))
-                front = subprocess.Popen(["node", "node_modules/vite/bin/vite.js", "--host", "127.0.0.1",
-                    "--port", str(ports["frontend"]), "--strictPort"], cwd=ROOT / "frontend",
-                    env={**LOCAL, "RENTWISE_API_PROXY":f"http://127.0.0.1:{ports['gateway']}"},
-                    stdout=log, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                def stop_front():
-                    if front.poll() is None:
-                        front.terminate()
-                        try:
-                            front.wait(timeout=10)
-                        except subprocess.TimeoutExpired:
-                            front.kill()
-                            front.wait()
-                stack.callback(stop_front)
+                front = stack.enter_context(node_service(["node_modules/vite/bin/vite.js", "--host", "127.0.0.1",
+                    "--port", str(ports["frontend"]), "--strictPort"],
+                    {**LOCAL, "RENTWISE_API_PROXY":f"http://127.0.0.1:{ports['gateway']}",
+                     "RW_MAP_PORT":str(ports["map"])}, work / "frontend.log"))
                 track("frontend", front)
                 save("public page and Gateway probes")
                 origin = f"http://127.0.0.1:{ports['frontend']}"
@@ -304,7 +381,7 @@ def supervise(c, mode, run_id, home):
                         need(len(json.loads(body)) == 8, "Expected eight cities through the Gateway")
                         status, _ = probes.call(origin + "/api/users/me")
                         need(status == 401, "Expected 401 on protected API")
-                        return True
+                        return map_health(origin)
                     except OSError:
                         return False
                 wait(smoke, 35)

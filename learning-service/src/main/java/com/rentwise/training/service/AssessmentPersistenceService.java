@@ -23,17 +23,20 @@ public class AssessmentPersistenceService {
     private final ProfileSyncQueue syncQueue;
     private final DiagnosisSessionRepository sessions;
     private final AnswerRecordRepository answers;
+    private final LearningFactRevisionService revisions;
 
     public AssessmentPersistenceService(
             TrainingFacade trainingFacade,
             ProfileSyncQueue syncQueue,
             DiagnosisSessionRepository sessions,
-            AnswerRecordRepository answers
+            AnswerRecordRepository answers,
+            LearningFactRevisionService revisions
     ) {
         this.trainingFacade = trainingFacade;
         this.syncQueue = syncQueue;
         this.sessions = sessions;
         this.answers = answers;
+        this.revisions = revisions;
     }
 
     @Transactional
@@ -82,6 +85,8 @@ public class AssessmentPersistenceService {
 
         // 3. 同一事务内创建 Outbox 任务
         if (!finish.alreadyFinished()) {
+            // The answer writes still own the user's revision lock. A replay must never rebind it.
+            session.bindAssessmentRevision(revisions.current(userId));
             syncQueue.enqueue(finish.userId());
         }
 

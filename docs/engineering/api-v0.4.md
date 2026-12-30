@@ -120,6 +120,8 @@ API路径、DTO、JWT和X-Internal-Key不变。Learning→Profile支持fixed/dis
 | POST `/api/training/answers` | TrainingAnswerRequest | TrainingAnswerResponse |
 | POST `/api/assessment/start` | 无 | DiagnosisStartResponse（复用类型） |
 | POST `/api/assessment/{sessionId}/finish` | AssessmentFinishRequest | AssessmentResultResponse |
+| GET `/api/me/assessments/{sessionId}/report` | 无，仅本人 | 已确认的阶段报告或未归档 404 |
+| POST `/api/me/assessments/{sessionId}/report` | 无，仅本人 | 同会话保存或复读，包含 sessionId、profileRevision、五项 topics |
 
 ### 请求校验与训练同步
 RegisterRequest 的 username 非空且长度 3–32，password 非空且长度 8–64；LoginRequest 两项均非空。诊断/训练答题 caseId 不得为 null；训练答题还必须提供 UUID requestId。selectedClarify 为 Java primitive boolean，未标 NotNull，不能文档化成“缺失必然校验失败”。测评 answers 为非空列表，逐项校验 caseId；题目数量/会话状态等业务条件由服务层决定。
@@ -134,9 +136,11 @@ TrainingAnswerResponse 新增 syncStatus：`SYNCED` 表示同步及推荐流程�
 
 本分支保持路由、请求字段和成功响应结构。本机迁移、单/双实例并发及本地持久化验收已完成，证据和未验证范围见[唯一Backend 02规格](backend-02-business-consistency.md)，不代表生产发布。双实例同载荷测评首次完成曾返回200/502（Profile InternalServerError），但只保存一份答案/指纹/Outbox；下游500根因及跨服务恢复移交Backend 03，不能承诺所有幂等请求都返回200。
 
-- 诊断答案在同会话同case上唯一，重复仍409；完成后新增答案仍400。诊断finish无请求体，重复完成不再写事实或重复Outbox。
+- 诊断单题重试（T05）沿用 `POST /api/diagnosis/{sessionId}/answers`。响应丢失时，在本人仍处于 `STARTED` 的诊断会话中重发原 `caseId` 和原 `selectedClarify`，返回 200 和原 `AnswerResult`（含同一个 `answerId`）。读取答题时已保存的主题、难度和对错，不重新判题，不新增答题事实、正确数、revision 或 Outbox 任务。
+- 同题改选或历史选择为 NULL、无法核实原选择时返回 409，客户端不得据此跳到下一题。其他用户的会话返回 404，已完成会话或会话类型错误返回 400。诊断 finish 无请求体，重复完成不再写事实或重复 Outbox。Backend 02 历史报告中同选重试也返回 409 的记录只适用于当时版本。
 - 测评finish要求五个不同case、五主题各一；同session规范化后的相同答案（列表顺序不影响）可重放，改变case或selectedClarify返回409。非法数量/重复case/主题不全400；他人会话404。状态、答案、完成指纹及Outbox同事务，失败回滚。
 - 迁移前已完成测评没有可信原始选择/指纹，重放明确409 `Historical assessment payload cannot be verified`；不按当前题库反推历史输入，不影响已有画像读取。迁移前部分答题且原始选择未知的测评也不能伪造重放证明。
+- [阶段报告](report-archive.md)在完成后独立保存。Learning V005 在完成事务内绑定用户 revision，Profile V002 独立存储五主题快照。报告端点未授权 401、非本人 404、历史版本不明或冲突 409、同步落后 425、待确认 202（无报告数据）、远程错误 502、普通模式未开放 503。内部 GET / POST `/internal/profiles/{userId}/assessments/{sessionId}/snapshot?revision=…` 仅允许受信内部调用，写操作需服务端全局事务。外部提供的事务头在网关清除。
 - 完成重放返回现有结构下的当前画像/推荐，不冻结历史HTTP响应；远程画像同步/计划生成仍发生在本地提交之后，Backend 01的502/504边界保留。下游失败可以重试相同完成请求，不再追加本地事实。Backend 03新增明确恢复状态，隔离验证与真实服务待验范围见上节。
 - TRAINING原requestId与异载荷冲突机制不变；训练答案也推进事实修订号，回滚与幂等重放不推进。
 
